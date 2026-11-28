@@ -1,26 +1,36 @@
 // src/App.tsx
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import Sidebar, { type TireMaintenanceView } from "./components/layout/Sidebar";
 import Navbar from "./components/layout/Navbar";
-import { Select } from "./components/common";
+import { Select, Spinner } from "./components/common";
 import ToastContainer from "./components/common/Toast";
 
-// Modal-modal Terisolasi
-import {
-  TireInspectionModal,
-  TireRotationModal,
-} from "./components/digitalTwin";
-import { ReceiveTireModal } from "@/components/tireInventory";
+// Modal-modal Terisolasi (Lazy Loaded on Demand)
+const TireInspectionModal = lazy(
+  () => import("./components/digitalTwin/TireInspectionModal"),
+);
+const TireRotationModal = lazy(
+  () => import("./components/digitalTwin/TireRotationModal"),
+);
+const ReceiveTireModal = lazy(
+  () => import("@/components/tireInventory/ReceiveTireModal"),
+);
 
-// Views Terisolasi
-import DigitalTwinView from "./views/DigitalTwinView";
-import TireInventoryView from "./views/TireInventoryView";
-import TireHistoryView from "./views/TireHistoryView";
-import TireAnalyticsView from "./views/TireAnalyticsView";
-import TireAuditScheduleView from "./views/TireAuditScheduleView";
-import FleetHealthDashboardView from "./views/FleetHealthDashboardView";
-import VehicleInspectionView from "./views/VehicleInspectionView";
-import TruckCouplingView from "./views/TruckCouplingView";
+// Views Terisolasi (Route-Level Code Splitting)
+const DigitalTwinView = lazy(() => import("./views/DigitalTwinView"));
+const TireInventoryView = lazy(() => import("./views/TireInventoryView"));
+const TireHistoryView = lazy(() => import("./views/TireHistoryView"));
+const TireAnalyticsView = lazy(() => import("./views/TireAnalyticsView"));
+const TireAuditScheduleView = lazy(
+  () => import("./views/TireAuditScheduleView"),
+);
+const FleetHealthDashboardView = lazy(
+  () => import("./views/FleetHealthDashboardView"),
+);
+const VehicleInspectionView = lazy(
+  () => import("./views/VehicleInspectionView"),
+);
+const TruckCouplingView = lazy(() => import("./views/TruckCouplingView"));
 
 // Custom Hooks & Constants
 import { useToast } from "./hooks/useToast";
@@ -113,151 +123,170 @@ export default function App() {
 
         {/* Dynamic Body Content */}
         <main className="flex-1 max-w-7xl w-full mx-auto px-8 py-6 space-y-6">
-          {activeView === "digital-twin" && (
-            <DigitalTwinView
-              activeTruck={fleet.activeTruck}
-              chassisList={fleet.chassisList}
-              warehouseTires={fleet.warehouseTires}
-              selectedSlot={fleet.selectedSlot}
-              onSelectSlot={fleet.setSelectedSlot}
-              truckList={fleet.truckList}
-              onSelectTruck={(truckId) => {
-                fleet.setSelectedTruckId(truckId);
-                fleet.setSelectedSlot(null);
-              }}
-              onOpenInspection={() => setIsInspectionModalOpen(true)}
-              onOpenRotation={() => setIsRotationModalOpen(true)}
-              onEmergencySwapSpare={fleet.handleEmergencySwapSpare}
-              onApplyMechanicOverride={fleet.handleApplyMechanicOverride}
-              onInstallTire={fleet.handleInstallTire}
-              onMoveTireBetweenSlots={fleet.handleMoveTireBetweenSlots}
-              onTransferTireFromOtherTruck={
-                fleet.handleTransferTireFromOtherTruck
-              }
-              onSaveTruckTires={(updatedTruck) => {
-                fleet.setTruckList((prevList) =>
-                  prevList.map((t) =>
-                    t.unitCode === updatedTruck.unitCode ? updatedTruck : t,
-                  ),
-                );
-                addToast(
-                  "success",
-                  `Data Ban Unit ${updatedTruck.unitCode} Berhasil Diperbarui!`,
-                  `Total ${updatedTruck.tires.length} ban aktif tersinkronisasi ke Digital Twin.`,
-                );
-              }}
-            />
-          )}
-
-          {activeView === "fleet-health" && (
-            <FleetHealthDashboardView
-              truckList={fleet.truckList}
-              chassisList={fleet.chassisList}
-              warehouseTires={fleet.warehouseTires}
-              onSelectTruck={(truckId) => {
-                fleet.setSelectedTruckId(truckId);
-                setActiveView("digital-twin");
-              }}
-              onNavigateCoupling={() => setActiveView("coupling")}
-              onNavigateUpdateTires={(plateNumber) => {
-                if (plateNumber) {
-                  const target = fleet.truckList.find((t) => {
-                    return t.plateNumber === plateNumber;
-                  });
-                  if (target) {
-                    fleet.setSelectedTruckId(target.id);
-                    fleet.setSelectedSlot(null);
-                  }
+          <Suspense
+            fallback={
+              <div className="flex items-center justify-center py-24">
+                <Spinner size="lg" text="Memuat modul halaman..." />
+              </div>
+            }>
+            {activeView === "digital-twin" && (
+              <DigitalTwinView
+                activeTruck={fleet.activeTruck}
+                chassisList={fleet.chassisList}
+                warehouseTires={fleet.warehouseTires}
+                selectedSlot={fleet.selectedSlot}
+                onSelectSlot={fleet.setSelectedSlot}
+                truckList={fleet.truckList}
+                onSelectTruck={(truckId) => {
+                  fleet.setSelectedTruckId(truckId);
+                  fleet.setSelectedSlot(null);
+                }}
+                onOpenInspection={() => setIsInspectionModalOpen(true)}
+                onOpenRotation={() => setIsRotationModalOpen(true)}
+                onEmergencySwapSpare={fleet.handleEmergencySwapSpare}
+                onApplyMechanicOverride={fleet.handleApplyMechanicOverride}
+                onInstallTire={fleet.handleInstallTire}
+                onMoveTireBetweenSlots={fleet.handleMoveTireBetweenSlots}
+                onTransferTireFromOtherTruck={
+                  fleet.handleTransferTireFromOtherTruck
                 }
-                setActiveView("digital-twin");
-              }}
-            />
-          )}
+                onSaveTruckTires={(updatedTruck) => {
+                  fleet.setTruckList((prevList) =>
+                    prevList.map((t) =>
+                      t.unitCode === updatedTruck.unitCode ? updatedTruck : t,
+                    ),
+                  );
+                  addToast(
+                    "success",
+                    `Data Ban Unit ${updatedTruck.unitCode} Berhasil Diperbarui!`,
+                    `Total ${updatedTruck.tires.length} ban aktif tersinkronisasi ke Digital Twin.`,
+                  );
+                }}
+              />
+            )}
 
-          {activeView === "coupling" && (
-            <TruckCouplingView
-              truckList={fleet.truckList}
-              chassisList={fleet.chassisList}
-              onCouple={fleet.handleCoupleChassis}
-              onUncouple={fleet.handleUncoupleChassis}
-            />
-          )}
+            {activeView === "fleet-health" && (
+              <FleetHealthDashboardView
+                truckList={fleet.truckList}
+                chassisList={fleet.chassisList}
+                warehouseTires={fleet.warehouseTires}
+                onSelectTruck={(truckId) => {
+                  fleet.setSelectedTruckId(truckId);
+                  setActiveView("digital-twin");
+                }}
+                onNavigateCoupling={() => setActiveView("coupling")}
+                onNavigateUpdateTires={(plateNumber) => {
+                  if (plateNumber) {
+                    const target = fleet.truckList.find((t) => {
+                      return t.plateNumber === plateNumber;
+                    });
+                    if (target) {
+                      fleet.setSelectedTruckId(target.id);
+                      fleet.setSelectedSlot(null);
+                    }
+                  }
+                  setActiveView("digital-twin");
+                }}
+              />
+            )}
 
-          {activeView === "vehicle-inspection" && (
-            <VehicleInspectionView
-              onSuccessSubmit={(unitCode) => {
-                addToast(
-                  "success",
-                  `BAP Inspeksi Fisik Unit ${unitCode} Berhasil Disahkan!`,
-                  "Dokumen telah tersimpan dan siap dicetak untuk arsip pool/supir.",
-                );
-              }}
-            />
-          )}
+            {activeView === "coupling" && (
+              <TruckCouplingView
+                truckList={fleet.truckList}
+                chassisList={fleet.chassisList}
+                onCouple={fleet.handleCoupleChassis}
+                onUncouple={fleet.handleUncoupleChassis}
+              />
+            )}
 
-          {activeView === "inventory" && (
-            <TireInventoryView
-              truckList={fleet.truckList}
-              warehouseTires={fleet.warehouseTires}
-              onReceiveNewTire={() => setIsReceiveModalOpen(true)}
-            />
-          )}
+            {activeView === "vehicle-inspection" && (
+              <VehicleInspectionView
+                onSuccessSubmit={(unitCode) => {
+                  addToast(
+                    "success",
+                    `BAP Inspeksi Fisik Unit ${unitCode} Berhasil Disahkan!`,
+                    "Dokumen telah tersimpan dan siap dicetak untuk arsip pool/supir.",
+                  );
+                }}
+              />
+            )}
 
-          {activeView === "history" && (
-            <TireHistoryView historyLogs={fleet.historyLogs} />
-          )}
+            {activeView === "inventory" && (
+              <TireInventoryView
+                truckList={fleet.truckList}
+                warehouseTires={fleet.warehouseTires}
+                onReceiveNewTire={() => setIsReceiveModalOpen(true)}
+              />
+            )}
 
-          {activeView === "cpk-analytics" && (
-            <TireAnalyticsView
-              truckList={fleet.truckList}
-              warehouseTires={fleet.warehouseTires}
-            />
-          )}
-          {activeView === "audit-schedule" && (
-            <TireAuditScheduleView
-              truckList={fleet.truckList}
-              onRescheduleTruck={fleet.handleRescheduleTruck}
-            />
-          )}
+            {activeView === "history" && (
+              <TireHistoryView historyLogs={fleet.historyLogs} />
+            )}
+
+            {activeView === "cpk-analytics" && (
+              <TireAnalyticsView
+                truckList={fleet.truckList}
+                warehouseTires={fleet.warehouseTires}
+              />
+            )}
+            {activeView === "audit-schedule" && (
+              <TireAuditScheduleView
+                truckList={fleet.truckList}
+                onRescheduleTruck={fleet.handleRescheduleTruck}
+              />
+            )}
+          </Suspense>
         </main>
       </div>
 
-      {/* Modal Inspeksi Surveyor */}
-      <TireInspectionModal
-        isOpen={isInspectionModalOpen}
-        onClose={() => setIsInspectionModalOpen(false)}
-        slot={fleet.selectedSlot}
-        truckUnitCode={fleet.activeTruck.unitCode}
-        currentOdometer={fleet.activeTruck.currentOdometer}
-        onSaveInspection={(t, odo) => {
-          fleet.handleSaveInspection(t, odo);
-          addToast(
-            "success",
-            `Audit Roda ${t.currentPosition} Berhasil Disimpan`,
-          );
-        }}
-        onSaveAndNext={fleet.handleSaveAndNext}
-      />
+      {/* Modal Inspeksi Surveyor (Lazy Mounted) */}
+      {isInspectionModalOpen && (
+        <Suspense fallback={null}>
+          <TireInspectionModal
+            isOpen={isInspectionModalOpen}
+            onClose={() => setIsInspectionModalOpen(false)}
+            slot={fleet.selectedSlot}
+            truckUnitCode={fleet.activeTruck.unitCode}
+            currentOdometer={fleet.activeTruck.currentOdometer}
+            onSaveInspection={(t, odo) => {
+              fleet.handleSaveInspection(t, odo);
+              addToast(
+                "success",
+                `Audit Roda ${t.currentPosition} Berhasil Disimpan`,
+              );
+            }}
+            onSaveAndNext={fleet.handleSaveAndNext}
+          />
+        </Suspense>
+      )}
 
-      {/* Modal Rotasi Ban Mekanik */}
-      <TireRotationModal
-        isOpen={isRotationModalOpen}
-        onClose={() => setIsRotationModalOpen(false)}
-        sourceSlot={fleet.selectedSlot}
-        allTruckTires={fleet.activeTruck.tires}
-        warehouseTires={fleet.warehouseTires}
-        chassisType={fleet.activeTruck.chassisType}
-        truckUnitCode={fleet.activeTruck.unitCode}
-        currentOdometer={fleet.activeTruck.currentOdometer}
-        onExecuteRotation={fleet.handleExecuteRotation}
-      />
+      {/* Modal Rotasi Ban Mekanik (Lazy Mounted) */}
+      {isRotationModalOpen && (
+        <Suspense fallback={null}>
+          <TireRotationModal
+            isOpen={isRotationModalOpen}
+            onClose={() => setIsRotationModalOpen(false)}
+            sourceSlot={fleet.selectedSlot}
+            allTruckTires={fleet.activeTruck.tires}
+            warehouseTires={fleet.warehouseTires}
+            chassisType={fleet.activeTruck.chassisType}
+            truckUnitCode={fleet.activeTruck.unitCode}
+            currentOdometer={fleet.activeTruck.currentOdometer}
+            onExecuteRotation={fleet.handleExecuteRotation}
+          />
+        </Suspense>
+      )}
 
-      {/* Modal Terima Ban Gudang */}
-      <ReceiveTireModal
-        isOpen={isReceiveModalOpen}
-        onClose={() => setIsReceiveModalOpen(false)}
-        onConfirmReceive={fleet.handleConfirmReceiveTire}
-      />
+      {/* Modal Terima Ban Gudang (Lazy Mounted) */}
+      {isReceiveModalOpen && (
+        <Suspense fallback={null}>
+          <ReceiveTireModal
+            isOpen={isReceiveModalOpen}
+            onClose={() => setIsReceiveModalOpen(false)}
+            onConfirmReceive={fleet.handleConfirmReceiveTire}
+          />
+        </Suspense>
+      )}
 
       {/* Toast Notification Container */}
       <ToastContainer toasts={toasts} onDismiss={removeToast} />
