@@ -66,7 +66,7 @@ export const getSchedulingSubMenus = (
 ): TireSubMenuItemConfig[] => [
   {
     id: "audit-schedule",
-    label: "Jadwal Audit Bulanan",
+    label: "Jadwal Audit Unit",
     icon: CalendarClock,
     badge: overdueCount > 0 ? `${overdueCount} Overdue` : undefined,
     badgeVariant: "danger",
@@ -74,7 +74,7 @@ export const getSchedulingSubMenus = (
   },
   {
     id: "audit-history",
-    label: "Historical & Unit Terkontrol",
+    label: "Historical Unit",
     icon: ShieldCheck,
     badge: "2-in-1",
     badgeVariant: "info",
@@ -104,7 +104,7 @@ export const getInventorySubMenus = (
   },
   {
     id: "inventory",
-    label: "Stok Sparepart & Tools",
+    label: "Stok Sparepart",
     icon: Package,
     badge: "Segera",
     badgeVariant: "neutral",
