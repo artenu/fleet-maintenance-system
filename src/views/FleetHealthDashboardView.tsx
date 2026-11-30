@@ -14,6 +14,7 @@ import {
   Truck,
   Link2,
   Warehouse,
+  CalendarClock,
 } from "lucide-react";
 
 export default function FleetHealthDashboardView({
@@ -23,6 +24,8 @@ export default function FleetHealthDashboardView({
   onSelectTruck,
   onNavigateCoupling,
   onNavigateUpdateTires,
+  onNavigateScheduling,
+  onNavigateInventory,
 }: FleetHealthDashboardViewProps) {
   const {
     searchQuery,
@@ -43,6 +46,13 @@ export default function FleetHealthDashboardView({
     standbyChassisCount,
   } = stats;
 
+  const standbyWarehouseCount = warehouseTires.filter(
+    (w) => w.currentPosition === "GUDANG" && w.retreadStatus !== "AFKIR",
+  ).length;
+  const afkirWarehouseCount = warehouseTires.filter(
+    (w) => w.currentPosition === "AFKIR" || w.retreadStatus === "AFKIR",
+  ).length;
+
   return (
     <Container className="space-y-6 pb-12 animate-in fade-in duration-200">
       {/* ================= 1. PAGE HEADER ================= */}
@@ -54,14 +64,36 @@ export default function FleetHealthDashboardView({
         badge="Ringkasan Eksekutif Pool"
         badgeColor="bg-purple-100 text-purple-700"
         actions={
-          <Button
-            variant="outline"
-            size="md"
-            icon={Link2}
-            onClick={onNavigateCoupling}
-            className="border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100">
-            Kelola Drop & Hook Sasis
-          </Button>
+          <div className="flex items-center gap-2">
+            {onNavigateScheduling && (
+              <Button
+                variant="outline"
+                size="md"
+                icon={CalendarClock}
+                onClick={onNavigateScheduling}
+                className="border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100">
+                Jadwal Audit ({overdueAuditsCount} Overdue)
+              </Button>
+            )}
+            {onNavigateInventory && (
+              <Button
+                variant="outline"
+                size="md"
+                icon={Warehouse}
+                onClick={onNavigateInventory}
+                className="border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100">
+                Inventory ({standbyWarehouseCount} Siap)
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="md"
+              icon={Link2}
+              onClick={onNavigateCoupling}
+              className="border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100">
+              Kelola Drop &amp; Hook Sasis
+            </Button>
+          </div>
         }
       />
 
@@ -118,15 +150,15 @@ export default function FleetHealthDashboardView({
         {/* Stok Ban Gudang */}
         <StatCard
           title="Stok Ban Gudang"
-          value={warehouseTires.length}
-          subValue="Ban Cadangan"
+          value={standbyWarehouseCount}
+          subValue="Siap Pakai"
           subtitle={
             overdueAuditsCount > 0 ? (
               <span className="text-rose-600 font-bold">
-                ⚠️ {overdueAuditsCount} Unit Overdue
+                ⚠️ {overdueAuditsCount} Overdue • {afkirWarehouseCount} Afkir
               </span>
             ) : (
-              "Audit up to date"
+              `Audit aman • ${afkirWarehouseCount} Afkir`
             )
           }
           icon={Warehouse}
@@ -145,6 +177,7 @@ export default function FleetHealthDashboardView({
         onSelectTruck={onSelectTruck}
         onNavigateCoupling={onNavigateCoupling}
         onNavigateUpdateTires={onNavigateUpdateTires}
+        onNavigateScheduling={onNavigateScheduling}
       />
     </Container>
   );

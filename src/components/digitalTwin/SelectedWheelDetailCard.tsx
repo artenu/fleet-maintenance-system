@@ -22,6 +22,7 @@ export default function SelectedWheelDetailCard({
   onOpenOverrideModal,
   onPreviewPhoto,
   onOpenInstallTire,
+  onRemoveToAfkir,
 }: SelectedWheelDetailCardProps) {
   return (
     <Card className="lg:sticky lg:top-20 space-y-4 max-h-[calc(100vh-6.5rem)] overflow-y-auto">
@@ -84,6 +85,7 @@ export default function SelectedWheelDetailCard({
             onOpenRotation={onOpenRotation}
             onQuickSwapSpare={onQuickSwapSpare}
             onOpenOverrideModal={onOpenOverrideModal}
+            onRemoveToAfkir={onRemoveToAfkir}
           />
         </div>
       ) : hasNoTires ? (

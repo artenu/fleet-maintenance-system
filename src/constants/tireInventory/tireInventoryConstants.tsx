@@ -26,6 +26,10 @@ export const TIRE_CASING_STATUS_CONFIGS: Record<string, TireCasingConfig> = {
     label: "R3 (Batas Akhir)",
     badgeVariant: "danger",
   },
+  AFKIR: {
+    label: "Afkir (Scrap)",
+    badgeVariant: "danger",
+  },
   SCRAP: {
     label: "Afkir",
     badgeVariant: "danger",
@@ -36,12 +40,15 @@ export const TIRE_INVENTORY_FILTER_OPTIONS: Array<{
   value: RetreadFilterType;
   label: string;
 }> = [
-  { value: "ALL", label: "Semua Casing" },
+  { value: "ALL", label: "Semua Tercatat di Gudang" },
+  { value: "STANDBY", label: "Hanya Stok Siap Pakai (Gudang)" },
   { value: "R0", label: "Hanya R0 (Baru)" },
-  { value: "RETREAD", label: "Vulkanisir (R1-R3)" },
+  { value: "RETREAD", label: "Vulkanisir Siap Pakai (R1-R3)" },
   { value: "R1", label: "Vulkanisir R1" },
   { value: "R2", label: "Vulkanisir R2" },
   { value: "R3", label: "Vulkanisir R3" },
+  { value: "VULKANISIR", label: "Sedang Proses Vulkanisir" },
+  { value: "AFKIR", label: "Area Afkir / Scrap Gudang" },
 ];
 
 export const TIRE_SIZE_OPTIONS = [

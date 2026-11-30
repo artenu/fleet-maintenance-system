@@ -8,6 +8,8 @@ import {
   SidebarHeader,
   SidebarFleetMenu,
   SidebarTireMenu,
+  SidebarSchedulingMenu,
+  SidebarInventoryMenu,
   SidebarWorkshopMenu,
   SidebarFooter,
 } from "./sidebar/index";
@@ -20,12 +22,14 @@ export default function Sidebar({
   onSelectView,
   overdueCount = 1,
   incompleteTiresTruckCount = 0,
+  standbyWarehouseCount = 0,
+  afkirWarehouseCount = 0,
   isCollapsed,
   onToggleCollapse,
 }: SidebarProps) {
   return (
     <aside
-      className={`shrink-0 border-r border-slate-200 bg-white flex flex-col justify-between min-h-screen transition-all duration-300 ease-in-out ${
+      className={`shrink-0 border-r border-slate-200 bg-white flex flex-col justify-between h-screen transition-all duration-300 ease-in-out ${
         isCollapsed ? "w-18" : "w-72"
       }`}>
       {/* 1. Header & Menu Navigasi */}
@@ -87,13 +91,31 @@ export default function Sidebar({
           <SidebarTireMenu
             activeView={activeView}
             onSelectView={onSelectView}
-            overdueCount={overdueCount}
             incompleteTiresTruckCount={incompleteTiresTruckCount}
             isCollapsed={isCollapsed}
             onToggleCollapse={onToggleCollapse}
           />
 
-          {/* Modul 3: Bengkel & Perawatan Pool */}
+          {/* Modul 3: Penjadwalan & Audit (Scheduling) */}
+          <SidebarSchedulingMenu
+            activeView={activeView}
+            onSelectView={onSelectView}
+            overdueCount={overdueCount}
+            isCollapsed={isCollapsed}
+            onToggleCollapse={onToggleCollapse}
+          />
+
+          {/* Modul 4: Inventory Management */}
+          <SidebarInventoryMenu
+            activeView={activeView}
+            onSelectView={onSelectView}
+            standbyWarehouseCount={standbyWarehouseCount}
+            afkirWarehouseCount={afkirWarehouseCount}
+            isCollapsed={isCollapsed}
+            onToggleCollapse={onToggleCollapse}
+          />
+
+          {/* Modul 5: Bengkel & Perawatan Pool */}
           <SidebarWorkshopMenu
             isCollapsed={isCollapsed}
             onToggleCollapse={onToggleCollapse}

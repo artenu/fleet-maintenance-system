@@ -20,6 +20,7 @@ const ReceiveTireModal = lazy(
 const DigitalTwinView = lazy(() => import("./views/DigitalTwinView"));
 const TireInventoryView = lazy(() => import("./views/TireInventoryView"));
 const TireHistoryView = lazy(() => import("./views/TireHistoryView"));
+const TireLifecycleView = lazy(() => import("./views/TireLifecycleView"));
 const TireAnalyticsView = lazy(() => import("./views/TireAnalyticsView"));
 const TireAuditScheduleView = lazy(
   () => import("./views/TireAuditScheduleView"),
@@ -62,8 +63,16 @@ export default function App() {
 
   // 3. Centralized Fleet & Tire Business Logic Hook
   const fleet = useFleetMaintenance(addToast);
+  const standbyWarehouseTires = fleet.warehouseTires.filter(
+    (t) => t.currentPosition === "GUDANG" && t.retreadStatus !== "AFKIR",
+  );
+  const afkirWarehouseCount = fleet.warehouseTires.filter(
+    (t) => t.currentPosition === "AFKIR" || t.retreadStatus === "AFKIR",
+  ).length;
 
-  // 4. Modal Visibility State
+  // 4. Modal Visibility State & Target Unit Form Surveyor
+  const [inspectionTargetUnitCode, setInspectionTargetUnitCode] =
+    useState<string>("TRK-001");
   const [isInspectionModalOpen, setIsInspectionModalOpen] =
     useState<boolean>(false);
   const [isRotationModalOpen, setIsRotationModalOpen] =
@@ -71,13 +80,15 @@ export default function App() {
   const [isReceiveModalOpen, setIsReceiveModalOpen] = useState<boolean>(false);
 
   return (
-    <div className="flex min-h-screen bg-slate-100 text-slate-900 font-sans antialiased">
+    <div className="flex h-screen overflow-hidden bg-slate-100 text-slate-900 font-sans antialiased">
       {/* 1. Sidebar Navigasi Kiri */}
       <Sidebar
         activeView={activeView}
         onSelectView={setActiveView}
         overdueCount={fleet.overdueCount}
         incompleteTiresTruckCount={fleet.incompleteTiresTruckCount}
+        standbyWarehouseCount={standbyWarehouseTires.length}
+        afkirWarehouseCount={afkirWarehouseCount}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
       />
@@ -133,7 +144,7 @@ export default function App() {
               <DigitalTwinView
                 activeTruck={fleet.activeTruck}
                 chassisList={fleet.chassisList}
-                warehouseTires={fleet.warehouseTires}
+                warehouseTires={standbyWarehouseTires}
                 selectedSlot={fleet.selectedSlot}
                 onSelectSlot={fleet.setSelectedSlot}
                 truckList={fleet.truckList}
@@ -150,6 +161,7 @@ export default function App() {
                 onTransferTireFromOtherTruck={
                   fleet.handleTransferTireFromOtherTruck
                 }
+                onRemoveTireToAfkir={fleet.handleRemoveTireToAfkir}
                 onSaveTruckTires={(updatedTruck) => {
                   fleet.setTruckList((prevList) =>
                     prevList.map((t) =>
@@ -175,6 +187,8 @@ export default function App() {
                   setActiveView("digital-twin");
                 }}
                 onNavigateCoupling={() => setActiveView("coupling")}
+                onNavigateScheduling={() => setActiveView("audit-schedule")}
+                onNavigateInventory={() => setActiveView("inventory")}
                 onNavigateUpdateTires={(plateNumber) => {
                   if (plateNumber) {
                     const target = fleet.truckList.find((t) => {
@@ -201,20 +215,36 @@ export default function App() {
 
             {activeView === "vehicle-inspection" && (
               <VehicleInspectionView
-                onSuccessSubmit={(unitCode) => {
-                  addToast(
-                    "success",
-                    `BAP Inspeksi Fisik Unit ${unitCode} Berhasil Disahkan!`,
-                    "Dokumen telah tersimpan dan siap dicetak untuk arsip pool/supir.",
+                key={inspectionTargetUnitCode}
+                initialUnitCode={inspectionTargetUnitCode}
+                truckList={fleet.truckList}
+                onNavigateToTireInspection={(truckId) => {
+                  fleet.setSelectedTruckId(truckId);
+                  fleet.setSelectedSlot(null);
+                  setActiveView("digital-twin");
+                }}
+                onNavigateToScheduling={() => setActiveView("audit-schedule")}
+                onSuccessSubmit={(unitCode, bapId, inspectionDate) => {
+                  fleet.handleCompleteVehicleInspection(
+                    unitCode,
+                    bapId,
+                    inspectionDate,
                   );
                 }}
               />
             )}
 
-            {activeView === "inventory" && (
+            {(activeView === "inventory" || activeView === "inventory-afkir") && (
               <TireInventoryView
+                key={activeView}
                 truckList={fleet.truckList}
                 warehouseTires={fleet.warehouseTires}
+                initialRetreadFilter={
+                  activeView === "inventory-afkir" ? "AFKIR" : "ALL"
+                }
+                lifecycleRecords={fleet.lifecycleRecords}
+                onDisposeTire={fleet.handleDisposeTire}
+                onReturnFromRetread={fleet.handleReturnFromRetread}
                 onReceiveNewTire={() => setIsReceiveModalOpen(true)}
               />
             )}
@@ -223,16 +253,39 @@ export default function App() {
               <TireHistoryView historyLogs={fleet.historyLogs} />
             )}
 
+            {activeView === "tire-lifecycle" && (
+              <TireLifecycleView
+                records={fleet.lifecycleRecords}
+                onDisposeTire={fleet.handleDisposeTire}
+              />
+            )}
+
             {activeView === "cpk-analytics" && (
               <TireAnalyticsView
                 truckList={fleet.truckList}
-                warehouseTires={fleet.warehouseTires}
+                warehouseTires={standbyWarehouseTires}
               />
             )}
-            {activeView === "audit-schedule" && (
+            {(activeView === "audit-schedule" ||
+              activeView === "audit-history") && (
               <TireAuditScheduleView
+                key={activeView}
                 truckList={fleet.truckList}
+                initialTab={
+                  activeView === "audit-history"
+                    ? "COMPLIANCE_HISTORY"
+                    : "SCHEDULE"
+                }
                 onRescheduleTruck={fleet.handleRescheduleTruck}
+                onNavigateTireInspection={(truckId) => {
+                  fleet.setSelectedTruckId(truckId);
+                  fleet.setSelectedSlot(null);
+                  setActiveView("digital-twin");
+                }}
+                onNavigateSurveyorInspection={(unitCode) => {
+                  setInspectionTargetUnitCode(unitCode);
+                  setActiveView("vehicle-inspection");
+                }}
               />
             )}
           </Suspense>
@@ -268,7 +321,7 @@ export default function App() {
             onClose={() => setIsRotationModalOpen(false)}
             sourceSlot={fleet.selectedSlot}
             allTruckTires={fleet.activeTruck.tires}
-            warehouseTires={fleet.warehouseTires}
+            warehouseTires={standbyWarehouseTires}
             chassisType={fleet.activeTruck.chassisType}
             truckUnitCode={fleet.activeTruck.unitCode}
             currentOdometer={fleet.activeTruck.currentOdometer}

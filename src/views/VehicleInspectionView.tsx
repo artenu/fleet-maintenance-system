@@ -1,10 +1,19 @@
 // src/views/VehicleInspectionView.tsx
-import { Printer, CheckCircle2, FileCheck2 } from "lucide-react";
+import {
+  Printer,
+  CheckCircle2,
+  FileCheck2,
+  CalendarClock,
+  Disc,
+} from "lucide-react";
 import { Container } from "@/components/layout";
 import { Button, Badge } from "@/components/common";
 import { useVehicleInspection } from "@/hooks/useVehicleInspection";
 import { INSPECTION_TABS } from "@/constants/vehicleInspection/vehicleInspectionConstants";
 import { DateInput } from "@/components/forms";
+import type { TruckFleetTireItem } from "@/types/TireManagement/tires";
+import { getAuditStatus } from "@/utils/auditSchedule";
+import { AUDIT_STATUS_CONFIGS } from "@/constants/auditSchedule";
 
 // 🧱 Komponen Sub-Seksi Form
 import {
@@ -16,10 +25,22 @@ import {
 } from "@/components/vehicleInspection";
 
 interface VehicleInspectionViewProps {
-  onSuccessSubmit?: (unitCode: string) => void;
+  initialUnitCode?: string;
+  truckList?: TruckFleetTireItem[];
+  onNavigateToTireInspection?: (truckId: string) => void;
+  onNavigateToScheduling?: () => void;
+  onSuccessSubmit?: (
+    unitCode: string,
+    bapId: string,
+    inspectionDate: string,
+  ) => void;
 }
 
 export default function VehicleInspectionView({
+  initialUnitCode = "TRK-001",
+  truckList = [],
+  onNavigateToTireInspection,
+  onNavigateToScheduling,
   onSuccessSubmit,
 }: VehicleInspectionViewProps) {
   const {
@@ -55,9 +76,14 @@ export default function VehicleInspectionView({
     handleSubmitInspection,
     handleResetForm,
   } = useVehicleInspection({
+    initialUnitCode,
     onSaveRecord: (record) => {
       if (onSuccessSubmit) {
-        onSuccessSubmit(record.header.unitCode);
+        onSuccessSubmit(
+          record.header.unitCode,
+          record.id,
+          record.header.inspectionDate,
+        );
       }
     },
   });
@@ -76,8 +102,65 @@ export default function VehicleInspectionView({
       ? INSPECTION_TABS[currentTabIndex + 1]
       : null;
 
+  const matchedTruck = truckList.find((t) => t.unitCode === header.unitCode);
+  const matchedAuditStatus = matchedTruck
+    ? getAuditStatus(matchedTruck.auditSchedule)
+    : null;
+  const matchedAuditConfig = matchedAuditStatus
+    ? AUDIT_STATUS_CONFIGS[matchedAuditStatus]
+    : null;
+
   return (
     <Container className="space-y-5 pb-16 animate-in fade-in duration-200">
+      {/* 0. Status Integrasi Audit Bulanan (Scheduling 2-in-1) */}
+      {matchedTruck && matchedAuditConfig && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <CalendarClock size={16} className="text-amber-700 shrink-0" />
+            <span className="font-bold text-slate-800">
+              Progres Audit Bulanan {matchedTruck.unitCode}:
+            </span>
+            <Badge
+              variant={matchedAuditConfig.badgeVariant}
+              pulse={matchedAuditConfig.pulse}>
+              {matchedAuditConfig.label}
+            </Badge>
+            <span className="text-[11px] font-bold text-slate-700">
+              Ban{" "}
+              {matchedTruck.auditSchedule.tireInspectionCompletedAt ? "✔" : "⏳"}{" "}
+              • Form BAP{" "}
+              {matchedTruck.auditSchedule.vehicleInspectionCompletedAt
+                ? "✔"
+                : "⏳"}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {onNavigateToTireInspection && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                icon={Disc}
+                onClick={() => onNavigateToTireInspection(matchedTruck.id)}
+                className="text-[11px] bg-white">
+                Cek Ban Unit Ini
+              </Button>
+            )}
+            {onNavigateToScheduling && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                icon={CalendarClock}
+                onClick={onNavigateToScheduling}
+                className="text-[11px] bg-white">
+                Lihat Jadwal Audit
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
       {/* 1. Header Banner & Navigasi Cepat */}
       <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
         <div className="flex items-center gap-3.5">

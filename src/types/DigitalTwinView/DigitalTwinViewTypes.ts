@@ -44,6 +44,7 @@ export interface DigitalTwinViewProps {
     sourceTireId: string,
     targetPosition: WheelPosition,
   ) => void;
+  onRemoveTireToAfkir?: (position: WheelPosition, reason?: string) => void;
 }
 
 /**
@@ -323,6 +324,7 @@ export interface SelectedWheelDetailCardProps {
   onOpenOverrideModal: () => void;
   onPreviewPhoto: (state: PhotoPreviewState) => void;
   onOpenInstallTire?: () => void;
+  onRemoveToAfkir?: () => void;
 }
 
 /**
@@ -502,4 +504,5 @@ export interface WheelActionButtonsProps {
   onQuickSwapSpare: () => void;
   onOpenOverrideModal: () => void;
   onOpenInstallTire?: () => void;
+  onRemoveToAfkir?: () => void;
 }

@@ -44,13 +44,23 @@ export default function DigitalTwinMetrics({
       />
 
       <StatCard
-        title="Siklus Audit Ban"
+        title="Siklus Audit Bulanan"
         value={getEffectiveDueDate(activeTruck.auditSchedule) ?? "-"}
         subValue={auditCountdown}
         subtitle={
-          <Badge variant={auditConfig.badgeVariant} pulse={auditConfig.pulse}>
-            {auditConfig.label}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant={auditConfig.badgeVariant} pulse={auditConfig.pulse}>
+              {auditConfig.label}
+            </Badge>
+            <span className="text-[10px] font-bold text-slate-600">
+              Ban{" "}
+              {activeTruck.auditSchedule.tireInspectionCompletedAt ? "✔" : "⏳"}{" "}
+              • BAP{" "}
+              {activeTruck.auditSchedule.vehicleInspectionCompletedAt
+                ? "✔"
+                : "⏳"}
+            </span>
+          </div>
         }
         icon={CalendarClock}
         variant={

@@ -32,6 +32,7 @@ export default function DigitalTwinView({
   onInstallTire,
   onMoveTireBetweenSlots,
   onTransferTireFromOtherTruck,
+  onRemoveTireToAfkir,
 }: DigitalTwinViewProps) {
   const [isInstallModalOpen, setIsInstallModalOpen] = useState<boolean>(false);
 
@@ -295,6 +296,26 @@ export default function DigitalTwinView({
           onOpenOverrideModal={handleOpenOverrideModal}
           onPreviewPhoto={setPreviewImage}
           onOpenInstallTire={() => setIsInstallModalOpen(true)}
+          onRemoveToAfkir={
+            onRemoveTireToAfkir && selectedSlot?.tire
+              ? () => {
+                  const targetTire = selectedSlot.tire;
+                  if (!targetTire) {
+                    return;
+                  }
+                  if (
+                    window.confirm(
+                      `Konfirmasi Afkir & Lepas Ban:\nKeluarkan ban ${targetTire.serialNumber} dari posisi ${selectedSlot.position} (${activeTruck.unitCode}) dan masukkan ke Area Afkir/Scrap Gudang?`,
+                    )
+                  ) {
+                    onRemoveTireToAfkir(
+                      selectedSlot.position,
+                      `Dilepas & diafkirkan dari slot ${selectedSlot.position} unit ${activeTruck.unitCode}`,
+                    );
+                  }
+                }
+              : undefined
+          }
         />
       </div>
 

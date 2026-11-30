@@ -1,11 +1,13 @@
 // src/views/TireAuditScheduleView.tsx
+import { useState } from "react";
 import { useAuditSchedule } from "@/hooks/auditSchedule/useAuditSchedule";
 import type { TireAuditScheduleViewProps } from "@/types/TireAuditScheduleView/TireAuditScheduleViewTypes";
 import { Container, PageHeader, Grid } from "@/components/layout";
-import { StatCard } from "@/components/common";
+import { StatCard, Button } from "@/components/common";
 import {
   TireAuditScheduleTable,
   RescheduleAuditModal,
+  AuditComplianceHistorySection,
 } from "@/components/auditSchedule";
 import {
   CalendarClock,
@@ -13,19 +15,31 @@ import {
   Truck,
   ShieldAlert,
   CalendarCheck2,
-  AlarmClock,
+  ShieldCheck,
+  History,
 } from "lucide-react";
+
+type AuditPageTab = "SCHEDULE" | "COMPLIANCE_HISTORY";
 
 export default function TireAuditScheduleView({
   truckList,
   onRescheduleTruck,
+  onNavigateTireInspection,
+  onNavigateSurveyorInspection,
+  initialTab = "SCHEDULE",
 }: TireAuditScheduleViewProps) {
+  const [activeTab, setActiveTab] = useState<AuditPageTab>(initialTab);
+
   const {
     searchTerm,
     setSearchTerm,
     statusFilter,
     setStatusFilter,
     filteredTrucks,
+    historyTruckFilter,
+    setHistoryTruckFilter,
+    filteredHistoryRecords,
+    complianceSummaries,
     targetTruck,
     rescheduleReason,
     extendDays,
@@ -43,9 +57,9 @@ export default function TireAuditScheduleView({
       <PageHeader
         icon={CalendarClock}
         iconBgColor="bg-rose-600 text-white shadow-rose-500/20"
-        title="Jadwal Audit Fisik Rutin & Izin Penundaan"
-        subtitle="SOP PT ALN: Audit fisik wajib per 30 hari. Kepala Pool berhak memberikan dispensasi Reschedule bagi unit luar kota"
-        badge="SOP Siklus 30 Hari"
+        title="Jadwal Audit Bulanan Terpadu (Ban & Form Surveyor)"
+        subtitle="SOP PT ALN: Audit bulanan lengkap mencakup Inspeksi Ban (Digital Twin) dan Form Surveyor (BAP), disertai histori kepatuhan tiap unit truk"
+        badge="Audit Gabungan 2-in-1"
         badgeColor="bg-rose-100 text-rose-700"
       />
 
@@ -55,9 +69,17 @@ export default function TireAuditScheduleView({
           title="Total Unit Armada"
           value={`${metrics.totalTrucks} Unit`}
           subValue="Wajib Audit"
-          subtitle="Audit berkala per 30 hari"
+          subtitle="Ban + Form Surveyor per 30 hr"
           icon={Truck}
           variant="default"
+        />
+        <StatCard
+          title="Lengkap Bulan Ini"
+          value={`${metrics.completedThisMonthCount} / ${metrics.totalTrucks}`}
+          subValue="Ban & Form BAP"
+          subtitle="Kedua inspeksi telah selesai"
+          icon={CalendarCheck2}
+          variant="success"
         />
         <StatCard
           title="Status Overdue (Kritis)"
@@ -68,14 +90,6 @@ export default function TireAuditScheduleView({
           variant="danger"
         />
         <StatCard
-          title="Segera Jatuh Tempo"
-          value={`${metrics.dueSoonCount} Unit`}
-          subValue="H-3"
-          subtitle="Jadwalkan masuk pool"
-          icon={AlarmClock}
-          variant="warning"
-        />
-        <StatCard
           title="Dalam Dispensasi"
           value={`${metrics.rescheduledCount} Unit`}
           subValue="Rescheduled"
@@ -84,26 +98,59 @@ export default function TireAuditScheduleView({
           variant="info"
         />
         <StatCard
-          title="Sudah Diaudit"
-          value={`${metrics.completedCount} Unit`}
-          subValue="Siklus Ini"
-          subtitle="Kepatuhan operasional normal"
-          icon={CalendarCheck2}
-          variant="success"
+          title="Unit Terkontrol"
+          value={`${metrics.wellControlledCount} Unit`}
+          subValue="Skor ≥ 50% Patuh"
+          subtitle="Cukup & sangat terkontrol"
+          icon={ShieldCheck}
+          variant="purple"
         />
       </Grid>
 
-      {/* 3. Panel Tabel Jadwal Audit Armada */}
-      <TireAuditScheduleTable
-        filteredTrucks={filteredTrucks}
-        searchTerm={searchTerm}
-        onSearchTermChange={setSearchTerm}
-        statusFilter={statusFilter}
-        onStatusFilterChange={setStatusFilter}
-        onOpenReschedule={handleOpenReschedule}
-      />
+      {/* 3. Tab Switcher: Jadwal Aktif vs Historical & Skor Kontrol */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          size="sm"
+          variant={activeTab === "SCHEDULE" ? "primary" : "outline"}
+          icon={CalendarClock}
+          onClick={() => setActiveTab("SCHEDULE")}>
+          Jadwal &amp; Progres Audit Bulan Ini ({metrics.totalTrucks})
+        </Button>
 
-      {/* 4. Modal Formulir Persetujuan Reschedule */}
+        <Button
+          size="sm"
+          variant={activeTab === "COMPLIANCE_HISTORY" ? "primary" : "outline"}
+          icon={History}
+          onClick={() => setActiveTab("COMPLIANCE_HISTORY")}>
+          Historical Bulanan &amp; Unit Terkontrol ({metrics.completedThisMonthCount} Selesai Bln Ini)
+        </Button>
+      </div>
+
+      {/* 4. Konten Berdasarkan Tab Aktif */}
+      {activeTab === "SCHEDULE" ? (
+        <TireAuditScheduleTable
+          filteredTrucks={filteredTrucks}
+          searchTerm={searchTerm}
+          onSearchTermChange={setSearchTerm}
+          statusFilter={statusFilter}
+          onStatusFilterChange={setStatusFilter}
+          onOpenReschedule={handleOpenReschedule}
+          onNavigateTireInspection={onNavigateTireInspection}
+          onNavigateSurveyorInspection={onNavigateSurveyorInspection}
+        />
+      ) : (
+        <AuditComplianceHistorySection
+          truckList={truckList}
+          complianceSummaries={complianceSummaries}
+          historyRecords={filteredHistoryRecords}
+          historyTruckFilter={historyTruckFilter}
+          onChangeHistoryTruckFilter={setHistoryTruckFilter}
+          onNavigateTireInspection={onNavigateTireInspection}
+          onNavigateSurveyorInspection={onNavigateSurveyorInspection}
+        />
+      )}
+
+      {/* 5. Modal Formulir Persetujuan Reschedule */}
       <RescheduleAuditModal
         targetTruck={targetTruck}
         extendDays={extendDays}

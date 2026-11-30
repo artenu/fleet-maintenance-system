@@ -98,6 +98,11 @@ export function executeTireRotation(
   ) {
     const warehouseTire = payload.warehouseTireToInstall;
     const todayStr = new Date().toISOString().split("T")[0];
+    const dest = payload.sourceTireDestination || "GUDANG";
+    const kmDelta = Math.max(
+      0,
+      payload.odometer - (payload.sourceTire.installOdometer || 0),
+    );
     const newTireForTruck: TireAsset = {
       ...warehouseTire,
       currentVehicleId: activeTruckId,
@@ -116,7 +121,15 @@ export function executeTireRotation(
     const tireMovedToWarehouse: TireAsset = {
       ...payload.sourceTire,
       currentVehicleId: null,
-      currentPosition: payload.sourceTireDestination || "GUDANG",
+      currentPosition: dest,
+      retreadStatus:
+        dest === "AFKIR" ? "AFKIR" : payload.sourceTire.retreadStatus,
+      warehouseEntryDate: todayStr,
+      accumulatedKm: Math.max(payload.sourceTire.accumulatedKm || 0, kmDelta),
+      disposalReason:
+        dest === "AFKIR"
+          ? payload.reason || "Diafkirkan dari Digital Twin Armada"
+          : payload.sourceTire.disposalReason,
     };
 
     const updatedTruckList = truckList.map((truck) => {
@@ -317,4 +330,61 @@ export function transferTireFromOtherTruck(
       tires: [...filteredTires, validMovedTire],
     };
   });
+}
+
+/**
+ * Melepas ban dari slot Digital Twin dan memindahkannya ke Area Afkir / Scrap Gudang
+ */
+export function removeTireToAfkir(
+  truckList: TruckFleetTireItem[],
+  warehouseTires: TireAsset[],
+  activeTruckId: string,
+  position: WheelPosition,
+  currentOdometer: number,
+  reason: string = "Dilepas & diafkirkan dari Digital Twin Armada",
+): {
+  updatedTruckList: TruckFleetTireItem[];
+  updatedWarehouseTires: TireAsset[];
+  removedTire: TireAsset | null;
+} {
+  let removedTireRef: TireAsset | null = null;
+  const todayStr = new Date().toISOString().split("T")[0];
+
+  const updatedTruckList = truckList.map((truck) => {
+    if (truck.id !== activeTruckId) {
+      return truck;
+    }
+    const target = truck.tires.find((t) => t.currentPosition === position);
+    if (target) {
+      const kmDelta = Math.max(
+        0,
+        currentOdometer - (target.installOdometer || 0),
+      );
+      removedTireRef = {
+        ...target,
+        retreadStatus: "AFKIR",
+        currentVehicleId: null,
+        currentPosition: "AFKIR",
+        warehouseEntryDate: todayStr,
+        accumulatedKm: Math.max(target.accumulatedKm || 0, kmDelta),
+        disposalReason: reason,
+      };
+    }
+    return {
+      ...truck,
+      tires: truck.tires.filter((t) => t.currentPosition !== position),
+    };
+  });
+
+  if (!removedTireRef) {
+    return { updatedTruckList, updatedWarehouseTires: warehouseTires, removedTire: null };
+  }
+
+  const afkirTire: TireAsset = removedTireRef;
+  const updatedWarehouseTires = [
+    afkirTire,
+    ...warehouseTires.filter((w) => w.id !== afkirTire.id),
+  ];
+
+  return { updatedTruckList, updatedWarehouseTires, removedTire: afkirTire };
 }

@@ -38,6 +38,7 @@ export default function FleetHealthTable({
   stats,
   onSelectTruck,
   onNavigateCoupling,
+  onNavigateScheduling,
 }: FleetHealthTableProps) {
   const { totalTrucks, fitCount, groundedCount, attachedChassisCount } = stats;
 
@@ -219,27 +220,60 @@ export default function FleetHealthTable({
                   </div>
                 </TableCell>
 
-                {/* 5. Audit Bulanan */}
+                {/* 5. Audit Bulanan (Terintegrasi Scheduling 2-in-1 Ban + BAP) */}
                 <TableCell>
-                  {item.isAuditOverdue ? (
-                    <Badge
-                      variant="danger"
-                      icon={CalendarClock}
-                      pulse
-                      className="text-[10px] font-bold">
-                      Overdue ({truck.auditSchedule?.nextAuditSchedule || "-"})
-                    </Badge>
-                  ) : (
-                    <span className="text-[11px] text-slate-600 font-medium flex items-center gap-1">
-                      <CalendarClock
-                        size={13}
-                        className="text-slate-400 shrink-0"
-                      />
-                      <span>
-                        {truck.auditSchedule?.nextAuditSchedule || "-"}
+                  <button
+                    type="button"
+                    onClick={onNavigateScheduling}
+                    title="Buka detail jadwal audit di menu Scheduling"
+                    className="text-left space-y-1 cursor-pointer group">
+                    {item.isAuditOverdue ? (
+                      <Badge
+                        variant="danger"
+                        icon={CalendarClock}
+                        pulse
+                        className="text-[10px] font-bold">
+                        Overdue ({truck.auditSchedule?.nextAuditSchedule || "-"})
+                      </Badge>
+                    ) : (
+                      <span className="text-[11px] text-slate-600 group-hover:text-blue-700 font-medium flex items-center gap-1">
+                        <CalendarClock
+                          size={13}
+                          className="text-slate-400 group-hover:text-blue-600 shrink-0"
+                        />
+                        <span>
+                          {truck.auditSchedule?.rescheduledTo ||
+                            truck.auditSchedule?.nextAuditSchedule ||
+                            "-"}
+                        </span>
                       </span>
-                    </span>
-                  )}
+                    )}
+                    <div className="flex items-center gap-1 text-[10px] font-bold">
+                      <span
+                        className={
+                          truck.auditSchedule?.tireInspectionCompletedAt
+                            ? "text-emerald-700"
+                            : "text-slate-400"
+                        }>
+                        Ban{" "}
+                        {truck.auditSchedule?.tireInspectionCompletedAt
+                          ? "✔"
+                          : "⏳"}
+                      </span>
+                      <span className="text-slate-300">•</span>
+                      <span
+                        className={
+                          truck.auditSchedule?.vehicleInspectionCompletedAt
+                            ? "text-emerald-700"
+                            : "text-slate-400"
+                        }>
+                        BAP{" "}
+                        {truck.auditSchedule?.vehicleInspectionCompletedAt
+                          ? "✔"
+                          : "⏳"}
+                      </span>
+                    </div>
+                  </button>
                 </TableCell>
 
                 {/* 6. Kelaikan Operasional */}

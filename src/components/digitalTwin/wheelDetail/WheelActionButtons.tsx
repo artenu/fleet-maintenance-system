@@ -1,10 +1,16 @@
 // src/components/digitalTwin/wheelDetail/WheelActionButtons.tsx
-import { RotateCw, ClipboardCheck, Disc3, Wrench } from "lucide-react";
+import {
+  RotateCw,
+  ClipboardCheck,
+  Disc3,
+  Wrench,
+  Trash2,
+} from "lucide-react";
 import { Button, Badge } from "@/components/common";
 import type { WheelActionButtonsProps } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
 
 /**
- * Baris tombol aksi lapangan: Rotasi, Audit Fisik, Swap Serep Darurat, dan Toleransi Mekanik
+ * Baris tombol aksi lapangan: Rotasi, Audit Fisik, Swap Serep Darurat, Toleransi Mekanik, & Afkir
  */
 export default function WheelActionButtons({
   slot,
@@ -12,6 +18,7 @@ export default function WheelActionButtons({
   onOpenRotation,
   onQuickSwapSpare,
   onOpenOverrideModal,
+  onRemoveToAfkir,
 }: WheelActionButtonsProps) {
   const isSpareSlot = slot.position === "S1";
   const hasTire = Boolean(slot.tire);
@@ -76,6 +83,18 @@ export default function WheelActionButtons({
             </Badge>
           )}
         </div>
+      )}
+
+      {/* Baris 3: Lepas & Afkirkan Ban langsung ke Area Scrap Gudang + Riwayat Mutasi */}
+      {slot.tire && onRemoveToAfkir && (
+        <Button
+          variant="outline"
+          size="sm"
+          icon={Trash2}
+          onClick={onRemoveToAfkir}
+          className="w-full border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100 hover:border-rose-300 font-bold">
+          Lepas &amp; Afkirkan Ban ke Gudang Scrap
+        </Button>
       )}
     </div>
   );

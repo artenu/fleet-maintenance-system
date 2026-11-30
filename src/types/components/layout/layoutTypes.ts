@@ -51,15 +51,20 @@ export type TireMaintenanceView =
   | "digital-twin"
   | "add-truck"
   | "inventory"
+  | "inventory-afkir"
   | "history"
+  | "tire-lifecycle"
   | "cpk-analytics"
-  | "audit-schedule";
+  | "audit-schedule"
+  | "audit-history";
 
 export interface SidebarProps {
   activeView: TireMaintenanceView;
   onSelectView: (view: TireMaintenanceView) => void;
   overdueCount?: number;
   incompleteTiresTruckCount?: number;
+  standbyWarehouseCount?: number;
+  afkirWarehouseCount?: number;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
 }

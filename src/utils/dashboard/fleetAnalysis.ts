@@ -9,6 +9,8 @@ import type {
   FleetHealthSummaryStats,
 } from "@/types/FleetHealthDashboardView/FleetHealthDashboardViewTypes";
 import { getAuditStatus } from "../auditSchedule";
+import { getTotalPunctureCount } from "../tireManagement/tireCalculations";
+import { TIRE_THRESHOLDS } from "@/constants/truck/tireRules";
 
 /**
  * Menghitung analisis kesehatan & kelaikan jalan seluruh armada truk dan gandengan sasis.
@@ -25,7 +27,9 @@ export function calculateFleetAnalysis(
 
     const tires = truck.tires || [];
     const criticalTires = tires.filter(
-      (t) => (t.lastInspectionPercent ?? 100) < 40,
+      (t) =>
+        (t.lastInspectionPercent ?? 100) < 40 ||
+        getTotalPunctureCount(t) >= TIRE_THRESHOLDS.MAX_PUNCTURE_BEFORE_AFKIR,
     );
     const afkirTires = tires.filter((t) => t.retreadStatus === "AFKIR");
 

@@ -32,6 +32,11 @@ export default defineConfig({
               priority: 25,
             },
             {
+              name: "vendor-data",
+              test: /[\\/]node_modules[\\/](axios|@tanstack)[\\/]/,
+              priority: 22,
+            },
+            {
               name: "ui-shared",
               test: /[\\/]src[\\/](components[\\/](common|forms|layout)|utils)[\\/]/,
               priority: 15,

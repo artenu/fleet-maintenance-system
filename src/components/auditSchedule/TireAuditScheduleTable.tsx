@@ -7,6 +7,7 @@ import type {
 // 🧱 Komponen Reusable Design System
 import {
   Card,
+  Badge,
   Button,
   Table,
   TableHeader,
@@ -24,13 +25,20 @@ import {
   getAuditStatus,
   getDaysUntilDue,
   getDueCountdownLabel,
+  isCombinedAuditComplete,
 } from "@/utils/auditSchedule";
 
-import { Filter, User, Clock, CheckCircle2 } from "lucide-react";
+import {
+  Filter,
+  User,
+  Clock,
+  CheckCircle2,
+  Disc,
+  ClipboardCheck,
+} from "lucide-react";
 
 /**
- * Komponen Tabel Jadwal Audit Fisik Rutin Truk
- * Menampilkan jadwal berkala 30 hari, status jatuh tempo (overdue), dan opsi dispensasi penundaan
+ * Komponen Tabel Jadwal Audit Fisik Rutin Truk (Gabungan Inspeksi Ban + Form Surveyor BAP)
  */
 export default function TireAuditScheduleTable({
   filteredTrucks,
@@ -39,6 +47,8 @@ export default function TireAuditScheduleTable({
   statusFilter,
   onStatusFilterChange,
   onOpenReschedule,
+  onNavigateTireInspection,
+  onNavigateSurveyorInspection,
 }: TireAuditScheduleTableProps) {
   return (
     <Card className="space-y-4">
@@ -83,6 +93,7 @@ export default function TireAuditScheduleTable({
           <tr>
             <TableHead>Kode Truk & Plat</TableHead>
             <TableHead>Pengemudi (Driver)</TableHead>
+            <TableHead>Progres Audit Bulan Ini (Ban + BAP)</TableHead>
             <TableHead>Audit Terakhir</TableHead>
             <TableHead>Jatuh Tempo</TableHead>
             <TableHead>Status Kepatuhan</TableHead>
@@ -96,6 +107,11 @@ export default function TireAuditScheduleTable({
               const { auditSchedule } = truck;
               const status = getAuditStatus(auditSchedule);
               const daysLeft = getDaysUntilDue(auditSchedule);
+              const tireDone = Boolean(auditSchedule.tireInspectionCompletedAt);
+              const surveyorDone = Boolean(
+                auditSchedule.vehicleInspectionCompletedAt,
+              );
+              const combinedDone = isCombinedAuditComplete(auditSchedule);
               const canReschedule =
                 status === "OVERDUE" ||
                 status === "DUE_SOON" ||
@@ -115,6 +131,58 @@ export default function TireAuditScheduleTable({
                     <div className="flex items-center gap-1.5">
                       <User size={12} className="text-slate-400" />
                       <span>{truck.driver}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {tireDone ? (
+                          <Badge variant="success" className="text-[10px]">
+                            ✔ Ban ({auditSchedule.tireInspectionCompletedAt})
+                          </Badge>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            icon={Disc}
+                            onClick={() => onNavigateTireInspection?.(truck.id)}
+                            className="py-0.5 px-2 text-[10px] border-amber-300 text-amber-800 bg-amber-50 hover:bg-amber-100">
+                            Cek Ban
+                          </Button>
+                        )}
+
+                        {surveyorDone ? (
+                          <Badge variant="success" className="text-[10px]">
+                            ✔ Form BAP (
+                            {auditSchedule.vehicleInspectionCompletedAt})
+                          </Badge>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            icon={ClipboardCheck}
+                            onClick={() =>
+                              onNavigateSurveyorInspection?.(truck.unitCode)
+                            }
+                            className="py-0.5 px-2 text-[10px] border-blue-300 text-blue-800 bg-blue-50 hover:bg-blue-100">
+                            Isi Form BAP
+                          </Button>
+                        )}
+                      </div>
+                      <span
+                        className={`block text-[10px] font-bold ${
+                          combinedDone
+                            ? "text-emerald-700"
+                            : tireDone || surveyorDone
+                              ? "text-amber-700"
+                              : "text-slate-400"
+                        }`}>
+                        {combinedDone
+                          ? "2/2 Audit Gabungan Lengkap"
+                          : tireDone || surveyorDone
+                            ? "1/2 Parsial — Lengkapi sisa pemeriksaan"
+                            : "0/2 Belum diinspeksi bulan ini"}
+                      </span>
                     </div>
                   </TableCell>
                   <TableCell className="text-slate-500 font-medium">
@@ -172,7 +240,7 @@ export default function TireAuditScheduleTable({
           ) : (
             <TableRow>
               <TableCell
-                colSpan={7}
+                colSpan={8}
                 className="py-10 text-center text-slate-400 italic">
                 Tidak ada unit yang cocok dengan kriteria filter audit.
               </TableCell>

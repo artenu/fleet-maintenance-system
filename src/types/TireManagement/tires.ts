@@ -136,7 +136,19 @@ export interface TireAsset {
   overrideReason?: string;
   overrideApprovedBy?: string;
 
-  // Parameter Tambahan Inspeksi Real-Time Lapangan
+  // Parameter Tambahan Inspeksi Real-Time & Siklus Hidup Ban (MOM 23)
+  productionYear?: number; // Tahun pembuatan ban (DOT)
+  purchaseDate?: string | null; // Waktu pembelian ban
+  supplierName?: string; // Nama toko / supplier pembelian
+  initialPlateNumber?: string | null; // Nopol pengguna pertama saat dipasang
+  initialPosition?: WheelPosition | null; // Posisi awal dipasang
+  initialPhysicalPercent?: number; // Kondisi fisik awal (%) saat pertama dipasang
+  accumulatedKm?: number; // Akumulasi total KM seumur hidup lintas unit
+  finalDisposition?: "SCRAPPED" | "SOLD" | null; // Status akhir: Afkir/Dimusnahkan atau Dijual
+  disposedAt?: string | null; // Tanggal penetapan status akhir
+  disposalReason?: string; // Alasan / keterangan pemusnahan atau penjualan
+  salePrice?: number; // Harga jual jika status akhir SOLD (RBAC Admin/Finance)
+  buyerName?: string; // Nama pembeli / pengepul jika status akhir SOLD
   installDate?: string | null; // Tanggal pasang / ganti ban pada unit
   warehouseEntryDate?: string | null; // Tanggal masuk gudang (acuan exp 5 tahun)
   expiryDate?: string | null; // Tanggal kedaluwarsa ban (1 thn pakai baru / 5 thn gudang)

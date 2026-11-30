@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 
-export type SidebarNavColor = "red" | "blue" | "purple";
+export type SidebarNavColor = "red" | "blue" | "purple" | "emerald" | "amber";
 
 interface SidebarNavItemProps {
   label: string;
@@ -29,12 +29,16 @@ export default function SidebarNavItem({
     red: "bg-red-600 text-white shadow-xs",
     blue: "bg-blue-600 text-white shadow-xs",
     purple: "bg-purple-600 text-white shadow-md shadow-purple-500/20",
+    emerald: "bg-emerald-600 text-white shadow-xs",
+    amber: "bg-amber-600 text-white shadow-xs",
   };
 
   const hoverClasses: Record<SidebarNavColor, string> = {
     red: "text-slate-600 hover:bg-red-50 hover:text-red-900",
     blue: "text-slate-600 hover:bg-blue-50 hover:text-blue-900",
     purple: "text-slate-700 hover:bg-purple-50 hover:text-purple-700",
+    emerald: "text-slate-600 hover:bg-emerald-50 hover:text-emerald-900",
+    amber: "text-slate-600 hover:bg-amber-50 hover:text-amber-900",
   };
 
   return (

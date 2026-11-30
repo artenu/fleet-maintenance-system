@@ -6,6 +6,7 @@ import { useChassisOperations } from "./truckCoupling";
 import { useAuditReschedule } from "./auditSchedule";
 import { useTireOperations, useWarehouseTires } from "./tireManagement";
 import { useTireHistory } from "./useTireHistory";
+import { useTireLifecycle } from "./useTireLifecycle";
 
 export function useFleetMaintenance(
   addToast: (
@@ -47,13 +48,26 @@ export function useFleetMaintenance(
     },
   });
 
-  // 5. Modul Audit & Penundaan Izin (Reschedule)
+  // 5. Modul Audit & Penundaan Izin (Reschedule) + Integrasi BAP Surveyor
   const auditOps = useAuditReschedule({
     truckList,
     setTruckList,
+    addToast,
   });
 
-  // 6. Modul Operasi Ban (Tires)
+  // 6. Modul Siklus Hidup & Status Akhir Ban (MOM 23 #7)
+  const lifecycleOps = useTireLifecycle({
+    truckList,
+    setTruckList,
+    warehouseTires: warehouseOps.warehouseTires,
+    setWarehouseTires: warehouseOps.setWarehouseTires,
+    addToast,
+    onLogActivity: (truck, desc, type) => {
+      historyOps.appendHistoryLog(truck, desc, type);
+    },
+  });
+
+  // 7. Modul Operasi Ban (Tires)
   const tireOps = useTireOperations({
     truckList,
     setTruckList,
@@ -64,7 +78,73 @@ export function useFleetMaintenance(
     onLogActivity: (desc, type) => {
       historyOps.appendHistoryLog(activeTruck.unitCode, desc, type);
     },
+    onRecordTireEvent: lifecycleOps.appendTireEvent,
   });
+
+  // Sinkronkan juga penerimaan ban gudang baru ke timeline lifecycle
+  const handleConfirmReceiveTireWithLifecycle = (
+    newTire: Parameters<typeof warehouseOps.handleConfirmReceiveTire>[0],
+  ) => {
+    warehouseOps.handleConfirmReceiveTire(newTire);
+    const todayStr = new Date().toISOString().split("T")[0];
+    const actor = newTire.supplierName || "Admin Gudang Pool";
+    if (newTire.retreadStatus === "R0") {
+      lifecycleOps.appendTireEvent({
+        tireId: newTire.id,
+        serialNumber: newTire.serialNumber,
+        eventType: "PURCHASED",
+        eventDate: newTire.purchaseDate || todayStr,
+        physicalPercent: newTire.lastInspectionPercent,
+        retreadStatusAfter: "R0",
+        amount: newTire.purchasePrice,
+        notes: `Pembelian ban baru ${newTire.brand} (Tahun ${newTire.productionYear || "-"})`,
+        actorName: actor,
+      });
+    } else {
+      lifecycleOps.appendTireEvent({
+        tireId: newTire.id,
+        serialNumber: newTire.serialNumber,
+        eventType: "RETREADED",
+        eventDate: newTire.warehouseEntryDate || todayStr,
+        physicalPercent: newTire.lastInspectionPercent,
+        retreadStatusAfter: newTire.retreadStatus,
+        amount: newTire.purchasePrice,
+        notes: `Selesai vulkanisir (${newTire.retreadStatus}) masuk gudang`,
+        actorName: actor,
+      });
+    }
+    lifecycleOps.appendTireEvent({
+      tireId: newTire.id,
+      serialNumber: newTire.serialNumber,
+      eventType: "RECEIVED_TO_WAREHOUSE",
+      eventDate: newTire.warehouseEntryDate || todayStr,
+      toPosition: "GUDANG",
+      physicalPercent: newTire.lastInspectionPercent,
+      retreadStatusAfter: newTire.retreadStatus,
+      notes: "Masuk stok gudang pool (Exp 5 tahun jika tidak terpakai)",
+      actorName: "Admin Gudang Pool",
+    });
+  };
+
+  const handleReturnFromRetreadWithLifecycle = (tireId: string) => {
+    const returned = warehouseOps.handleReturnFromRetread(tireId);
+    if (!returned) {
+      return;
+    }
+    const todayStr = new Date().toISOString().split("T")[0];
+    lifecycleOps.appendTireEvent({
+      tireId: returned.id,
+      serialNumber: returned.serialNumber,
+      eventType: "RETREADED",
+      eventDate: todayStr,
+      fromPosition: "VULKANISIR",
+      toPosition: "GUDANG",
+      physicalPercent: returned.lastInspectionPercent,
+      retreadStatusAfter: returned.retreadStatus,
+      notes: `Selesai vulkanisir (${returned.retreadStatus}) dan kembali ke rak Gudang Standby`,
+      actorName: "Admin Gudang Pool",
+    });
+  };
 
   // Mengembalikan data lengkap
   return {
@@ -81,7 +161,11 @@ export function useFleetMaintenance(
     ...tireOps,
     // Operasi Gudang
     ...warehouseOps,
+    handleConfirmReceiveTire: handleConfirmReceiveTireWithLifecycle,
+    handleReturnFromRetread: handleReturnFromRetreadWithLifecycle,
     // Operasi Riwayat Mutasi (Audit Trail)
     ...historyOps,
+    // Operasi Siklus Hidup & Status Akhir Ban
+    ...lifecycleOps,
   };
 }

@@ -19,10 +19,12 @@ export const mockTruckTireList: TruckFleetTireItem[] = [
       period: "November 2026",
       lastAuditDate: "2026-11-05",
       nextAuditSchedule: "2026-12-05",
-
       surveyorName: "Eko Wahyudi",
       rescheduledTo: null,
       rescheduleReason: null,
+      tireInspectionCompletedAt: "2026-11-05",
+      vehicleInspectionCompletedAt: "2026-11-05",
+      vehicleInspectionId: "BAP-TRK-001-NOV",
     },
     tires: [
       // Gandar 1: Steer (2 Ban - Super Grip / MI RFD 10.00-20 16PR, Wajib R0)
@@ -523,6 +525,10 @@ export const mockTruckTireList: TruckFleetTireItem[] = [
       rescheduledTo: "2026-11-27", // Dispensasi: ada job deadline ketat
       rescheduleReason:
         "Unit membawa kontainer ekspor ke Pelabuhan Belawan (closing kapal)",
+      rescheduleCount: 1,
+      tireInspectionCompletedAt: null,
+      vehicleInspectionCompletedAt: "2026-11-24",
+      vehicleInspectionId: "BAP-TRK-005-NOV",
     },
     tires: [
       // Gandar 1: Steer (2 Ban)

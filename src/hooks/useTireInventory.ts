@@ -11,9 +11,11 @@ import type {
 export function useTireInventory({
   truckList,
   warehouseTires,
-}: UseTireInventoryProps) {
+  initialRetreadFilter = "ALL",
+}: UseTireInventoryProps & { initialRetreadFilter?: RetreadFilterType }) {
   const [searchTerm, setSearchTerm] = useState<string>("");
-  const [retreadFilter, setRetreadFilter] = useState<RetreadFilterType>("ALL");
+  const [retreadFilter, setRetreadFilter] =
+    useState<RetreadFilterType>(initialRetreadFilter);
   const [selectedBrand, setSelectedBrand] = useState<string>("ALL");
 
   // RBAC Privasi Finansial (Hanya ADMIN dan FINANCE yang dapat melihat harga)
@@ -40,10 +42,22 @@ export function useTireInventory({
       const matchesBrand = selectedBrand === "ALL" || t.brand === selectedBrand;
 
       let matchesRetread = true;
-      if (retreadFilter === "R0") {
-        matchesRetread = t.retreadStatus === "R0";
+      const isStandby =
+        t.currentPosition === "GUDANG" && t.retreadStatus !== "AFKIR";
+      const isAfkir =
+        t.currentPosition === "AFKIR" || t.retreadStatus === "AFKIR";
+      const isVulkanisir = t.currentPosition === "VULKANISIR";
+
+      if (retreadFilter === "STANDBY") {
+        matchesRetread = isStandby;
+      } else if (retreadFilter === "R0") {
+        matchesRetread = isStandby && t.retreadStatus === "R0";
       } else if (retreadFilter === "RETREAD") {
-        matchesRetread = t.retreadStatus !== "R0";
+        matchesRetread = isStandby && t.retreadStatus !== "R0";
+      } else if (retreadFilter === "VULKANISIR") {
+        matchesRetread = isVulkanisir;
+      } else if (retreadFilter === "AFKIR") {
+        matchesRetread = isAfkir;
       } else if (retreadFilter !== "ALL") {
         matchesRetread = t.retreadStatus === (retreadFilter as RetreadStatus);
       }
@@ -52,29 +66,46 @@ export function useTireInventory({
     });
   }, [warehouseTires, searchTerm, retreadFilter, selectedBrand]);
 
-  // Kalkulasi Metrik Agregat
+  // Kalkulasi Metrik Agregat (Pisahkan Standby Gudang vs Vulkanisir vs Area Afkir/Scrap)
+  const standbyTires = useMemo(() => {
+    return warehouseTires.filter(
+      (w) => w.currentPosition === "GUDANG" && w.retreadStatus !== "AFKIR",
+    );
+  }, [warehouseTires]);
+
   const totalMountedTires = useMemo(() => {
     return truckList.reduce((acc, t) => acc + t.tires.length, 0);
   }, [truckList]);
 
   const r0Count = useMemo(() => {
-    return warehouseTires.filter((w) => w.retreadStatus === "R0").length;
-  }, [warehouseTires]);
+    return standbyTires.filter((w) => w.retreadStatus === "R0").length;
+  }, [standbyTires]);
 
   const retreadCount = useMemo(() => {
-    return warehouseTires.filter((w) => w.retreadStatus !== "R0").length;
+    return standbyTires.filter((w) => w.retreadStatus !== "R0").length;
+  }, [standbyTires]);
+
+  const afkirCount = useMemo(() => {
+    return warehouseTires.filter(
+      (w) => w.currentPosition === "AFKIR" || w.retreadStatus === "AFKIR",
+    ).length;
+  }, [warehouseTires]);
+
+  const vulkanisirCount = useMemo(() => {
+    return warehouseTires.filter((w) => w.currentPosition === "VULKANISIR")
+      .length;
   }, [warehouseTires]);
 
   const averagePhysicalPercent = useMemo(() => {
-    if (warehouseTires.length === 0) {
+    if (standbyTires.length === 0) {
       return 0;
     }
-    const total = warehouseTires.reduce(
+    const total = standbyTires.reduce(
       (acc, t) => acc + (t.lastInspectionPercent || 100),
       0,
     );
-    return Math.round(total / warehouseTires.length);
-  }, [warehouseTires]);
+    return Math.round(total / standbyTires.length);
+  }, [standbyTires]);
 
   return {
     searchTerm,
@@ -89,9 +120,11 @@ export function useTireInventory({
     currentUser: mockCurrentSurveyor,
     metrics: {
       totalMountedTires,
-      totalWarehouseTires: warehouseTires.length,
+      totalWarehouseTires: standbyTires.length,
       r0Count,
       retreadCount,
+      afkirCount,
+      vulkanisirCount,
       averagePhysicalPercent,
     } as InventoryMetrics,
   };
