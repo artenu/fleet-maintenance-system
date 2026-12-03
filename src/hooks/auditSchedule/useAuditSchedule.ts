@@ -1,12 +1,16 @@
-// src/hooks/useAuditSchedule.ts
+// src/hooks/auditSchedule/useAuditSchedule.ts
 import { useState, useMemo } from "react";
-import type { TruckFleetTireItem } from "@/data/mockTires";
+import type { TruckFleetTireItem } from "@/types/TireManagement/tires";
 import type {
   UseAuditScheduleProps,
   AuditStatusFilter,
   AuditScheduleMetrics,
 } from "@/types/TireAuditScheduleView/TireAuditScheduleViewTypes";
+import { getAuditStatus, getExtendedDueDate } from "@/utils/auditSchedule";
 
+/**
+ * State halaman Jadwal Audit Bulanan (filter, metrik, modal reschedule)
+ */
 export function useAuditSchedule({
   truckList,
   onRescheduleTruck,
@@ -21,7 +25,8 @@ export function useAuditSchedule({
   const [rescheduleReason, setRescheduleReason] = useState<string>(
     "Unit sedang membawa kontainer ekspor ke Pelabuhan Belawan",
   );
-  const [rescheduleDate, setRescheduleDate] = useState<string>("2026-11-15");
+
+  const [extendDays, setExtendDays] = useState<number>(7);
 
   // Filter Data Truk
   const filteredTrucks = useMemo(() => {
@@ -34,25 +39,27 @@ export function useAuditSchedule({
         truck.auditSchedule.surveyorName.toLowerCase().includes(query);
 
       const matchesStatus =
-        statusFilter === "ALL" || truck.auditSchedule.status === statusFilter;
+        statusFilter === "ALL" ||
+        getAuditStatus(truck.auditSchedule) === statusFilter;
 
       return matchesSearch && matchesStatus;
     });
   }, [truckList, searchTerm, statusFilter]);
 
-  // Metrik Agregat Kepatuhan Audit
-  const overdueCount = useMemo(() => {
-    return truckList.filter((t) => t.auditSchedule.status === "OVERDUE").length;
+  // Metrik Agregat Kepatuhan Audit (dihitung dari tanggal, bukan data statis)
+  const metrics = useMemo<AuditScheduleMetrics>(() => {
+    const statuses = truckList.map((t) => getAuditStatus(t.auditSchedule));
+    const countOf = (status: AuditStatusFilter) => {
+      return statuses.filter((s) => s === status).length;
+    };
+    return {
+      totalTrucks: truckList.length,
+      overdueCount: countOf("OVERDUE"),
+      dueSoonCount: countOf("DUE_SOON"),
+      rescheduledCount: countOf("RESCHEDULED"),
+      completedCount: countOf("COMPLETED"),
+    };
   }, [truckList]);
-
-  const rescheduledCount = useMemo(() => {
-    return truckList.filter((t) => t.auditSchedule.status === "RESCHEDULED")
-      .length;
-  }, [truckList]);
-
-  const healthyCount = useMemo(() => {
-    return truckList.length - overdueCount;
-  }, [truckList, overdueCount]);
 
   // Modal Handlers
   const handleOpenReschedule = (truck: TruckFleetTireItem) => {
@@ -60,10 +67,8 @@ export function useAuditSchedule({
     setRescheduleReason(
       "Unit sedang membawa muatan rute luar kota / ekspedisi",
     );
-    // Default 7 hari ke depan
-    const nextWeek = new Date();
-    nextWeek.setDate(nextWeek.getDate() + 7);
-    setRescheduleDate(nextWeek.toISOString().split("T")[0]);
+    // Default 7 hari ke depan (Phase B: diganti input jumlah hari)
+    setExtendDays(7);
   };
 
   const handleCloseReschedule = () => {
@@ -72,10 +77,14 @@ export function useAuditSchedule({
 
   const handleConfirmReschedule = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!targetTruck) {
+    if (!targetTruck || extendDays < 1) {
       return;
     }
-    onRescheduleTruck(targetTruck.id, rescheduleReason, rescheduleDate);
+    const newDueDate = getExtendedDueDate(
+      targetTruck.auditSchedule,
+      extendDays,
+    );
+    onRescheduleTruck(targetTruck.id, rescheduleReason, newDueDate);
     setTargetTruck(null);
   };
 
@@ -85,20 +94,14 @@ export function useAuditSchedule({
     statusFilter,
     setStatusFilter,
     filteredTrucks,
+    extendDays,
+    setExtendDays,
     targetTruck,
     rescheduleReason,
     setRescheduleReason,
-    rescheduleDate,
-    setRescheduleDate,
     handleOpenReschedule,
     handleCloseReschedule,
     handleConfirmReschedule,
-    metrics: {
-      totalTrucks: truckList.length,
-      overdueCount,
-      rescheduledCount,
-      healthyCount,
-    } as AuditScheduleMetrics,
+    metrics,
   };
 }
-

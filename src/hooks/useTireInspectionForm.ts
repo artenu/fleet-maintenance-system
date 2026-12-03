@@ -4,7 +4,7 @@ import type {
   TireAsset,
   RetreadStatus,
   ActionRecommendation,
-} from "@/types/truck/tires";
+} from "@/types/TireManagement/tires";
 import type { UseTireInspectionFormProps } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
 import { mockCurrentSurveyor } from "@/types/auth/auth";
 import {
@@ -13,6 +13,7 @@ import {
   checkHasSevereDamage,
   INSPECTION_THRESHOLDS,
 } from "@/constants/digitalTwin";
+import { formatDateOnly } from "@/utils/auditSchedule";
 
 // Re-export untuk backward-compatibility
 export { STANDARD_BRANDS, VISUAL_DAMAGE_OPTIONS };
@@ -28,8 +29,7 @@ export function useTireInspectionForm({
   const [isFullPreviewOpen, setIsFullPreviewOpen] = useState<boolean>(false);
   const isSteer = axleType === "steer";
   const initialPercent =
-    tire.lastInspectionPercent ||
-    INSPECTION_THRESHOLDS.DEFAULT_INITIAL_PERCENT;
+    tire.lastInspectionPercent || INSPECTION_THRESHOLDS.DEFAULT_INITIAL_PERCENT;
 
   // State Formulir Inspeksi Lapangan
   const [serialNumber, setSerialNumber] = useState<string>(tire.serialNumber);
@@ -112,7 +112,7 @@ export function useTireInspectionForm({
     brand: activeBrandName,
     retreadStatus,
     lastInspectionPercent: physicalPercent,
-    lastInspectionDate: new Date().toISOString().split("T")[0],
+    lastInspectionDate: formatDateOnly(new Date()),
     treadDepthMm,
     pressurePsi,
     visualDamages,
@@ -159,4 +159,3 @@ export function useTireInspectionForm({
     isSteer,
   };
 }
-

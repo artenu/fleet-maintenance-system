@@ -1,12 +1,12 @@
 // src/components/digitalTwin/WheelLayoutVisualizer.tsx
 import { useState, useMemo } from "react";
-import { evaluateWheelSlot } from "@/utils/tireCalculations";
+import { evaluateWheelSlot } from "@/utils/tireManagement/tireCalculations";
 import type {
   ChassisType,
   TireAsset,
   WheelPosition,
   WheelSlotEvaluation,
-} from "@/types/truck/tires";
+} from "@/types/TireManagement/tires";
 import type { WheelLayoutVisualizerProps } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
 import { Card } from "@/components/common";
 import {
@@ -17,6 +17,10 @@ import {
   TrailerChassisSection,
 } from "./wheelLayout";
 import { Link2Off } from "lucide-react";
+import {
+  getActiveWheelPositions,
+  getCriticalSlots,
+} from "@/utils/tireManagement/wheelLayout";
 
 /**
  * Komponen Visualisasi Tata Letak Roda & Denah Gandar Truk (Digital Twin)
@@ -25,8 +29,11 @@ import { Link2Off } from "lucide-react";
 export default function WheelLayoutVisualizer({
   unitCode,
   plateNumber,
+  brand,
+  driver,
   currentOdometer,
   initialChassisType = "2_AXLE",
+  attachedChassisCode,
   chassisLengthCategory,
   isBobTail = false,
   tires,
@@ -60,14 +67,9 @@ export default function WheelLayoutVisualizer({
 
   // Hitung jumlah roda kritis (Memoized)
   const criticalCount = useMemo(() => {
-    return Array.from(tireMap.values()).filter((t) => {
-      const evalSlot = evaluateWheelSlot(t.currentPosition, t, currentOdometer);
-      return (
-        evalSlot.healthStatus === "CRITICAL" ||
-        evalSlot.ruleViolations.length > 0
-      );
-    }).length;
-  }, [tireMap, currentOdometer]);
+    const activePositions = getActiveWheelPositions(isBobTail, chassisType);
+    return getCriticalSlots(tires, activePositions, currentOdometer).length;
+  }, [tires, isBobTail, chassisType, currentOdometer]);
 
   return (
     <Card className="space-y-6">
@@ -83,8 +85,19 @@ export default function WheelLayoutVisualizer({
         onChangeChassisType={setChassisType}
       />
 
-      {/* 2. Banner Indikator Ringkasan Kesehatan */}
-      <WheelLayoutSummaryBanner criticalCount={criticalCount} />
+      {/* 2. Banner Indikator Ringkasan Identitas Armada & Kesehatan Roda */}
+      <WheelLayoutSummaryBanner
+        criticalCount={criticalCount}
+        unitCode={unitCode}
+        plateNumber={plateNumber}
+        brand={brand}
+        driver={driver}
+        currentOdometer={currentOdometer}
+        attachedChassisCode={attachedChassisCode}
+        chassisType={chassisType}
+        chassisLengthCategory={chassisLengthCategory}
+        isBobTail={isBobTail}
+      />
 
       {/* 3. Denah Tata Letak Visual Fisik Roda */}
       <div className="space-y-4 py-2">
