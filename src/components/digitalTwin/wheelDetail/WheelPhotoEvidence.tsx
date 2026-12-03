@@ -67,10 +67,9 @@ export default function WheelPhotoEvidence({
   return (
     <div className="pt-2 border-t border-slate-200/60 flex items-center justify-between text-xs text-slate-400 bg-slate-50 p-2.5 rounded-xl border border-dashed border-slate-200">
       <span className="text-[11px]">Belum ada foto bukti fisik</span>
-      <Button variant="ghost" size="sm" onClick={onOpenInspection}>
+      <Button variant="outline" size="sm" onClick={onOpenInspection}>
         + Ambil Foto
       </Button>
     </div>
   );
 }
-

@@ -256,7 +256,7 @@ export const mockTruckTireList: TruckFleetTireItem[] = [
     plateNumber: "B 2190 UYK",
     brand: "Mitsubishi Fuso Fighter",
     driver: "Rudi Hartono",
-    capacity: "40FT",
+    capacity: "20FT",
     chassisType: "2_AXLE",
     currentOdometer: 218500,
     lastIotSync: "5 menit lalu",

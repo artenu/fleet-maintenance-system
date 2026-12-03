@@ -1,6 +1,6 @@
 // src/views/TireInventoryView.tsx
 import { useState } from "react";
-import { useTireInventory } from "@/hooks/useTireInventory";
+import { useTireInventory } from "@/hooks/inventory";
 import type { TireInventoryViewProps } from "@/types/TireInventoryView/TireInventoryViewTypes";
 import { Container, PageHeader, Grid } from "@/components/layout";
 import { StatCard, Button } from "@/components/common";
@@ -37,6 +37,7 @@ export default function TireInventoryView({
     brandList,
     filteredTires,
     canViewFinancials,
+    permissions,
     metrics,
   } = useTireInventory({ truckList, warehouseTires, initialRetreadFilter });
 
@@ -61,12 +62,14 @@ export default function TireInventoryView({
         badge="Pool Cakung Standby"
         badgeColor="bg-blue-100 text-blue-700"
         actions={
-          <Button
-            variant="danger"
-            onClick={onReceiveNewTire}
-            icon={PlusCircle}>
-            Terima Ban Baru
-          </Button>
+          permissions.canReceiveTires ? (
+            <Button
+              variant="danger"
+              onClick={onReceiveNewTire}
+              icon={PlusCircle}>
+              Terima Ban Baru
+            </Button>
+          ) : undefined
         }
       />
 

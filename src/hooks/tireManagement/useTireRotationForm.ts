@@ -1,4 +1,4 @@
-// src/hooks/useTireRotationForm.ts
+// src/hooks/tireManagement/useTireRotationForm.ts
 import { useState, useMemo, type FormEvent } from "react";
 import type { WheelPosition } from "@/types/TireManagement/tires";
 import type {
@@ -16,6 +16,8 @@ import {
 
 import { TIRE_THRESHOLDS } from "@/constants/truck/tireRules";
 import { getTotalPunctureCount } from "@/utils/tireManagement/tireCalculations";
+import { useCurrentUser } from "@/hooks/auth";
+import { formatActorBadge } from "@/types/auth/auth";
 
 // Re-export untuk backward-compatibility
 export {
@@ -33,6 +35,7 @@ export function useTireRotationForm({
   onExecuteRotation,
   onClose,
 }: UseTireRotationFormProps) {
+  const currentUser = useCurrentUser();
   const sourceTire = sourceSlot.tire;
 
   // 1. Kumpulkan daftar semua posisi roda di truk ini (kecuali posisi asal)
@@ -59,7 +62,7 @@ export function useTireRotationForm({
     ROTATION_REASON_OPTIONS[0].value,
   );
   const [mechanicPic, setMechanicPic] = useState<string>(
-    DEFAULT_ROTATION_MECHANIC_PIC,
+    formatActorBadge(currentUser) || DEFAULT_ROTATION_MECHANIC_PIC,
   );
 
   // Cari ban yang saat ini terpasang di posisi target (jika ada)

@@ -11,7 +11,6 @@ import {
   SidebarSchedulingMenu,
   SidebarInventoryMenu,
   SidebarWorkshopMenu,
-  SidebarFooter,
 } from "./sidebar/index";
 
 // Re-export types agar App.tsx tetap kompatibel
@@ -29,7 +28,7 @@ export default function Sidebar({
 }: SidebarProps) {
   return (
     <aside
-      className={`shrink-0 border-r border-slate-200 bg-white flex flex-col justify-between h-screen transition-all duration-300 ease-in-out ${
+      className={`shrink-0 border-r border-slate-200 bg-white flex flex-col h-screen transition-all duration-300 ease-in-out ${
         isCollapsed ? "w-18" : "w-72"
       }`}>
       {/* 1. Header & Menu Navigasi */}
@@ -122,9 +121,6 @@ export default function Sidebar({
           />
         </div>
       </div>
-
-      {/* 2. Footer Telematics & PIC Surveyor */}
-      <SidebarFooter isCollapsed={isCollapsed} />
     </aside>
   );
 }

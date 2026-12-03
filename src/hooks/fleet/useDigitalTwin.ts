@@ -1,6 +1,8 @@
-// src/hooks/useDigitalTwin.ts
+// src/hooks/fleet/useDigitalTwin.ts
 import { useState, useMemo } from "react";
 import type { FormEvent } from "react";
+import { useCurrentUser } from "@/hooks/auth";
+import { formatActorBadge } from "@/types/auth/auth";
 import type {
   UseDigitalTwinProps,
   PhotoPreviewState,
@@ -19,6 +21,7 @@ export function useDigitalTwin({
   onEmergencySwapSpare,
   onApplyMechanicOverride,
 }: UseDigitalTwinProps) {
+  const currentUser = useCurrentUser();
   // Modal Preview Foto
   const [previewImage, setPreviewImage] = useState<PhotoPreviewState | null>(
     null,
@@ -28,7 +31,7 @@ export function useDigitalTwin({
   const [isOverrideModalOpen, setIsOverrideModalOpen] =
     useState<boolean>(false);
   const [mechanicName, setMechanicName] = useState<string>(
-    "Slamet Riyadi (Kepala Mekanik)",
+    formatActorBadge(currentUser),
   );
   const [overrideReason, setOverrideReason] = useState<string>(
     "Fisik kembangan masih tebal (>60%) & merata, rute operasional jalan tol datar",

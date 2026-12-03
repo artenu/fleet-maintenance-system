@@ -17,6 +17,7 @@ import {
   TableCell,
 } from "@/components/common";
 import { SearchInput, Select } from "@/components/forms";
+import { usePermissions } from "@/hooks/auth";
 import {
   AUDIT_STATUS_FILTER_OPTIONS,
   getAuditStatusBadge,
@@ -50,6 +51,8 @@ export default function TireAuditScheduleTable({
   onNavigateTireInspection,
   onNavigateSurveyorInspection,
 }: TireAuditScheduleTableProps) {
+  const { canRescheduleAudit, canInspectTires, canSubmitBap } =
+    usePermissions();
   return (
     <Card className="space-y-4">
       {/* Toolbar Header & Pencarian */}
@@ -91,14 +94,14 @@ export default function TireAuditScheduleTable({
       <Table>
         <TableHeader>
           <tr>
-            <TableHead>Kode Truk & Plat</TableHead>
-            <TableHead>Pengemudi (Driver)</TableHead>
-            <TableHead>Progres Audit Bulan Ini (Ban + BAP)</TableHead>
+            <TableHead>Kode & Plat</TableHead>
+            <TableHead>Driver</TableHead>
+            <TableHead>Audit Bulan Ini (Ban + BAP)</TableHead>
             <TableHead>Audit Terakhir</TableHead>
             <TableHead>Jatuh Tempo</TableHead>
             <TableHead>Status Kepatuhan</TableHead>
-            <TableHead>Surveyor PIC</TableHead>
-            <TableHead className="text-right">Aksi Kepala Pool</TableHead>
+            <TableHead>Surveyor</TableHead>
+            <TableHead className="text-right">Aksi Kepala Mekanik</TableHead>
           </tr>
         </TableHeader>
         <TableBody>
@@ -140,7 +143,7 @@ export default function TireAuditScheduleTable({
                           <Badge variant="success" className="text-[10px]">
                             ✔ Ban ({auditSchedule.tireInspectionCompletedAt})
                           </Badge>
-                        ) : (
+                        ) : canInspectTires ? (
                           <Button
                             size="sm"
                             variant="outline"
@@ -149,6 +152,10 @@ export default function TireAuditScheduleTable({
                             className="py-0.5 px-2 text-[10px] border-amber-300 text-amber-800 bg-amber-50 hover:bg-amber-100">
                             Cek Ban
                           </Button>
+                        ) : (
+                          <Badge variant="warning" className="text-[10px]">
+                            Ban ⏳
+                          </Badge>
                         )}
 
                         {surveyorDone ? (
@@ -156,7 +163,7 @@ export default function TireAuditScheduleTable({
                             ✔ Form BAP (
                             {auditSchedule.vehicleInspectionCompletedAt})
                           </Badge>
-                        ) : (
+                        ) : canSubmitBap ? (
                           <Button
                             size="sm"
                             variant="outline"
@@ -167,6 +174,10 @@ export default function TireAuditScheduleTable({
                             className="py-0.5 px-2 text-[10px] border-blue-300 text-blue-800 bg-blue-50 hover:bg-blue-100">
                             Isi Form BAP
                           </Button>
+                        ) : (
+                          <Badge variant="info" className="text-[10px]">
+                            BAP ⏳
+                          </Badge>
                         )}
                       </div>
                       <span
@@ -218,15 +229,19 @@ export default function TireAuditScheduleTable({
                         </span>
                       )}
                       {canReschedule ? (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => onOpenReschedule(truck)}
-                          className="bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200">
-                          {status === "RESCHEDULED"
-                            ? "Perpanjang Lagi"
-                            : "Beri Izin Reschedule"}
-                        </Button>
+                        canRescheduleAudit ? (
+                          <Button
+                            size="sm"
+                            onClick={() => onOpenReschedule(truck)}>
+                            {status === "RESCHEDULED"
+                              ? "Perpanjang Lagi"
+                              : "Izin Reschedule"}
+                          </Button>
+                        ) : (
+                          <span className="text-[11px] font-semibold text-amber-700">
+                            Menunggu Kepala Mekanik
+                          </span>
+                        )
                       ) : (
                         <span className="inline-flex items-center gap-1 font-bold text-emerald-700 text-[11px]">
                           <CheckCircle2 size={12} /> Terjadwal Aman

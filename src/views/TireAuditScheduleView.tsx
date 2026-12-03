@@ -1,6 +1,6 @@
 // src/views/TireAuditScheduleView.tsx
 import { useState } from "react";
-import { useAuditSchedule } from "@/hooks/auditSchedule/useAuditSchedule";
+import { useAuditSchedule } from "@/hooks/auditSchedule";
 import type { TireAuditScheduleViewProps } from "@/types/TireAuditScheduleView/TireAuditScheduleViewTypes";
 import { Container, PageHeader, Grid } from "@/components/layout";
 import { StatCard, Button } from "@/components/common";

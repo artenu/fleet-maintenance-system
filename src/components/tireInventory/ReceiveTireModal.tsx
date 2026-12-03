@@ -18,7 +18,7 @@ import {
   TIRE_SIZE_OPTIONS,
   RETREAD_CASING_RECEIVE_OPTIONS,
 } from "@/constants/tireInventory";
-import { mockCurrentSurveyor } from "@/types/auth/auth";
+import { usePermissions } from "@/hooks/auth";
 
 // 🧱 Komponen Reusable Design System
 import { Modal, Button } from "@/components/common";
@@ -33,6 +33,8 @@ export default function ReceiveTireModal({
   onClose,
   onConfirmReceive,
 }: ReceiveTireModalProps) {
+  const { canViewFinancials: isFinancialAuthorized } = usePermissions();
+
   // State Form
   const [mode, setMode] = useState<ReceiveMode>("NEW_PURCHASE");
   const [serialNumber, setSerialNumber] = useState<string>("");
@@ -68,7 +70,7 @@ export default function ReceiveTireModal({
       size,
       productionYear,
       purchaseDate: mode === "NEW_PURCHASE" ? purchaseDate : undefined,
-      purchasePrice: price,
+      purchasePrice: isFinancialAuthorized ? price : undefined,
       supplierName: vendorName.trim() || undefined,
       retreadStatus: mode === "NEW_PURCHASE" ? "R0" : retreadStatus,
       currentVehicleId: null,
@@ -86,10 +88,6 @@ export default function ReceiveTireModal({
     onConfirmReceive(newTire);
     onClose();
   };
-
-  const isFinancialAuthorized =
-    mockCurrentSurveyor.role === "ADMIN" ||
-    mockCurrentSurveyor.role === "FINANCE";
 
   return (
     <Modal

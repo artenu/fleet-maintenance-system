@@ -1,5 +1,5 @@
 // src/views/FleetHealthDashboardView.tsx
-import { useFleetHealthDashboard } from "@/hooks/useFleetHealthDashboard";
+import { useFleetHealthDashboard } from "@/hooks/analytics";
 import type { FleetHealthDashboardViewProps } from "@/types/FleetHealthDashboardView/FleetHealthDashboardViewTypes";
 
 // 🧱 Komponen Reusable Design System Kita

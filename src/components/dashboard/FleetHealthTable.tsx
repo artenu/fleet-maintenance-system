@@ -15,6 +15,7 @@ import {
   TableCell,
 } from "@/components/common";
 import { SearchInput } from "@/components/forms";
+import { usePermissions } from "@/hooks/auth";
 
 import {
   Link2,
@@ -40,6 +41,7 @@ export default function FleetHealthTable({
   onNavigateCoupling,
   onNavigateScheduling,
 }: FleetHealthTableProps) {
+  const { canCoupleChassis } = usePermissions();
   const { totalTrucks, fitCount, groundedCount, attachedChassisCount } = stats;
 
   return (
@@ -166,12 +168,14 @@ export default function FleetHealthTable({
                         className="text-[10px] font-bold">
                         Bobtail (6 Ban)
                       </Badge>
-                      <button
-                        type="button"
-                        onClick={onNavigateCoupling}
-                        className="text-[10px] font-bold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">
-                        + Gandeng
-                      </button>
+                      {canCoupleChassis && (
+                        <button
+                          type="button"
+                          onClick={onNavigateCoupling}
+                          className="text-[10px] font-bold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer">
+                          + Gandeng
+                        </button>
+                      )}
                     </div>
                   )}
                 </TableCell>
@@ -233,7 +237,8 @@ export default function FleetHealthTable({
                         icon={CalendarClock}
                         pulse
                         className="text-[10px] font-bold">
-                        Overdue ({truck.auditSchedule?.nextAuditSchedule || "-"})
+                        Overdue ({truck.auditSchedule?.nextAuditSchedule || "-"}
+                        )
                       </Badge>
                     ) : (
                       <span className="text-[11px] text-slate-600 group-hover:text-blue-700 font-medium flex items-center gap-1">

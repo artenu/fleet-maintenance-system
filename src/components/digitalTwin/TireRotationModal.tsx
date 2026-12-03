@@ -11,7 +11,7 @@ import type {
 } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
 import { getWheelPositionDescription } from "@/constants/truck";
 import { ROTATION_REASON_OPTIONS } from "@/constants/digitalTwin";
-import { useTireRotationForm } from "@/hooks/useTireRotationForm";
+import { useTireRotationForm } from "@/hooks/tireManagement";
 import { Modal, Button } from "@/components/common";
 import { FormInput, Select } from "@/components/forms";
 import {

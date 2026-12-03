@@ -29,7 +29,25 @@ export class ApiError extends Error {
 }
 
 export const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:3000/api/v1";
+  import.meta.env.VITE_API_URL || "http://localhost:3001/api/v1";
+
+export const API_ORIGIN = (() => {
+  try {
+    return new URL(API_BASE_URL).origin;
+  } catch {
+    return "http://localhost:3001";
+  }
+})();
+
+export function resolveApiUrl(pathOrUrl: string): string {
+  if (!pathOrUrl) {
+    return "";
+  }
+  if (/^https?:\/\//i.test(pathOrUrl)) {
+    return pathOrUrl;
+  }
+  return new URL(pathOrUrl, API_ORIGIN).href;
+}
 
 export const USE_API_MOCK = import.meta.env.VITE_USE_MOCK !== "false";
 
@@ -44,15 +62,13 @@ interface RetryableRequestConfig extends InternalAxiosRequestConfig {
 let getAccessToken: AccessTokenGetter = () => null;
 let refreshAccessToken: AccessTokenRefresher | null = null;
 let onUnauthorized: UnauthorizedHandler = () => {
-  if (typeof window !== "undefined" && window.location.pathname !== "/login") {
-    window.location.assign("/login");
-  }
+  // Handled by AuthProvider callback to clear in-memory session cleanly
 };
 
 let pendingRefreshPromise: Promise<string | null> | null = null;
 
 /**
- * Register auth callbacks from the in-memory auth store (e.g. Zustand without persist).
+ * Register auth callbacks from the in-memory auth state.
  */
 export function configureApiAuth(handlers: {
   getAccessToken: AccessTokenGetter;
@@ -69,9 +85,8 @@ export function configureApiAuth(handlers: {
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: 10_000,
-  withCredentials: true, // Send httpOnly refresh token cookie (Artenu v2.3 Section 10.1)
+  withCredentials: true, // Send httpOnly fms_refresh cookie (Artenu v2.3 Section 10.1)
   headers: {
-    "Content-Type": "application/json",
     Accept: "application/json",
   },
 });
@@ -80,6 +95,9 @@ apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const token = getAccessToken();
   if (token) {
     config.headers.set("Authorization", `Bearer ${token}`);
+  }
+  if (config.data instanceof FormData) {
+    config.headers.delete("Content-Type");
   }
   return config;
 });
@@ -103,14 +121,16 @@ apiClient.interceptors.response.use(
     const data = error.response?.data;
     const originalConfig = error.config as RetryableRequestConfig | undefined;
 
-    const isRefreshEndpoint =
-      originalConfig?.url?.includes("/auth/refresh") ?? false;
+    const requestUrl = originalConfig?.url ?? "";
+    const isAuthAttemptEndpoint =
+      requestUrl.includes("/auth/refresh") ||
+      requestUrl.includes("/auth/login");
 
     if (
       status === 401 &&
       originalConfig &&
       !originalConfig._retryAfterRefresh &&
-      !isRefreshEndpoint
+      !isAuthAttemptEndpoint
     ) {
       originalConfig._retryAfterRefresh = true;
       try {
@@ -125,7 +145,11 @@ apiClient.interceptors.response.use(
       onUnauthorized();
     }
 
-    const message = data?.message ?? error.message ?? "Terjadi kesalahan jaringan";
+    const fallbackMessage =
+      status === 0
+        ? "Tidak dapat terhubung ke server API. Pastikan backend berjalan."
+        : error.message || "Terjadi kesalahan jaringan";
+    const message = data?.message ?? fallbackMessage;
     return Promise.reject(new ApiError(status, message, data?.errors));
   },
 );
@@ -155,4 +179,20 @@ export function unwrapPaginatedResponse<T>(
     },
     message: payload.message,
   };
+}
+
+/**
+ * Map backend 422 `errors[]` array into a field-keyed error dictionary for forms.
+ */
+export function mapApiFieldErrors(error: unknown): Record<string, string> {
+  const fieldMap: Record<string, string> = {};
+  if (!(error instanceof ApiError) || !error.errors) {
+    return fieldMap;
+  }
+  for (const item of error.errors) {
+    if (item.field && !fieldMap[item.field]) {
+      fieldMap[item.field] = item.message;
+    }
+  }
+  return fieldMap;
 }

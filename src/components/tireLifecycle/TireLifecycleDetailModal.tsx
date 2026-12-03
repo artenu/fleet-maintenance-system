@@ -11,6 +11,7 @@ import {
   Gauge,
 } from "lucide-react";
 import { Modal, Button, Badge } from "@/components/common";
+import { usePermissions } from "@/hooks/auth";
 import { getTireCasingBadge } from "@/constants/tireInventory";
 import {
   TIRE_EVENT_CONFIGS,
@@ -29,6 +30,7 @@ export default function TireLifecycleDetailModal({
   canViewFinancials,
   onOpenDisposalModal,
 }: TireLifecycleDetailModalProps) {
+  const { canDisposeTire } = usePermissions();
   if (!isOpen || !record) {
     return null;
   }
@@ -48,16 +50,23 @@ export default function TireLifecycleDetailModal({
       footer={
         <div className="flex items-center justify-between w-full pt-2">
           {!record.finalDisposition ? (
-            <Button
-              variant="danger"
-              size="sm"
-              icon={Gavel}
-              onClick={() => {
-                onClose();
-                onOpenDisposalModal(record);
-              }}>
-              Tetapkan Status Akhir (Dimusnahkan / Dijual)
-            </Button>
+            canDisposeTire ? (
+              <Button
+                variant="danger"
+                size="sm"
+                icon={Gavel}
+                onClick={() => {
+                  onClose();
+                  onOpenDisposalModal(record);
+                }}>
+                Tetapkan Status Akhir (Dimusnahkan / Dijual)
+              </Button>
+            ) : (
+              <span className="text-[11px] font-semibold text-slate-500">
+                Penetapan status akhir oleh Kepala Mekanik / Admin Gudang /
+                Finance
+              </span>
+            )
           ) : (
             <span className="text-[11px] font-bold text-slate-500">
               Siklus hidup ban ini telah ditutup (

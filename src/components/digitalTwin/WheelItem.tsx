@@ -96,7 +96,6 @@ export default function WheelItem({
         </div>
       )}
 
-      {/* Progress Bar & Alarm Pelanggaran */}
       {/* Progress Bar Seragam (Merah untuk Kritis, Kuning untuk Warning, Hijau untuk Good) */}
       {slot.tire && (
         <div className="h-1.5 w-full bg-slate-200/80 rounded-full overflow-hidden">

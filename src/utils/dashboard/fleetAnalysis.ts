@@ -9,12 +9,15 @@ import type {
   FleetHealthSummaryStats,
 } from "@/types/FleetHealthDashboardView/FleetHealthDashboardViewTypes";
 import { getAuditStatus } from "../auditSchedule";
-import { getTotalPunctureCount } from "../tireManagement/tireCalculations";
-import { TIRE_THRESHOLDS } from "@/constants/truck/tireRules";
+import {
+  getActiveWheelPositions,
+  getCriticalSlots,
+  getInstalledActiveTires,
+} from "../tireManagement/wheelLayout";
 
 /**
  * Menghitung analisis kesehatan & kelaikan jalan seluruh armada truk dan gandengan sasis.
- * Pure function: bebas dari efek samping (side effects) & React dependencies.
+ * Menggunakan helper wheelLayout & tireCalculations agar konsisten 1:1 dengan Digital Twin.
  */
 export function calculateFleetAnalysis(
   truckList: TruckFleetTireItem[],
@@ -24,41 +27,46 @@ export function calculateFleetAnalysis(
     const attachedChassis = chassisList.find(
       (c) => c.attachedHeadId === truck.id,
     );
+    const isBobtail = !attachedChassis;
+    const effectiveChassisType = attachedChassis?.type || truck.chassisType;
 
     const tires = truck.tires || [];
-    const criticalTires = tires.filter(
-      (t) =>
-        (t.lastInspectionPercent ?? 100) < 40 ||
-        getTotalPunctureCount(t) >= TIRE_THRESHOLDS.MAX_PUNCTURE_BEFORE_AFKIR,
+    const activePositions = getActiveWheelPositions(
+      isBobtail,
+      effectiveChassisType,
     );
-    const afkirTires = tires.filter((t) => t.retreadStatus === "AFKIR");
-
-    // Pelanggaran Golden Rule #1 (Gandar Steer): posisi H1/H2 hanya boleh R0 & R1
-    const steerViolations = tires.filter(
-      (t) =>
-        (t.currentPosition === "H1" || t.currentPosition === "H2") &&
-        t.retreadStatus !== "R0" &&
-        t.retreadStatus !== "R1",
+    const installedActiveTires = getInstalledActiveTires(
+      tires,
+      activePositions,
+    );
+    const criticalSlots = getCriticalSlots(
+      tires,
+      activePositions,
+      truck.currentOdometer,
     );
 
     const minPercent =
-      tires.length > 0
-        ? Math.min(...tires.map((t) => t.lastInspectionPercent ?? 100))
-        : 100;
+      installedActiveTires.length > 0
+        ? Math.min(
+            ...installedActiveTires.map((t) => t.lastInspectionPercent ?? 100),
+          )
+        : 0;
 
     const isAuditOverdue = getAuditStatus(truck.auditSchedule) === "OVERDUE";
 
-    // Status Kelaikan (Fit to Dispatch vs Grounded)
+    const hasNoTires = tires.length === 0;
+    const isTiresIncomplete =
+      !hasNoTires && installedActiveTires.length < activePositions.length;
+
+    // Konsisten dengan Digital Twin: GROUNDED jika belum ada ban, ada ban kritis, atau slot gandar aktif belum lengkap
     const isGrounded =
-      criticalTires.length > 0 ||
-      afkirTires.length > 0 ||
-      steerViolations.length > 0;
+      hasNoTires || criticalSlots.length > 0 || isTiresIncomplete;
 
     return {
       truck,
       attachedChassis,
-      tiresCount: tires.length,
-      criticalTiresCount: criticalTires.length,
+      tiresCount: installedActiveTires.length,
+      criticalTiresCount: criticalSlots.length,
       minPercent,
       isAuditOverdue,
       isGrounded,

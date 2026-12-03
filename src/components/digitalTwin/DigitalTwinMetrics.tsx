@@ -17,7 +17,12 @@ import {
  */
 export default function DigitalTwinMetrics({
   activeTruck,
+  activeChassis,
 }: DigitalTwinMetricsProps) {
+  const isBobTail = !activeChassis;
+  const effectiveChassisType = activeChassis?.type || activeTruck.chassisType;
+  const effectiveLengthCategory =
+    activeChassis?.lengthCategory || activeTruck.capacity;
   const auditStatus = getAuditStatus(activeTruck.auditSchedule);
   const auditConfig = AUDIT_STATUS_CONFIGS[auditStatus];
   const auditCountdown = getDueCountdownLabel(
@@ -74,15 +79,27 @@ export default function DigitalTwinMetrics({
 
       <StatCard
         title="Konfigurasi Sasis"
-        value={activeTruck.chassisType === "2_AXLE" ? "14 Roda" : "18 Roda"}
-        subValue={activeTruck.capacity}
+        value={
+          isBobTail
+            ? "Bobtail"
+            : effectiveChassisType === "2_AXLE"
+              ? "14 Roda"
+              : "18 Roda"
+        }
+        subValue={
+          isBobTail
+            ? "6 Roda"
+            : `${effectiveLengthCategory} • ${activeChassis.chassisCode}`
+        }
         subtitle={
-          activeTruck.chassisType === "2_AXLE"
-            ? "2 Gandar Sasis"
-            : "3 Gandar Sasis"
+          isBobTail
+            ? "Tanpa Sasis Trailer"
+            : effectiveChassisType === "2_AXLE"
+              ? "2 Gandar Sasis"
+              : "3 Gandar Sasis"
         }
         icon={Link2}
-        variant="info"
+        variant={isBobTail ? "warning" : "info"}
       />
     </Grid>
   );

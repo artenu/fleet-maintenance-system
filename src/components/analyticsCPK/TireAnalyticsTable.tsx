@@ -15,6 +15,7 @@ import {
   TableCell,
 } from "@/components/common";
 import { SearchInput, Select } from "@/components/forms";
+import { usePermissions } from "@/hooks/auth";
 import {
   CPK_TIER_FILTER_OPTIONS,
   CPK_SORT_OPTIONS,
@@ -37,6 +38,7 @@ export default function TireAnalyticsTable({
   sortBy,
   onSortByChange,
 }: TireAnalyticsTableProps) {
+  const { canViewFinancials } = usePermissions();
   return (
     <Card className="space-y-4">
       {/* Toolbar Header, Search, Filter Tier, and Sort */}
@@ -90,9 +92,9 @@ export default function TireAnalyticsTable({
           <tr>
             <TableHead>Merk & Tipe Ban</TableHead>
             <TableHead>Klasifikasi Tier</TableHead>
-            <TableHead>Harga Acuan Pengadaan</TableHead>
+            {canViewFinancials && <TableHead>Harga Acuan Pengadaan</TableHead>}
             <TableHead>Rata-rata Jarak Tempuh</TableHead>
-            <TableHead>Nilai CPK (Biaya / KM)</TableHead>
+            {canViewFinancials && <TableHead>Nilai CPK (Biaya / KM)</TableHead>}
             <TableHead>Rekomendasi Alokasi Gandar</TableHead>
             <TableHead className="text-right">Rating Efisiensi</TableHead>
           </tr>
@@ -105,18 +107,25 @@ export default function TireAnalyticsTable({
                   {item.brandName}
                 </TableCell>
                 <TableCell>{getCPKTierBadge(item.tier)}</TableCell>
-                <TableCell className="font-semibold text-slate-700">
-                  Rp {item.standardPrice.toLocaleString("id-ID")}
-                </TableCell>
+                {canViewFinancials && (
+                  <TableCell className="font-semibold text-slate-700">
+                    Rp {item.standardPrice.toLocaleString("id-ID")}
+                  </TableCell>
+                )}
                 <TableCell className="font-black text-slate-900">
                   {item.averageKmRun.toLocaleString("id-ID")} KM
                 </TableCell>
-                <TableCell>
-                  <span className="inline-flex items-center gap-1 font-black text-xs text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200">
-                    <Zap size={12} className="text-amber-500 fill-amber-500" />
-                    Rp {item.cpkValue} / KM
-                  </span>
-                </TableCell>
+                {canViewFinancials && (
+                  <TableCell>
+                    <span className="inline-flex items-center gap-1 font-black text-xs text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200">
+                      <Zap
+                        size={12}
+                        className="text-amber-500 fill-amber-500"
+                      />
+                      Rp {item.cpkValue} / KM
+                    </span>
+                  </TableCell>
+                )}
                 <TableCell className="font-medium text-slate-600 text-[11px]">
                   {item.recommendedAxle}
                 </TableCell>
@@ -128,7 +137,7 @@ export default function TireAnalyticsTable({
           ) : (
             <TableRow>
               <TableCell
-                colSpan={7}
+                colSpan={canViewFinancials ? 7 : 5}
                 className="py-10 text-center text-slate-400 italic">
                 Tidak ada data merk yang cocok dengan kata kunci pencarian.
               </TableCell>
@@ -151,11 +160,11 @@ export default function TireAnalyticsTable({
             bermuatan berat.
           </li>
           <li>
-            <strong>Gandar Penggerak & Sasis (Drive & Trailer):</strong>{" "}
-            Maksimalkan penggunaan{" "}
-            <strong>Jasa Retread PT Boxer (Rp 950.000)</strong> untuk casing
-            yang masih sehat karena menghasilkan CPK paling rendah (Rp 36 - 38 /
-            KM), menghemat hingga 42% anggaran ban tahunan.
+            <strong>Gandar Penggerak &amp; Sasis (Drive &amp; Trailer):</strong>{" "}
+            Maksimalkan penggunaan <strong>Jasa Retread PT Boxer</strong>{" "}
+            {canViewFinancials
+              ? "(Rp 950.000) untuk casing yang masih sehat karena menghasilkan CPK paling rendah (Rp 36 - 38 / KM), menghemat hingga 42% anggaran ban tahunan."
+              : "untuk casing yang masih sehat guna memperpanjang usia pakai armada secara optimal."}
           </li>
         </ul>
       </div>

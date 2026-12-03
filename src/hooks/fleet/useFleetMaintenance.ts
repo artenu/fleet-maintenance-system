@@ -1,12 +1,11 @@
-// src/hooks/useFleetMaintenance.ts
+// src/hooks/fleet/useFleetMaintenance.ts
 import { useState, useMemo } from "react";
 import { mockTruckTireList } from "@/data/mockTires";
 import type { TruckFleetTireItem } from "@/types/TireManagement/tires";
-import { useChassisOperations } from "./truckCoupling";
-import { useAuditReschedule } from "./auditSchedule";
-import { useTireOperations, useWarehouseTires } from "./tireManagement";
-import { useTireHistory } from "./useTireHistory";
-import { useTireLifecycle } from "./useTireLifecycle";
+import { useChassisOperations } from "../truckCoupling";
+import { useAuditReschedule } from "../auditSchedule";
+import { useTireOperations, useWarehouseTires } from "../tireManagement";
+import { useTireHistory, useTireLifecycle } from "../history";
 
 export function useFleetMaintenance(
   addToast: (
@@ -38,6 +37,9 @@ export function useFleetMaintenance(
     truckList,
     setTruckList,
     addToast,
+    onLogActivity: (truckCode, desc, type) => {
+      historyOps.appendHistoryLog(truckCode, desc, type);
+    },
   });
 
   // 4. Modul Gudang Ban Pool
@@ -146,6 +148,23 @@ export function useFleetMaintenance(
     });
   };
 
+  const handleCoupleChassisWithSlotReset = (
+    truckId: string,
+    newChassis: Parameters<typeof chassisOps.handleCoupleChassis>[1],
+  ) => {
+    chassisOps.handleCoupleChassis(truckId, newChassis);
+    if (truckId === selectedTruckId) {
+      tireOps.setSelectedSlot(null);
+    }
+  };
+
+  const handleUncoupleChassisWithSlotReset = (truckId: string) => {
+    chassisOps.handleUncoupleChassis(truckId);
+    if (truckId === selectedTruckId) {
+      tireOps.setSelectedSlot(null);
+    }
+  };
+
   // Mengembalikan data lengkap
   return {
     truckList,
@@ -155,6 +174,8 @@ export function useFleetMaintenance(
     activeTruck,
     // Operasi Sasis
     ...chassisOps,
+    handleCoupleChassis: handleCoupleChassisWithSlotReset,
+    handleUncoupleChassis: handleUncoupleChassisWithSlotReset,
     // Operasi Audit / Reschedule
     ...auditOps,
     // Operasi Ban

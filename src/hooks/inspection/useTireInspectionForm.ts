@@ -1,4 +1,4 @@
-// src/hooks/useTireInspectionForm.ts
+// src/hooks/inspection/useTireInspectionForm.ts
 import { useState } from "react";
 import type {
   TireAsset,
@@ -8,7 +8,8 @@ import type {
   ActionRecommendation,
 } from "@/types/TireManagement/tires";
 import type { UseTireInspectionFormProps } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
-import { mockCurrentSurveyor } from "@/types/auth/auth";
+import { useCurrentUser } from "@/hooks/auth";
+import { formatActorBadge } from "@/types/auth/auth";
 import {
   STANDARD_BRANDS,
   VISUAL_DAMAGE_OPTIONS,
@@ -98,7 +99,8 @@ export function useTireInspectionForm({
     getTirePhotos(tire),
   );
 
-  const surveyorBadge = `${mockCurrentSurveyor.name} (${mockCurrentSurveyor.nik})`;
+  const currentUser = useCurrentUser();
+  const surveyorBadge = formatActorBadge(currentUser);
 
   // Toggle checklist temuan kerusakan
   const toggleDamage = (label: string) => {
@@ -112,7 +114,10 @@ export function useTireInspectionForm({
     cycle: RetreadCycleKey,
     count: number,
   ) => {
-    const safeCount = Math.max(0, Number.isFinite(count) ? Math.floor(count) : 0);
+    const safeCount = Math.max(
+      0,
+      Number.isFinite(count) ? Math.floor(count) : 0,
+    );
     setPunctureByCycle((prev) => {
       const next = { ...prev, [cycle]: safeCount };
       const nextTotal = getTotalPunctureCount({ punctureByCycle: next });

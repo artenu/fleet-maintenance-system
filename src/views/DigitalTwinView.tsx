@@ -1,13 +1,13 @@
 import { useState, useMemo } from "react";
 
 // src/views/DigitalTwinView.tsx
-import { AlertTriangle, Sparkles, Info } from "lucide-react";
-import { useDigitalTwin } from "@/hooks/useDigitalTwin";
+import { AlertTriangle, Sparkles, Info, Truck } from "lucide-react";
+import { useDigitalTwin } from "@/hooks/fleet";
 import type { DigitalTwinViewProps } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
 
 // 🧱 Komponen Reusable Design System
 import { Container } from "@/components/layout";
-import { Button, Modal, Badge } from "@/components/common";
+import { Button, Modal, Badge, Select } from "@/components/common";
 import {
   WheelLayoutVisualizer,
   FleetReadinessBanner,
@@ -113,67 +113,101 @@ export default function DigitalTwinView({
       .filter((item): item is NonNullable<typeof item> => Boolean(item));
   }, [truckList, chassisList]);
 
+  const truckSelectOptions = useMemo(() => {
+    return truckList.map((truck) => {
+      const attachedChassis = chassisList.find(
+        (c) => c.attachedHeadId === truck.id,
+      );
+      const statusLabel = attachedChassis
+        ? `${attachedChassis.lengthCategory} (${attachedChassis.chassisCode})`
+        : "Bobtail (6 Ban)";
+
+      return {
+        value: truck.id,
+        label: `${truck.unitCode} (${truck.plateNumber}) • ${statusLabel}`,
+      };
+    });
+  }, [truckList, chassisList]);
+
   return (
-    <Container className="space-y-6 pb-12 animate-in fade-in duration-200">
+    <Container className="space-y-4 pb-12 animate-in fade-in duration-200">
+      {/* 🚛 0. UNIT SWITCHER BAR: Pemilih Unit Armada & Konteks Sasis Aktif */}
+      <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-900 text-white shadow-2xs">
+            <Truck size={18} />
+          </div>
+          <div>
+            <p className="text-md font-extrabold text-slate-900">
+              Pilih Unit Armada Inspeksi
+            </p>
+            <p className="text-[11px] text-slate-500">
+              {truckList.length} unit terdaftar • Aktif:{" "}
+              <span className="font-bold text-slate-700">
+                {activeTruck.unitCode} ({activeTruck.plateNumber})
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div className="w-full sm:w-96">
+          <Select
+            value={activeTruck.id}
+            onChange={(e) => onSelectTruck?.(e.target.value)}
+            searchPlaceholder="Cari lambung / plat truk..."
+            options={truckSelectOptions}
+          />
+        </div>
+      </div>
       {/* 🚨 1. BANNER AUTO-DETECT GLOBAL: Muncul jika di database ada unit baru / ban belum lengkap */}
       {pendingTireTrucks.length > 0 && (
-        <div className="rounded-2xl border-2 border-amber-300 bg-amber-50/90 p-4 shadow-sm space-y-3 animate-in fade-in duration-200">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200/80 pb-3">
-            <div className="flex items-center gap-3">
-              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-500 text-white shadow-xs">
-                <AlertTriangle size={18} />
-              </div>
-              <div>
-                <h4 className="text-xs font-black text-amber-950 flex items-center gap-2">
-                  <span>Perhatian Armada di Database:</span>
-                  <Badge variant="warning" className="text-[10px]">
-                    {pendingTireTrucks.length} Unit Perlu Tindakan
-                  </Badge>
-                </h4>
-                <p className="text-[11px] text-amber-800">
-                  Terdeteksi truk baru yang belum memiliki ban atau unit dengan
-                  ban yang belum lengkap terpasang di gandar.
-                </p>
-              </div>
+        <div className="rounded-xl border border-amber-300 bg-amber-50/90 px-3.5 py-2.5 shadow-2xs flex flex-wrap items-center justify-between gap-2.5 animate-in fade-in duration-200">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5 text-amber-900">
+              <AlertTriangle size={15} className="text-amber-600 shrink-0" />
+              <span className="text-xs font-extrabold">Perlu Tindakan:</span>
+              <Badge variant="warning" className="text-[10px]">
+                {pendingTireTrucks.length} Unit
+              </Badge>
             </div>
-            <span className="text-[10px] font-bold text-amber-800 bg-amber-100/90 px-3 py-1.5 rounded-xl border border-amber-200">
-              📦 Stok Gudang Pool: {warehouseTires.length} Ban Siap Pasang
-            </span>
-          </div>
-          {/* Tombol Cepat (Quick Pills) untuk Langsung Membuka Unit Truk Tersebut */}
-          <div className="flex flex-wrap items-center gap-2 pt-0.5">
-            <span className="text-[11px] font-bold text-amber-900 mr-1">
-              Klik untuk langsung periksa unit:
-            </span>
-            {pendingTireTrucks.map((item) => {
-              const isCurrentActive = item.truck.id === activeTruck.id;
-              return (
-                <button
-                  key={item.truck.id}
-                  type="button"
-                  onClick={() => onSelectTruck?.(item.truck.id)}
-                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-2xs ${
-                    isCurrentActive
-                      ? "bg-amber-600 text-white ring-2 ring-amber-500/40"
-                      : "bg-white border border-amber-300 text-amber-900 hover:bg-amber-100"
-                  }`}>
-                  <span>
-                    {item.truck.unitCode} ({item.truck.plateNumber})
-                  </span>
-                  <span
-                    className={`text-[9px] px-1.5 py-0.5 rounded-md font-black uppercase ${
-                      item.hasNoTires
-                        ? "bg-red-100 text-red-700"
-                        : "bg-amber-100 text-amber-800"
+
+            <div className="hidden sm:block h-4 w-px bg-amber-300/80" />
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {pendingTireTrucks.map((item) => {
+                const isCurrentActive = item.truck.id === activeTruck.id;
+                return (
+                  <button
+                    key={item.truck.id}
+                    type="button"
+                    onClick={() => onSelectTruck?.(item.truck.id)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
+                      isCurrentActive
+                        ? "bg-amber-600 text-white shadow-2xs"
+                        : "bg-white border border-amber-300 text-amber-950 hover:bg-amber-100"
                     }`}>
-                    {item.hasNoTires
-                      ? "0 Roda (Unit Baru)"
-                      : `${item.installedCount}/${item.expectedCount} Roda`}
-                  </span>
-                </button>
-              );
-            })}
+                    <span>{item.truck.unitCode}</span>
+                    <span
+                      className={`text-[9px] px-1.5 py-0.5 rounded font-black uppercase ${
+                        isCurrentActive
+                          ? "bg-amber-700/70 text-white"
+                          : item.hasNoTires
+                            ? "bg-red-100 text-red-700"
+                            : "bg-amber-100 text-amber-800"
+                      }`}>
+                      {item.hasNoTires
+                        ? "0 Roda"
+                        : `${item.installedCount}/${item.expectedCount}`}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
+
+          <span className="text-[11px] font-bold text-amber-900 bg-amber-100/90 px-2.5 py-1 rounded-lg border border-amber-200">
+            📦 Stok Gudang: {warehouseTires.length} Ban
+          </span>
         </div>
       )}
       {/* 1. Banner Kelaikan Jalan Armada (Fit to Dispatch vs Grounded) */}
@@ -262,7 +296,10 @@ export default function DigitalTwinView({
       )}
 
       {/* 2. Kartu Ringkasan KPI & Metrik Armada */}
-      <DigitalTwinMetrics activeTruck={activeTruck} />
+      <DigitalTwinMetrics
+        activeTruck={activeTruck}
+        activeChassis={activeChassis}
+      />
 
       {/* 3. Denah Tata Letak Roda & Detail Inspector Terpilih */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">

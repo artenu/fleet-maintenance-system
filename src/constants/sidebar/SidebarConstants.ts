@@ -46,7 +46,7 @@ export const getTireSubMenus = (
   },
   {
     id: "tire-lifecycle",
-    label: "Historical Unit Ban",
+    label: "Historical Ban",
     icon: ScrollText,
     badge: "Lifecycle",
     badgeVariant: "info",

@@ -21,6 +21,7 @@ import {
 } from "@/components/common";
 import { Select } from "@/components/forms";
 import { getComplianceTierBadge } from "@/constants/auditSchedule";
+import { usePermissions } from "@/hooks/auth";
 import type { TruckFleetTireItem } from "@/types/TireManagement/tires";
 import type {
   MonthlyAuditHistoryRecord,
@@ -52,7 +53,10 @@ export default function AuditComplianceHistorySection({
   onNavigateTireInspection,
   onNavigateSurveyorInspection,
 }: AuditComplianceHistorySectionProps) {
-  const completedUnits = complianceSummaries.filter((c) => c.completedThisMonth);
+  const { canInspectTires, canSubmitBap } = usePermissions();
+  const completedUnits = complianceSummaries.filter(
+    (c) => c.completedThisMonth,
+  );
   const pendingUnits = complianceSummaries.filter((c) => !c.completedThisMonth);
 
   return (
@@ -87,7 +91,8 @@ export default function AuditComplianceHistorySection({
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Badge variant="success" className="text-[10px]">
-                      Ban ✔ ({item.truck.auditSchedule.tireInspectionCompletedAt})
+                      Ban ✔ (
+                      {item.truck.auditSchedule.tireInspectionCompletedAt})
                     </Badge>
                     <Badge variant="success" className="text-[10px]">
                       BAP ✔ (
@@ -137,7 +142,7 @@ export default function AuditComplianceHistorySection({
                       <Badge variant="success" className="text-[10px]">
                         Ban ✔
                       </Badge>
-                    ) : (
+                    ) : canInspectTires ? (
                       <Button
                         size="sm"
                         variant="outline"
@@ -148,13 +153,17 @@ export default function AuditComplianceHistorySection({
                         className="py-0.5 px-2 text-[10px] border-amber-300 text-amber-800 bg-amber-50 hover:bg-amber-100">
                         Cek Ban
                       </Button>
+                    ) : (
+                      <Badge variant="warning" className="text-[10px]">
+                        Ban ⏳
+                      </Badge>
                     )}
 
                     {item.surveyorDoneThisMonth ? (
                       <Badge variant="success" className="text-[10px]">
                         Form BAP ✔
                       </Badge>
-                    ) : (
+                    ) : canSubmitBap ? (
                       <Button
                         size="sm"
                         variant="outline"
@@ -165,6 +174,10 @@ export default function AuditComplianceHistorySection({
                         className="py-0.5 px-2 text-[10px] border-blue-300 text-blue-800 bg-blue-50 hover:bg-blue-100">
                         Isi Form BAP
                       </Button>
+                    ) : (
+                      <Badge variant="info" className="text-[10px]">
+                        Form BAP ⏳
+                      </Badge>
                     )}
                   </div>
                 </div>
@@ -188,8 +201,8 @@ export default function AuditComplianceHistorySection({
                 Peringkat Unit Truk Terkontrol Jadwal Audit Bulanan
               </h3>
               <p className="text-xs text-slate-500">
-                Evaluasi ketepatan waktu inspeksi ban &amp; form surveyor
-                lintas bulan serta frekuensi dispensasi
+                Evaluasi ketepatan waktu inspeksi ban &amp; form surveyor lintas
+                bulan serta frekuensi dispensasi
               </p>
             </div>
           </div>
@@ -370,9 +383,7 @@ export default function AuditComplianceHistorySection({
                       </Badge>
                     )
                   ) : rec.daysDelay > 0 ? (
-                    <Badge variant="danger">
-                      Lewat {rec.daysDelay} hari
-                    </Badge>
+                    <Badge variant="danger">Lewat {rec.daysDelay} hari</Badge>
                   ) : (
                     <Badge variant="neutral">Dalam Proses</Badge>
                   )}

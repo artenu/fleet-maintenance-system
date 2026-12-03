@@ -310,6 +310,7 @@ export interface FleetReadinessBannerProps {
  */
 export interface DigitalTwinMetricsProps {
   activeTruck: TruckFleetTireItem;
+  activeChassis?: ChassisTrailerAsset;
 }
 
 /**
@@ -505,4 +506,113 @@ export interface WheelActionButtonsProps {
   onOpenOverrideModal: () => void;
   onOpenInstallTire?: () => void;
   onRemoveToAfkir?: () => void;
+}
+
+/**
+ * Sumber ban yang tersedia saat memasang atau menukar ban di slot kosong
+ */
+export type InstallSourceType = "WAREHOUSE" | "INTERNAL_SLOT" | "OTHER_TRUCK";
+
+/**
+ * Prop interface untuk komponen utama InstallTireModal
+ */
+export interface InstallTireModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  slot: WheelSlotEvaluation | null;
+  truckUnitCode: string;
+  activeTruckId?: string;
+  currentOdometer: number;
+  warehouseTires: TireAsset[];
+  currentTruckTires?: TireAsset[];
+  truckList?: TruckFleetTireItem[];
+  onConfirmInstall: (position: WheelPosition, tire: TireAsset) => void;
+  onMoveTireFromSlot?: (
+    fromPosition: WheelPosition,
+    toPosition: WheelPosition,
+  ) => void;
+  onTransferTireFromOtherTruck?: (
+    sourceTruckId: string,
+    sourceTireId: string,
+    targetPosition: WheelPosition,
+  ) => void;
+}
+
+/**
+ * Props internal untuk konten form InstallTireModal yang di-reset via React key
+ */
+export interface InstallTireModalContentProps extends Omit<
+  InstallTireModalProps,
+  "isOpen" | "slot"
+> {
+  slot: WheelSlotEvaluation;
+}
+
+/**
+ * Props untuk hook useInstallTireModal
+ */
+export interface UseInstallTireModalProps {
+  slot: WheelSlotEvaluation;
+  truckUnitCode: string;
+  activeTruckId?: string;
+  currentOdometer: number;
+  warehouseTires: TireAsset[];
+  currentTruckTires: TireAsset[];
+  truckList: TruckFleetTireItem[];
+  onConfirmInstall: (position: WheelPosition, tire: TireAsset) => void;
+  onMoveTireFromSlot?: (
+    fromPosition: WheelPosition,
+    toPosition: WheelPosition,
+  ) => void;
+  onTransferTireFromOtherTruck?: (
+    sourceTruckId: string,
+    sourceTireId: string,
+    targetPosition: WheelPosition,
+  ) => void;
+  onClose: () => void;
+}
+
+/**
+ * Props untuk tab navigasi sumber pemasangan ban
+ */
+export interface InstallSourceTabsProps {
+  sourceType: InstallSourceType;
+  onChangeSourceType: (source: InstallSourceType) => void;
+  warehouseCount: number;
+  internalTireCount: number;
+  otherTruckCount: number;
+}
+
+/**
+ * Props untuk panel pemilih ban sesuai mode sumber
+ */
+export interface InstallSourceSectionsProps {
+  sourceType: InstallSourceType;
+  truckUnitCode: string;
+  targetPosition: WheelPosition;
+  warehouseTires: TireAsset[];
+  selectedWarehouseTireId: string;
+  onChangeWarehouseTireId: (tireId: string) => void;
+  availableInternalTires: TireAsset[];
+  selectedInternalPosition: WheelPosition;
+  onChangeInternalPosition: (position: WheelPosition) => void;
+  otherTrucks: TruckFleetTireItem[];
+  selectedDonorTruckId: string;
+  selectedDonorTruckUnitCode?: string;
+  availableDonorTires: TireAsset[];
+  selectedDonorTireId: string;
+  onChangeDonorTruckId: (truckId: string) => void;
+  onChangeDonorTireId: (tireId: string) => void;
+}
+
+/**
+ * Props untuk kartu ringkasan ban kandidat & validasi Golden Rule
+ */
+export interface CandidateTirePreviewCardProps {
+  candidateTire: TireAsset;
+  targetPosition: WheelPosition;
+  currentOdometer: number;
+  isSteerViolation: boolean;
+  isSteerR1Warning: boolean;
+  isCandidateAfkirOrOverPunctured: boolean;
 }

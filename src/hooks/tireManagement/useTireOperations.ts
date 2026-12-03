@@ -8,7 +8,8 @@ import type {
 } from "@/types/TireManagement/tires";
 import type { RotationResultPayload } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
 import type { TireLifecycleEvent } from "@/types/TireLifecycleView";
-import { mockCurrentSurveyor } from "@/types/auth/auth";
+import { useCurrentUser } from "@/hooks/auth";
+import { formatActorBadge } from "@/types/auth/auth";
 import {
   evaluateWheelSlot,
   updateTruckTireInspection,
@@ -56,6 +57,8 @@ export function useTireOperations({
   onLogActivity,
   onRecordTireEvent,
 }: UseTireOperationsProps) {
+  const currentUser = useCurrentUser();
+  const currentActorLabel = formatActorBadge(currentUser);
   const [selectedSlot, setSelectedSlot] = useState<WheelSlotEvaluation | null>(
     null,
   );
@@ -120,9 +123,7 @@ export function useTireOperations({
       const todayStr =
         updatedTire.lastInspectionDate ||
         new Date().toISOString().split("T")[0];
-      const actor =
-        updatedTire.inspectorName ||
-        `${mockCurrentSurveyor.name} (${mockCurrentSurveyor.nik})`;
+      const actor = updatedTire.inspectorName || currentActorLabel;
 
       onRecordTireEvent({
         tireId: updatedTire.id,
@@ -363,7 +364,7 @@ export function useTireOperations({
         physicalPercent: enrichedTire.lastInspectionPercent,
         retreadStatusAfter: enrichedTire.retreadStatus,
         notes: `Dipasang di slot ${position} unit ${activeTruck.plateNumber} (${activeTruck.unitCode})`,
-        actorName: `${mockCurrentSurveyor.name} (${mockCurrentSurveyor.nik})`,
+        actorName: currentActorLabel,
       });
     }
   };
@@ -580,7 +581,7 @@ export function useTireOperations({
         retreadStatusBefore: prevTire?.retreadStatus,
         retreadStatusAfter: "AFKIR",
         notes: `Dilepas & diafkirkan dari Digital Twin ke Area Scrap Gudang. ${reason}`,
-        actorName: `${mockCurrentSurveyor.name} (${mockCurrentSurveyor.nik})`,
+        actorName: currentActorLabel,
       });
     }
   };

@@ -8,6 +8,7 @@ import {
   NumberInput,
   TextArea,
 } from "@/components/forms";
+import { usePermissions } from "@/hooks/auth";
 import type {
   TireDisposalModalProps,
   TireFinalDisposition,
@@ -21,8 +22,10 @@ function TireDisposalFormContent({
 }: Omit<TireDisposalModalProps, "isOpen"> & {
   record: NonNullable<TireDisposalModalProps["record"]>;
 }) {
-  const [disposition, setDisposition] =
-    useState<TireFinalDisposition>("SCRAPPED");
+  const { canDisposeScrapped, canDisposeSold } = usePermissions();
+  const [disposition, setDisposition] = useState<TireFinalDisposition>(
+    canDisposeScrapped ? "SCRAPPED" : "SOLD",
+  );
   const [disposedAt, setDisposedAt] = useState<string>(
     new Date().toISOString().split("T")[0],
   );
@@ -34,9 +37,13 @@ function TireDisposalFormContent({
   const [buyerName, setBuyerName] = useState<string>("");
   const [salePrice, setSalePrice] = useState<number>(350000);
 
+  const isChosenDispositionAllowed =
+    (disposition === "SCRAPPED" && canDisposeScrapped) ||
+    (disposition === "SOLD" && canDisposeSold);
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!reason.trim()) {
+    if (!isChosenDispositionAllowed || !reason.trim()) {
       return;
     }
     if (disposition === "SOLD" && !buyerName.trim()) {
@@ -50,14 +57,15 @@ function TireDisposalFormContent({
       disposedAt,
       reason: reason.trim(),
       buyerName: disposition === "SOLD" ? buyerName.trim() : undefined,
-      salePrice: disposition === "SOLD" ? salePrice : undefined,
+      salePrice:
+        disposition === "SOLD" && canViewFinancials ? salePrice : undefined,
     });
     onClose();
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-      {/* Pilihan Status Akhir (2 Opsi Resmi MOM 23-11-2026 #7) */}
+      {/* Pilihan Status Akhir (RBAC: SCRAPPED = Admin/Kepala Mekanik/Admin Gudang; SOLD = Admin/Finance) */}
       <div className="space-y-1.5">
         <label className="block font-bold text-slate-700 text-xs">
           Pilih Status Akhir Unit Ban <span className="text-rose-600">*</span>
@@ -65,11 +73,18 @@ function TireDisposalFormContent({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button
             type="button"
-            onClick={() => setDisposition("SCRAPPED")}
-            className={`flex items-start gap-2.5 p-3 rounded-xl border text-left transition cursor-pointer ${
-              disposition === "SCRAPPED"
-                ? "border-rose-500 bg-rose-50 ring-2 ring-rose-500/20"
-                : "border-slate-200 bg-white hover:bg-slate-50"
+            disabled={!canDisposeScrapped}
+            onClick={() => {
+              if (canDisposeScrapped) {
+                setDisposition("SCRAPPED");
+              }
+            }}
+            className={`flex items-start gap-2.5 p-3 rounded-xl border text-left transition ${
+              !canDisposeScrapped
+                ? "border-slate-200 bg-slate-100 opacity-50 cursor-not-allowed"
+                : disposition === "SCRAPPED"
+                  ? "border-rose-500 bg-rose-50 ring-2 ring-rose-500/20 cursor-pointer"
+                  : "border-slate-200 bg-white hover:bg-slate-50 cursor-pointer"
             }`}>
             <div className="grid h-8 w-8 place-items-center rounded-lg bg-rose-100 text-rose-700 shrink-0">
               <Flame size={16} />
@@ -79,19 +94,27 @@ function TireDisposalFormContent({
                 1. Diafkirkan / Dimusnahkan
               </strong>
               <span className="text-[11px] text-slate-500">
-                Ban tidak layak pakai / dibelah dan dikirim ke area pemusnahan
-                scrap.
+                {canDisposeScrapped
+                  ? "Ban tidak layak pakai / dibelah dan dikirim ke area pemusnahan scrap."
+                  : "Hanya Kepala Mekanik, Admin Gudang, atau Admin."}
               </span>
             </div>
           </button>
 
           <button
             type="button"
-            onClick={() => setDisposition("SOLD")}
-            className={`flex items-start gap-2.5 p-3 rounded-xl border text-left transition cursor-pointer ${
-              disposition === "SOLD"
-                ? "border-purple-500 bg-purple-50 ring-2 ring-purple-500/20"
-                : "border-slate-200 bg-white hover:bg-slate-50"
+            disabled={!canDisposeSold}
+            onClick={() => {
+              if (canDisposeSold) {
+                setDisposition("SOLD");
+              }
+            }}
+            className={`flex items-start gap-2.5 p-3 rounded-xl border text-left transition ${
+              !canDisposeSold
+                ? "border-slate-200 bg-slate-100 opacity-50 cursor-not-allowed"
+                : disposition === "SOLD"
+                  ? "border-purple-500 bg-purple-50 ring-2 ring-purple-500/20 cursor-pointer"
+                  : "border-slate-200 bg-white hover:bg-slate-50 cursor-pointer"
             }`}>
             <div className="grid h-8 w-8 place-items-center rounded-lg bg-purple-100 text-purple-700 shrink-0">
               <Banknote size={16} />
@@ -101,7 +124,9 @@ function TireDisposalFormContent({
                 2. Dijual (Sold)
               </strong>
               <span className="text-[11px] text-slate-500">
-                Ban dilepas / dijual ke pembeli atau pengepul limbah karet.
+                {canDisposeSold
+                  ? "Ban dilepas / dijual ke pembeli atau pengepul limbah karet."
+                  : "Hanya role Finance atau Admin."}
               </span>
             </div>
           </button>
@@ -115,7 +140,7 @@ function TireDisposalFormContent({
         required
       />
 
-      {disposition === "SOLD" && (
+      {disposition === "SOLD" && canDisposeSold && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-purple-200 bg-purple-50/40 p-3">
           <FormInput
             label="Nama Pembeli / Pelapak"
@@ -131,9 +156,6 @@ function TireDisposalFormContent({
             min={0}
             value={salePrice}
             onChange={setSalePrice}
-            helperText={
-              canViewFinancials ? undefined : "Tercatat untuk arsip Finance"
-            }
             required
           />
         </div>
@@ -173,7 +195,8 @@ function TireDisposalFormContent({
         <Button
           variant={disposition === "SOLD" ? "secondary" : "danger"}
           size="sm"
-          type="submit">
+          type="submit"
+          disabled={!isChosenDispositionAllowed}>
           {disposition === "SOLD"
             ? "Simpan Status Akhir: Dijual"
             : "Simpan Status Akhir: Diafkirkan / Dimusnahkan"}

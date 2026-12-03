@@ -1,4 +1,4 @@
-// src/hooks/useTireLifecycle.ts
+// src/hooks/history/useTireLifecycle.ts
 import { useState, useMemo, type Dispatch, type SetStateAction } from "react";
 import type {
   TireAsset,
@@ -18,7 +18,8 @@ import {
   mockInitialTireEvents,
 } from "@/data/mockTireLifecycle";
 import { getTotalPunctureCount } from "@/utils/tireManagement/tireCalculations";
-import { mockCurrentSurveyor } from "@/types/auth/auth";
+import { useCurrentUser } from "@/hooks/auth";
+import { formatActorBadge } from "@/types/auth/auth";
 
 interface UseTireLifecycleProps {
   truckList: TruckFleetTireItem[];
@@ -101,7 +102,8 @@ function buildFallbackEvents(
       unitCodeSnapshot: truck.unitCode,
       odometerKm: tire.installOdometer,
       physicalPercent: tire.initialPhysicalPercent ?? 100,
-      retreadStatusAfter: tire.retreadStatus === "R0" ? "R0" : tire.retreadStatus,
+      retreadStatusAfter:
+        tire.retreadStatus === "R0" ? "R0" : tire.retreadStatus,
       notes: `Dipasang pada posisi ${tire.initialPosition || tire.currentPosition} unit ${truck.plateNumber}`,
       actorName: "Mekanik Pool PT ALN",
     });
@@ -117,7 +119,10 @@ function buildFallbackEvents(
         plateNumberSnapshot: truck.plateNumber,
         unitCodeSnapshot: truck.unitCode,
         odometerKm: truck.currentOdometer,
-        kmDelta: Math.max(0, truck.currentOdometer - (tire.installOdometer || 0)),
+        kmDelta: Math.max(
+          0,
+          truck.currentOdometer - (tire.installOdometer || 0),
+        ),
         physicalPercent: tire.lastInspectionPercent,
         retreadStatusAfter: tire.retreadStatus,
         notes: `Pemeriksaan kondisi fisik terakhir (${tire.lastInspectionPercent}%)`,
@@ -163,6 +168,7 @@ export function useTireLifecycle({
   addToast,
   onLogActivity,
 }: UseTireLifecycleProps) {
+  const currentUser = useCurrentUser();
   const [disposedTires, setDisposedTires] =
     useState<TireAsset[]>(mockDisposedTires);
   const [tireEvents, setTireEvents] = useState<TireLifecycleEvent[]>(
@@ -349,10 +355,8 @@ export function useTireLifecycle({
       finalDisposition: payload.disposition,
       disposedAt: payload.disposedAt,
       disposalReason: payload.reason,
-      buyerName:
-        payload.disposition === "SOLD" ? payload.buyerName : undefined,
-      salePrice:
-        payload.disposition === "SOLD" ? payload.salePrice : undefined,
+      buyerName: payload.disposition === "SOLD" ? payload.buyerName : undefined,
+      salePrice: payload.disposition === "SOLD" ? payload.salePrice : undefined,
     };
 
     // Lepas dari truk atau gudang jika masih aktif
@@ -376,7 +380,7 @@ export function useTireLifecycle({
       ...prev.filter((t) => t.id !== payload.tireId),
     ]);
 
-    const actorLabel = `${mockCurrentSurveyor.name} (${mockCurrentSurveyor.nik})`;
+    const actorLabel = formatActorBadge(currentUser);
     const isSold = payload.disposition === "SOLD";
     appendTireEvent({
       tireId: targetTire.id,
@@ -464,8 +468,7 @@ export function useTireLifecycleFilter(records: TireLifecycleRecord[]) {
       const matchesStatus =
         statusFilter === "ALL" || rec.currentLocationStatus === statusFilter;
 
-      const matchesBrand =
-        brandFilter === "ALL" || rec.brand === brandFilter;
+      const matchesBrand = brandFilter === "ALL" || rec.brand === brandFilter;
 
       return matchesSearch && matchesStatus && matchesBrand;
     });
@@ -474,9 +477,8 @@ export function useTireLifecycleFilter(records: TireLifecycleRecord[]) {
   const metrics: TireLifecycleMetrics = useMemo(() => {
     return {
       totalTires: records.length,
-      mountedCount: records.filter(
-        (r) => r.currentLocationStatus === "MOUNTED",
-      ).length,
+      mountedCount: records.filter((r) => r.currentLocationStatus === "MOUNTED")
+        .length,
       warehouseCount: records.filter(
         (r) =>
           r.currentLocationStatus === "WAREHOUSE" ||

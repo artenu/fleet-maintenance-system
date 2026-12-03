@@ -53,6 +53,19 @@ export default function ChassisYardList({ chassisList }: ChassisYardListProps) {
                       : "3 Sumbu (18 Ban)"}
                   </strong>
                 </p>
+                {isAttached && chassis.attachedHeadId ? (
+                  <p className="text-emerald-700 font-semibold">
+                    Unit Penarik: <strong>{chassis.attachedHeadId}</strong>
+                  </p>
+                ) : (
+                  <p className="text-slate-500">
+                    Ban Trailer Terpasang:{" "}
+                    <strong>
+                      {chassis.tires?.length ?? 0}/
+                      {chassis.type === "2_AXLE" ? 8 : 12} Ban
+                    </strong>
+                  </p>
+                )}
               </div>
             </div>
           );

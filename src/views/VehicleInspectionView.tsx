@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { Container } from "@/components/layout";
 import { Button, Badge } from "@/components/common";
-import { useVehicleInspection } from "@/hooks/useVehicleInspection";
+import { useVehicleInspection } from "@/hooks/inspection";
 import { INSPECTION_TABS } from "@/constants/vehicleInspection/vehicleInspectionConstants";
 import { DateInput } from "@/components/forms";
 import type { TruckFleetTireItem } from "@/types/TireManagement/tires";
@@ -127,7 +127,9 @@ export default function VehicleInspectionView({
             </Badge>
             <span className="text-[11px] font-bold text-slate-700">
               Ban{" "}
-              {matchedTruck.auditSchedule.tireInspectionCompletedAt ? "✔" : "⏳"}{" "}
+              {matchedTruck.auditSchedule.tireInspectionCompletedAt
+                ? "✔"
+                : "⏳"}{" "}
               • Form BAP{" "}
               {matchedTruck.auditSchedule.vehicleInspectionCompletedAt
                 ? "✔"

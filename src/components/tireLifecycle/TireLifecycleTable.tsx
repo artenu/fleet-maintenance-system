@@ -12,6 +12,7 @@ import {
   TableCell,
 } from "@/components/common";
 import { SearchInput, Select } from "@/components/forms";
+import { usePermissions } from "@/hooks/auth";
 import { getTireCasingBadge } from "@/constants/tireInventory";
 import {
   TIRE_LIFECYCLE_STATUS_FILTER_OPTIONS,
@@ -40,6 +41,7 @@ export default function TireLifecycleTable({
   onSelectRecord,
   onOpenDisposalModal,
 }: TireLifecycleTableProps) {
+  const { canDisposeTire } = usePermissions();
   return (
     <Card className="space-y-4">
       {/* Toolbar Pencarian & Filter */}
@@ -142,7 +144,9 @@ export default function TireLifecycleTable({
                         <Truck size={11} className="text-blue-600 shrink-0" />
                         <span>{rec.initialPlateNumber}</span>
                         {rec.initialPosition && (
-                          <Badge variant="info" className="text-[9px] py-0 px-1">
+                          <Badge
+                            variant="info"
+                            className="text-[9px] py-0 px-1">
                             {rec.initialPosition}
                           </Badge>
                         )}
@@ -226,7 +230,7 @@ export default function TireLifecycleTable({
                       className="text-[11px]">
                       Timeline ({rec.events.length})
                     </Button>
-                    {!rec.finalDisposition && (
+                    {!rec.finalDisposition && canDisposeTire && (
                       <Button
                         variant={
                           rec.currentLocationStatus === "PENDING_DISPOSAL"

@@ -1,7 +1,7 @@
-// src/hooks/useTireInventory.ts
+// src/hooks/inventory/useTireInventory.ts
 import { useState, useMemo } from "react";
 import type { RetreadStatus } from "@/types/TireManagement/tires";
-import { mockCurrentSurveyor } from "@/types/auth/auth";
+import { useCurrentUser, usePermissions } from "@/hooks/auth";
 import type {
   UseTireInventoryProps,
   RetreadFilterType,
@@ -13,15 +13,15 @@ export function useTireInventory({
   warehouseTires,
   initialRetreadFilter = "ALL",
 }: UseTireInventoryProps & { initialRetreadFilter?: RetreadFilterType }) {
+  const currentUser = useCurrentUser();
+  const permissions = usePermissions();
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [retreadFilter, setRetreadFilter] =
     useState<RetreadFilterType>(initialRetreadFilter);
   const [selectedBrand, setSelectedBrand] = useState<string>("ALL");
 
   // RBAC Privasi Finansial (Hanya ADMIN dan FINANCE yang dapat melihat harga)
-  const canViewFinancials =
-    mockCurrentSurveyor.role === "ADMIN" ||
-    mockCurrentSurveyor.role === "FINANCE";
+  const canViewFinancials = permissions.canViewFinancials;
 
   // Daftar unik merk di gudang
   const brandList = useMemo(() => {
@@ -117,7 +117,8 @@ export function useTireInventory({
     brandList,
     filteredTires,
     canViewFinancials,
-    currentUser: mockCurrentSurveyor,
+    permissions,
+    currentUser,
     metrics: {
       totalMountedTires,
       totalWarehouseTires: standbyTires.length,

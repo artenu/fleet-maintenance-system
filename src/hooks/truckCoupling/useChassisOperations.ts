@@ -1,8 +1,10 @@
 // src/hooks/truckCoupling/useChassisOperations.ts
 import { useState, useMemo, type Dispatch, type SetStateAction } from "react";
 import { mockChassisPoolList } from "@/data/mockChassisPool";
-import type { ChassisTrailerAsset } from "@/types/TireManagement/tires";
-import type { TruckFleetTireItem } from "@/types/TireManagement/tires";
+import type {
+  ChassisTrailerAsset,
+  TruckFleetTireItem,
+} from "@/types/TireManagement/tires";
 import {
   countIncompleteTiresTrucks,
   coupleChassisToHead,
@@ -17,12 +19,18 @@ interface UseChassisOperationsProps {
     title: string,
     description?: string,
   ) => void;
+  onLogActivity?: (
+    truckCode: string,
+    desc: string,
+    type: "ROTASI_GANDAR" | "GANTI_BARU" | "VULKANISIR" | "AFKIR",
+  ) => void;
 }
 
 export function useChassisOperations({
   truckList,
   setTruckList,
   addToast,
+  onLogActivity,
 }: UseChassisOperationsProps) {
   const [chassisList, setChassisList] =
     useState<ChassisTrailerAsset[]>(mockChassisPoolList);
@@ -43,6 +51,16 @@ export function useChassisOperations({
     );
     setChassisList(result.updatedChassisList);
     setTruckList(result.updatedTruckList);
+
+    const targetTruck = truckList.find((t) => t.id === truckId);
+    if (onLogActivity && targetTruck) {
+      onLogActivity(
+        targetTruck.unitCode,
+        `Perangkaian sasis (Drop & Hook): mengaitkan ${newChassis.chassisCode} (${newChassis.lengthCategory} • ${newChassis.type === "2_AXLE" ? "14 Ban" : "18 Ban"})`,
+        "ROTASI_GANDAR",
+      );
+    }
+
     addToast(
       "success",
       `Sasis ${newChassis.chassisCode} Berhasil Dikaitkan!`,
@@ -51,9 +69,22 @@ export function useChassisOperations({
   };
 
   const handleUncoupleChassis = (truckId: string) => {
-    setChassisList((prev) => {
-      return uncoupleChassisFromHead(prev, truckId);
-    });
+    const detachedChassis = chassisList.find(
+      (c) => c.attachedHeadId === truckId,
+    );
+    const result = uncoupleChassisFromHead(truckList, chassisList, truckId);
+    setChassisList(result.updatedChassisList);
+    setTruckList(result.updatedTruckList);
+
+    const targetTruck = truckList.find((t) => t.id === truckId);
+    if (onLogActivity && targetTruck && detachedChassis) {
+      onLogActivity(
+        targetTruck.unitCode,
+        `Pelepasan sasis ${detachedChassis.chassisCode} ke Pool (unit berstatus Bobtail 6 ban)`,
+        "ROTASI_GANDAR",
+      );
+    }
+
     addToast(
       "info",
       "Sasis Berhasil Dilepas ke Pool",

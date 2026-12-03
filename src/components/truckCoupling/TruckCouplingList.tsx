@@ -2,6 +2,7 @@
 import type { TruckCouplingListProps } from "@/types/TruckCouplingView/TruckCouplingViewTypes";
 import { Card, Badge, Button } from "@/components/common";
 import { Grid } from "@/components/layout";
+import { usePermissions } from "@/hooks/auth";
 import {
   Truck,
   Container as ContainerIcon,
@@ -22,6 +23,7 @@ export default function TruckCouplingList({
   onOpenHookModal,
   onUncouple,
 }: TruckCouplingListProps) {
+  const { canCoupleChassis } = usePermissions();
   return (
     <div className="space-y-4">
       <h2 className="text-sm font-black text-slate-900 flex items-center gap-2">
@@ -108,39 +110,41 @@ export default function TruckCouplingList({
               )}
 
               {/* Tombol Aksi Drop & Hook */}
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-                {isCoupled ? (
-                  <>
+              {canCoupleChassis && (
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                  {isCoupled ? (
+                    <>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        icon={Link2}
+                        disabled={availableChassisCount === 0}
+                        onClick={() => onOpenHookModal(truck.id)}
+                        className="border-blue-300 text-blue-700 hover:bg-blue-50 font-bold">
+                        Ganti Sasis
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        icon={Unlink}
+                        onClick={() => onUncouple(truck.id)}
+                        className="border border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold">
+                        Lepas Sasis
+                      </Button>
+                    </>
+                  ) : (
                     <Button
-                      variant="outline"
+                      variant="primary"
                       size="sm"
                       icon={Link2}
                       disabled={availableChassisCount === 0}
                       onClick={() => onOpenHookModal(truck.id)}
-                      className="border-blue-300 text-blue-700 hover:bg-blue-50 font-bold">
-                      Ganti Sasis
+                      className="bg-blue-600 hover:bg-blue-700 shadow-blue-500/20 font-bold">
+                      Kaitkan Sasis (Hook)
                     </Button>
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      icon={Unlink}
-                      onClick={() => onUncouple(truck.id)}
-                      className="border border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold">
-                      Lepas Sasis
-                    </Button>
-                  </>
-                ) : (
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    icon={Link2}
-                    disabled={availableChassisCount === 0}
-                    onClick={() => onOpenHookModal(truck.id)}
-                    className="bg-blue-600 hover:bg-blue-700 shadow-blue-500/20 font-bold">
-                    Kaitkan Sasis (Hook)
-                  </Button>
-                )}
-              </div>
+                  )}
+                </div>
+              )}
             </Card>
           );
         })}

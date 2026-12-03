@@ -187,6 +187,7 @@ export interface ChassisTrailerAsset {
   wheelCount: 14 | 18; // Edge case: Sasis 40ft bisa 14 ban atau 18 ban
   attachedHeadId: string | null; // ID Tractor Head yang sedang menggandeng
   status: "ATTACHED" | "STANDALONE_POOL" | "UNDER_REPAIR";
+  tires?: TireAsset[]; // Ban sasis (C1-C12) ikut melekat ke sasis saat Drop & Hook
 }
 
 export interface UseTireOperationsProps {

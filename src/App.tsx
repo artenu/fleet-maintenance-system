@@ -2,7 +2,7 @@
 import { useState, useEffect, lazy, Suspense } from "react";
 import Sidebar, { type TireMaintenanceView } from "./components/layout/Sidebar";
 import Navbar from "./components/layout/Navbar";
-import { Select, Spinner } from "./components/common";
+import { Spinner } from "./components/common";
 import ToastContainer from "./components/common/Toast";
 
 // Modal-modal Terisolasi (Lazy Loaded on Demand)
@@ -32,16 +32,37 @@ const VehicleInspectionView = lazy(
   () => import("./views/VehicleInspectionView"),
 );
 const TruckCouplingView = lazy(() => import("./views/TruckCouplingView"));
+const LoginView = lazy(() => import("./views/LoginView"));
 
 // Custom Hooks & Constants
-import { useToast } from "./hooks/useToast";
-import { useFleetMaintenance } from "./hooks/useFleetMaintenance";
+import { useToast } from "@/hooks/common";
+import { useAuth } from "@/hooks/auth";
+import { useLogoutMutation } from "@/hooks/mutations";
+import { useFleetMaintenance } from "@/hooks/fleet";
 import { VIEW_TITLES } from "./constants/sidebar";
+import { ROLE_LABELS, type AuthUser } from "./types/auth/auth";
 
-export default function App() {
-  // 1. Toast Notification Hook
-  const { toasts, addToast, removeToast } = useToast();
+interface AuthenticatedWorkspaceProps {
+  currentUser: AuthUser;
+  onLogout: () => void;
+  isLoggingOut: boolean;
+  addToast: (
+    type: "success" | "warning" | "info",
+    title: string,
+    description?: string,
+  ) => void;
+  toasts: ReturnType<typeof useToast>["toasts"];
+  removeToast: ReturnType<typeof useToast>["removeToast"];
+}
 
+function AuthenticatedWorkspace({
+  currentUser,
+  onLogout,
+  isLoggingOut,
+  addToast,
+  toasts,
+  removeToast,
+}: AuthenticatedWorkspaceProps) {
   // 2. Navigasi & Responsive Sidebar
   const [activeView, setActiveView] =
     useState<TireMaintenanceView>("fleet-health");
@@ -100,40 +121,13 @@ export default function App() {
           title={VIEW_TITLES[activeView]}
           isSidebarCollapsed={isSidebarCollapsed}
           onToggleSidebar={() => setIsSidebarCollapsed(false)}
-          actions={
-            activeView === "digital-twin" && (
-              <div className="flex items-center gap-2 min-w-[300px]">
-                <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">
-                  Pilih Unit Truk:
-                </span>
-                <Select
-                  value={fleet.selectedTruckId}
-                  onChange={(e) => {
-                    fleet.setSelectedTruckId(e.target.value);
-                    fleet.setSelectedSlot(null);
-                  }}
-                  searchPlaceholder="Cari lambung / plat truk..."
-                  options={fleet.truckList.map((truck) => {
-                    const attachedChassis = fleet.chassisList.find(
-                      (c) => c.attachedHeadId === truck.id,
-                    );
-                    const statusLabel = attachedChassis
-                      ? `${attachedChassis.lengthCategory} (${attachedChassis.chassisCode})`
-                      : "Bobtail (6 Ban)";
-
-                    return {
-                      value: truck.id,
-                      label: `${truck.unitCode} (${truck.plateNumber}) • ${statusLabel}`,
-                    };
-                  })}
-                />
-              </div>
-            )
-          }
+          currentUser={currentUser}
+          onLogout={onLogout}
+          isLoggingOut={isLoggingOut}
         />
 
         {/* Dynamic Body Content */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-8 py-6 space-y-6">
+        <main className="flex-1 max-w-full w-full mx-auto px-8 py-6 space-y-6">
           <Suspense
             fallback={
               <div className="flex items-center justify-center py-24">
@@ -234,7 +228,8 @@ export default function App() {
               />
             )}
 
-            {(activeView === "inventory" || activeView === "inventory-afkir") && (
+            {(activeView === "inventory" ||
+              activeView === "inventory-afkir") && (
               <TireInventoryView
                 key={activeView}
                 truckList={fleet.truckList}
@@ -322,7 +317,11 @@ export default function App() {
             sourceSlot={fleet.selectedSlot}
             allTruckTires={fleet.activeTruck.tires}
             warehouseTires={standbyWarehouseTires}
-            chassisType={fleet.activeTruck.chassisType}
+            chassisType={
+              fleet.chassisList.find(
+                (c) => c.attachedHeadId === fleet.activeTruck.id,
+              )?.type || fleet.activeTruck.chassisType
+            }
             truckUnitCode={fleet.activeTruck.unitCode}
             currentOdometer={fleet.activeTruck.currentOdometer}
             onExecuteRotation={fleet.handleExecuteRotation}
@@ -344,5 +343,64 @@ export default function App() {
       {/* Toast Notification Container */}
       <ToastContainer toasts={toasts} onDismiss={removeToast} />
     </div>
+  );
+}
+
+export default function App() {
+  const { toasts, addToast, removeToast } = useToast();
+  const { user, isAuthenticated, isInitializing, clearAuthSession } = useAuth();
+
+  const logoutMutation = useLogoutMutation({
+    onSettled: () => {
+      clearAuthSession();
+      addToast("info", "Sesi Berakhir", "Anda telah keluar dari sistem FMS.");
+    },
+  });
+
+  if (isInitializing) {
+    return (
+      <div className="min-h-screen bg-slate-100 flex items-center justify-center">
+        <Spinner size="lg" text="Memverifikasi sesi autentikasi..." />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated || !user) {
+    return (
+      <>
+        <Suspense
+          fallback={
+            <div className="min-h-screen bg-slate-100 flex items-center justify-center">
+              <Spinner size="lg" text="Memuat halaman login..." />
+            </div>
+          }>
+          <LoginView
+            onLoginSuccess={(userName, role) => {
+              const roleLabel =
+                role in ROLE_LABELS
+                  ? ROLE_LABELS[role as keyof typeof ROLE_LABELS]
+                  : role;
+              addToast(
+                "success",
+                `Selamat datang, ${userName}`,
+                `Login aktif sebagai ${roleLabel}.`,
+              );
+            }}
+          />
+        </Suspense>
+        <ToastContainer toasts={toasts} onDismiss={removeToast} />
+      </>
+    );
+  }
+
+  return (
+    <AuthenticatedWorkspace
+      currentUser={user}
+      onLogout={() => logoutMutation.mutate(undefined)}
+      isLoggingOut={logoutMutation.isPending}
+      addToast={addToast}
+      toasts={toasts}
+      removeToast={removeToast}
+    />
   );
 }

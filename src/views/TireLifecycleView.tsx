@@ -1,5 +1,5 @@
 // src/views/TireLifecycleView.tsx
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { ScrollText, Disc, Warehouse, Flame, Banknote } from "lucide-react";
 import { Container, PageHeader, Grid } from "@/components/layout";
 import { StatCard } from "@/components/common";
@@ -8,8 +8,8 @@ import {
   TireLifecycleDetailModal,
   TireDisposalModal,
 } from "@/components/tireLifecycle";
-import { useTireLifecycleFilter } from "@/hooks/useTireLifecycle";
-import { mockCurrentSurveyor } from "@/types/auth/auth";
+import { useTireLifecycleFilter } from "@/hooks/history";
+import { usePermissions } from "@/hooks/auth";
 import type {
   TireDisposalPayload,
   TireLifecycleRecord,
@@ -44,23 +44,12 @@ export default function TireLifecycleView({
   const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null);
   const [disposalTargetId, setDisposalTargetId] = useState<string | null>(null);
 
-  const canViewFinancials =
-    mockCurrentSurveyor.role === "ADMIN" ||
-    mockCurrentSurveyor.role === "FINANCE";
+  const { canViewFinancials } = usePermissions();
 
   const selectedRecord =
     records.find((r) => r.tireId === selectedRecordId) || null;
   const disposalRecord =
     records.find((r) => r.tireId === disposalTargetId) || null;
-
-  useEffect(() => {
-    if (selectedRecordId && !selectedRecord) {
-      setSelectedRecordId(null);
-    }
-    if (disposalTargetId && !disposalRecord) {
-      setDisposalTargetId(null);
-    }
-  }, [selectedRecordId, selectedRecord, disposalTargetId, disposalRecord]);
 
   return (
     <Container className="space-y-6 pb-12 animate-in fade-in duration-200">

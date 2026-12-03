@@ -1,4 +1,4 @@
-// src/hooks/useTireAnalytics.ts
+// src/hooks/analytics/useTireAnalytics.ts
 import { useState, useMemo } from "react";
 import type {
   AnalyticsSortBy,

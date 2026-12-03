@@ -1,5 +1,6 @@
 import type { HTMLAttributes, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+import type { AuthUser } from "@/types/auth/auth";
 
 // ================= GRID-COLS =================
 export type GridCols = 1 | 2 | 3 | 4 | 5 | 6 | 12;
@@ -41,6 +42,9 @@ export interface NavbarProps {
   isSidebarCollapsed: boolean;
   onToggleSidebar: () => void;
   actions?: ReactNode;
+  currentUser?: AuthUser | null;
+  onLogout?: () => void;
+  isLoggingOut?: boolean;
 }
 
 // ================= SIDEBAR =================

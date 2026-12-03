@@ -16,6 +16,7 @@ import {
   TableCell,
 } from "@/components/common";
 import { SearchInput, Select } from "@/components/forms";
+import { usePermissions } from "@/hooks/auth";
 import {
   TIRE_INVENTORY_FILTER_OPTIONS,
   getTireCasingBadge,
@@ -54,6 +55,7 @@ export default function TireInventoryTable({
   onOpenDisposal,
   onReturnFromRetread,
 }: TireInventoryTableProps) {
+  const { canCompleteRetread, canDisposeTire } = usePermissions();
   return (
     <Card className="space-y-4">
       {/* Toolbar Pencarian & Filter */}
@@ -63,8 +65,8 @@ export default function TireInventoryTable({
             Pencatatan Stok, Vulkanisir, &amp; Area Afkir Gudang Pool
           </h3>
           <p className="text-xs text-slate-500">
-            Menampilkan {filteredTires.length} unit tercatat ({totalWarehouseTires}{" "}
-            ban siap pasang di rak gudang)
+            Menampilkan {filteredTires.length} unit tercatat (
+            {totalWarehouseTires} ban siap pasang di rak gudang)
           </p>
         </div>
 
@@ -214,26 +216,31 @@ export default function TireInventoryTable({
                   )}
                   <TableCell className="text-right">
                     <div className="inline-flex items-center justify-end gap-1.5">
-                      {isVulkanisir && onReturnFromRetread && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          icon={RefreshCw}
-                          onClick={() => onReturnFromRetread(t.id)}
-                          className="text-[11px] border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
-                          Selesai Retread
-                        </Button>
-                      )}
-                      {isAfkir && lifecycleMatch && onOpenDisposal && (
-                        <Button
-                          size="sm"
-                          variant="danger"
-                          icon={Gavel}
-                          onClick={() => onOpenDisposal(lifecycleMatch)}
-                          className="text-[11px]">
-                          Status Akhir
-                        </Button>
-                      )}
+                      {isVulkanisir &&
+                        onReturnFromRetread &&
+                        canCompleteRetread && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            icon={RefreshCw}
+                            onClick={() => onReturnFromRetread(t.id)}
+                            className="text-[11px] border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+                            Selesai Retread
+                          </Button>
+                        )}
+                      {isAfkir &&
+                        lifecycleMatch &&
+                        onOpenDisposal &&
+                        canDisposeTire && (
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            icon={Gavel}
+                            onClick={() => onOpenDisposal(lifecycleMatch)}
+                            className="text-[11px]">
+                            Status Akhir
+                          </Button>
+                        )}
                       {lifecycleMatch && onSelectLifecycle && (
                         <Button
                           size="sm"
@@ -268,7 +275,7 @@ export default function TireInventoryTable({
           <Lock size={14} className="text-slate-400 shrink-0" />
           <p className="text-[11px]">
             <strong>Perlindungan Data Finansial (RBAC):</strong> Kolom harga
-            beli dan biaya jasa disembunyikan untuk hak akses Surveyor/Mekanik
+            beli dan biaya jasa disembunyikan untuk role selain Admin/Finance
             sesuai SOP PT ALN.
           </p>
         </div>

@@ -3,6 +3,10 @@
 import { type ListQueryParams } from "@/types/api";
 
 export const queryKeys = {
+  auth: {
+    all: ["auth"] as const,
+    me: () => [...queryKeys.auth.all, "me"] as const,
+  },
   vehicles: {
     all: ["vehicles"] as const,
     lists: () => [...queryKeys.vehicles.all, "list"] as const,
