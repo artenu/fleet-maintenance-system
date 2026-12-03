@@ -1,6 +1,6 @@
 // src/components/layout/sidebar/SidebarWorkshopMenu.tsx
 import { useState } from "react";
-import { Wrench, Clock, Package } from "lucide-react";
+import { Wrench, Clock } from "lucide-react";
 import { Badge } from "@/components/common";
 import SidebarNavAccordion from "./SidebarNavAccordion";
 import SidebarNavItem from "./SidebarNavItem";
@@ -48,16 +48,6 @@ export default function SidebarWorkshopMenu({
           </Badge>
         }
         onClick={() => alert("Modul Servis Berkala (PM) segera hadir!")}
-      />
-      <SidebarNavItem
-        label="Stok Sparepart Pool"
-        icon={Package}
-        badge={
-          <Badge variant="neutral" className="text-[9px]">
-            Segera
-          </Badge>
-        }
-        onClick={() => alert("Modul Sparepart Pool segera hadir!")}
       />
     </SidebarNavAccordion>
   );

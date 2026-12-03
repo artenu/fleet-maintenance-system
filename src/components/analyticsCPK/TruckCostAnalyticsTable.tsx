@@ -14,6 +14,7 @@ import {
   Badge,
 } from "@/components/common";
 import { SearchInput, Select } from "@/components/forms";
+import { usePermissions } from "@/hooks/auth";
 import {
   Flame,
   History,
@@ -39,6 +40,7 @@ export default function TruckCostAnalyticsTable({
   sortBy,
   onSortByChange,
 }: TruckCostAnalyticsTableProps) {
+  const { canViewFinancials } = usePermissions();
   return (
     <div className="space-y-6">
       {/* 1. Spotlight Cards: Truk Biaya Tertinggi & Truk Masa Pakai Terpanjang */}
@@ -71,10 +73,9 @@ export default function TruckCostAnalyticsTable({
                 Total Biaya Ban
               </p>
               <p className="text-sm font-black text-rose-600">
-                Rp{" "}
-                {highestCostTruck
-                  ? highestCostTruck.totalTireCost.toLocaleString("id-ID")
-                  : 0}
+                {canViewFinancials
+                  ? `Rp ${highestCostTruck ? highestCostTruck.totalTireCost.toLocaleString("id-ID") : 0}`
+                  : "Terproteksi"}
               </p>
             </div>
             <div>
@@ -195,7 +196,9 @@ export default function TruckCostAnalyticsTable({
               <TableHead>Tipe Sasis & Kapasitas</TableHead>
               <TableHead>Pengemudi</TableHead>
               <TableHead>Jam Terbang (Odometer)</TableHead>
-              <TableHead>Total Biaya Ban Terpasang</TableHead>
+              {canViewFinancials && (
+                <TableHead>Total Biaya Ban Terpasang</TableHead>
+              )}
               <TableHead>Rata-rata Usia Ban</TableHead>
               <TableHead className="text-right">Status Evaluasi</TableHead>
             </tr>
@@ -251,20 +254,22 @@ export default function TruckCostAnalyticsTable({
                       )}
                     </div>
                   </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-black text-rose-600 text-xs">
-                        Rp {truck.totalTireCost.toLocaleString("id-ID")}
-                      </span>
-                      {truck.isHighestCost && (
-                        <Badge
-                          variant="danger"
-                          className="text-[10px] py-0.5 px-1.5 font-bold">
-                          #1 Beban Biaya
-                        </Badge>
-                      )}
-                    </div>
-                  </TableCell>
+                  {canViewFinancials && (
+                    <TableCell>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-black text-rose-600 text-xs">
+                          Rp {truck.totalTireCost.toLocaleString("id-ID")}
+                        </span>
+                        {truck.isHighestCost && (
+                          <Badge
+                            variant="danger"
+                            className="text-[10px] py-0.5 px-1.5 font-bold">
+                            #1 Beban Biaya
+                          </Badge>
+                        )}
+                      </div>
+                    </TableCell>
+                  )}
                   <TableCell className="text-xs text-slate-700 font-semibold">
                     {truck.totalTires > 0 ? (
                       `${truck.averageTireKmRun.toLocaleString("id-ID")} KM (${truck.totalTires} Ban)`
@@ -296,7 +301,7 @@ export default function TruckCostAnalyticsTable({
             ) : (
               <TableRow>
                 <TableCell
-                  colSpan={7}
+                  colSpan={canViewFinancials ? 7 : 6}
                   className="py-10 text-center text-slate-400 italic">
                   Tidak ada data truk yang cocok dengan kata kunci pencarian.
                 </TableCell>

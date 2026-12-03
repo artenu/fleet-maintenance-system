@@ -1,18 +1,19 @@
 // src/views/VehicleInspectionView.tsx
 import {
-  Truck,
-  Wrench,
-  SlidersHorizontal,
-  Zap,
-  Camera,
   Printer,
   CheckCircle2,
   FileCheck2,
+  CalendarClock,
+  Disc,
 } from "lucide-react";
 import { Container } from "@/components/layout";
 import { Button, Badge } from "@/components/common";
-import { useVehicleInspection } from "@/hooks/useVehicleInspection";
-import type { InspectionTab } from "@/types/VehicleInspection";
+import { useVehicleInspection } from "@/hooks/inspection";
+import { INSPECTION_TABS } from "@/constants/vehicleInspection/vehicleInspectionConstants";
+import { DateInput } from "@/components/forms";
+import type { TruckFleetTireItem } from "@/types/TireManagement/tires";
+import { getAuditStatus } from "@/utils/auditSchedule";
+import { AUDIT_STATUS_CONFIGS } from "@/constants/auditSchedule";
 
 // 🧱 Komponen Sub-Seksi Form
 import {
@@ -24,23 +25,22 @@ import {
 } from "@/components/vehicleInspection";
 
 interface VehicleInspectionViewProps {
-  onSuccessSubmit?: (unitCode: string) => void;
+  initialUnitCode?: string;
+  truckList?: TruckFleetTireItem[];
+  onNavigateToTireInspection?: (truckId: string) => void;
+  onNavigateToScheduling?: () => void;
+  onSuccessSubmit?: (
+    unitCode: string,
+    bapId: string,
+    inspectionDate: string,
+  ) => void;
 }
 
-const TABS: Array<{
-  id: InspectionTab;
-  label: string;
-  icon: typeof Truck;
-  step: number;
-}> = [
-  { id: "HEADER", label: "Identitas Unit", icon: Truck, step: 1 },
-  { id: "TOOLS", label: "Tools & Dokumen", icon: Wrench, step: 2 },
-  { id: "PHYSICAL", label: "50 Item Fisik", icon: SlidersHorizontal, step: 3 },
-  { id: "BATTERY", label: "Cek Aki 24V", icon: Zap, step: 4 },
-  { id: "CONFIRMATION", label: "Foto & BAP", icon: Camera, step: 5 },
-];
-
 export default function VehicleInspectionView({
+  initialUnitCode = "TRK-001",
+  truckList = [],
+  onNavigateToTireInspection,
+  onNavigateToScheduling,
   onSuccessSubmit,
 }: VehicleInspectionViewProps) {
   const {
@@ -76,9 +76,14 @@ export default function VehicleInspectionView({
     handleSubmitInspection,
     handleResetForm,
   } = useVehicleInspection({
+    initialUnitCode,
     onSaveRecord: (record) => {
       if (onSuccessSubmit) {
-        onSuccessSubmit(record.header.unitCode);
+        onSuccessSubmit(
+          record.header.unitCode,
+          record.id,
+          record.header.inspectionDate,
+        );
       }
     },
   });
@@ -87,8 +92,77 @@ export default function VehicleInspectionView({
     window.print();
   };
 
+  const currentTabIndex = INSPECTION_TABS.findIndex(
+    (tab) => tab.id === activeTab,
+  );
+  const prevTab =
+    currentTabIndex > 0 ? INSPECTION_TABS[currentTabIndex - 1] : null;
+  const nextTab =
+    currentTabIndex < INSPECTION_TABS.length - 1
+      ? INSPECTION_TABS[currentTabIndex + 1]
+      : null;
+
+  const matchedTruck = truckList.find((t) => t.unitCode === header.unitCode);
+  const matchedAuditStatus = matchedTruck
+    ? getAuditStatus(matchedTruck.auditSchedule)
+    : null;
+  const matchedAuditConfig = matchedAuditStatus
+    ? AUDIT_STATUS_CONFIGS[matchedAuditStatus]
+    : null;
+
   return (
     <Container className="space-y-5 pb-16 animate-in fade-in duration-200">
+      {/* 0. Status Integrasi Audit Bulanan (Scheduling 2-in-1) */}
+      {matchedTruck && matchedAuditConfig && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <CalendarClock size={16} className="text-amber-700 shrink-0" />
+            <span className="font-bold text-slate-800">
+              Progres Audit Bulanan {matchedTruck.unitCode}:
+            </span>
+            <Badge
+              variant={matchedAuditConfig.badgeVariant}
+              pulse={matchedAuditConfig.pulse}>
+              {matchedAuditConfig.label}
+            </Badge>
+            <span className="text-[11px] font-bold text-slate-700">
+              Ban{" "}
+              {matchedTruck.auditSchedule.tireInspectionCompletedAt
+                ? "✔"
+                : "⏳"}{" "}
+              • Form BAP{" "}
+              {matchedTruck.auditSchedule.vehicleInspectionCompletedAt
+                ? "✔"
+                : "⏳"}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {onNavigateToTireInspection && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                icon={Disc}
+                onClick={() => onNavigateToTireInspection(matchedTruck.id)}
+                className="text-[11px] bg-white">
+                Cek Ban Unit Ini
+              </Button>
+            )}
+            {onNavigateToScheduling && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                icon={CalendarClock}
+                onClick={onNavigateToScheduling}
+                className="text-[11px] bg-white">
+                Lihat Jadwal Audit
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
       {/* 1. Header Banner & Navigasi Cepat */}
       <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
         <div className="flex items-center gap-3.5">
@@ -116,8 +190,19 @@ export default function VehicleInspectionView({
           </div>
         </div>
 
-        {/* Action Button: Print BAP A4 */}
-        <div className="flex items-center gap-2">
+        {/* Action Button & Tanggal Inspeksi */}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="w-full sm:w-56">
+            <DateInput
+              label="Tanggal Inspeksi Truk"
+              value={header.inspectionDate}
+              onChange={(e) => updateHeader({ inspectionDate: e.target.value })}
+              helperText="Waktu pelaksanaan inspeksi oleh surveyor"
+              className="py-1.5 text-xs"
+              required
+            />
+          </div>
+
           <Button
             type="button"
             variant="outline"
@@ -132,19 +217,18 @@ export default function VehicleInspectionView({
 
       {/* 2. Stepper Tab Navigasi Form 5 Langkah */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
-        {TABS.map((tab) => {
+        {INSPECTION_TABS.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
 
           return (
-            <button
+            <Button
               key={tab.id}
-              type="button"
+              variant={isActive ? "secondary" : "outline"}
+              size="sm"
               onClick={() => setActiveTab(tab.id)}
-              className={`p-3 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
-                isActive
-                  ? "bg-slate-900 border-slate-900 text-white shadow-md shadow-slate-900/10"
-                  : "bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+              className={`py-4 justify-start text-left w-full transition-all ${
+                isActive ? "!bg-blue-600" : "bg-white"
               }`}>
               <div
                 className={`grid h-7 w-7 place-items-center rounded-lg text-xs font-black shrink-0 ${
@@ -157,7 +241,7 @@ export default function VehicleInspectionView({
               <div className="min-w-0">
                 <span
                   className={`block text-[10px] font-bold uppercase tracking-wider ${
-                    isActive ? "text-slate-300" : "text-slate-400"
+                    isActive ? "text-blue-100" : "text-slate-400"
                   }`}>
                   Langkah {tab.step}
                 </span>
@@ -165,7 +249,7 @@ export default function VehicleInspectionView({
                   {tab.label}
                 </span>
               </div>
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -173,134 +257,85 @@ export default function VehicleInspectionView({
       {/* 3. Konten Formulir Berdasarkan Tab Aktif */}
       <div className="space-y-5">
         {activeTab === "HEADER" && (
-          <div className="space-y-4">
-            <InspectionHeaderCard
-              header={header}
-              onSelectTruck={handleSelectTruckFromDatabase}
-              truckOptions={truckOptions}
-              onChangeHeader={updateHeader}
-            />
-            <div className="flex justify-end">
-              <Button
-                type="button"
-                variant="primary"
-                onClick={() => setActiveTab("TOOLS")}
-                className="text-xs font-bold bg-blue-600 text-white">
-                Lanjut ke Tools & Dokumen →
-              </Button>
-            </div>
-          </div>
+          <InspectionHeaderCard
+            header={header}
+            onSelectTruck={handleSelectTruckFromDatabase}
+            truckOptions={truckOptions}
+            onChangeHeader={updateHeader}
+          />
         )}
 
         {activeTab === "TOOLS" && (
-          <div className="space-y-4">
-            <ToolsDocumentSection
-              toolDocs={toolDocs}
-              onUpdateStatus={updateToolDocStatus}
-              onUpdateExpiry={updateToolDocExpiry}
-              onUpdateNotes={updateToolDocNotes}
-            />
-            <div className="flex justify-between">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setActiveTab("HEADER")}
-                className="text-xs font-bold">
-                ← Kembali ke Identitas
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                onClick={() => setActiveTab("PHYSICAL")}
-                className="text-xs font-bold bg-blue-600 text-white">
-                Lanjut ke 50 Item Fisik →
-              </Button>
-            </div>
-          </div>
+          <ToolsDocumentSection
+            toolDocs={toolDocs}
+            onUpdateStatus={updateToolDocStatus}
+            onUpdateExpiry={updateToolDocExpiry}
+            onUpdateNotes={updateToolDocNotes}
+          />
         )}
 
         {activeTab === "PHYSICAL" && (
-          <div className="space-y-4">
-            <PhysicalComponentsSection
-              items={physicalChecks}
-              allItems={allPhysicalChecks}
-              currentSection={physicalSection}
-              searchQuery={searchQuery}
-              onChangeSection={setPhysicalSection}
-              onChangeSearch={setSearchQuery}
-              onUpdateStatus={updatePhysicalCheckStatus}
-              onUpdateNotes={updatePhysicalCheckNotes}
-              onSetAllGood={setAllPhysicalChecksGood}
-            />
-            <div className="flex justify-between">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setActiveTab("TOOLS")}
-                className="text-xs font-bold">
-                ← Kembali ke Tools
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                onClick={() => setActiveTab("BATTERY")}
-                className="text-xs font-bold bg-blue-600 text-white">
-                Lanjut ke Cek Aki 24V →
-              </Button>
-            </div>
-          </div>
+          <PhysicalComponentsSection
+            items={physicalChecks}
+            allItems={allPhysicalChecks}
+            currentSection={physicalSection}
+            searchQuery={searchQuery}
+            onChangeSection={setPhysicalSection}
+            onChangeSearch={setSearchQuery}
+            onUpdateStatus={updatePhysicalCheckStatus}
+            onUpdateNotes={updatePhysicalCheckNotes}
+            onSetAllGood={setAllPhysicalChecksGood}
+          />
         )}
 
         {activeTab === "BATTERY" && (
-          <div className="space-y-4">
-            <BatteryCheckSection
-              battery={battery}
-              onChangeBattery={updateBattery}
-            />
-            <div className="flex justify-between">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setActiveTab("PHYSICAL")}
-                className="text-xs font-bold">
-                ← Kembali ke 50 Item Fisik
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                onClick={() => setActiveTab("CONFIRMATION")}
-                className="text-xs font-bold bg-blue-600 text-white">
-                Lanjut ke Foto Supir & Pengesahan →
-              </Button>
-            </div>
-          </div>
+          <BatteryCheckSection
+            battery={battery}
+            onChangeBattery={updateBattery}
+          />
         )}
 
         {activeTab === "CONFIRMATION" && (
-          <div className="space-y-4">
-            <DriverPhotoConfirmation
-              header={header}
-              driverPhotoUrl={driverPhotoUrl}
-              onPhotoCapture={handleDriverPhotoCapture}
-              onRemovePhoto={removeDriverPhoto}
-              overallNotes={overallNotes}
-              onChangeOverallNotes={setOverallNotes}
-              metrics={metrics}
-              isSubmitted={isSubmitted}
-              onSubmit={handleSubmitInspection}
-              onReset={handleResetForm}
-            />
-            <div className="flex justify-start">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setActiveTab("BATTERY")}
-                className="text-xs font-bold">
-                ← Kembali ke Cek Aki
-              </Button>
-            </div>
-          </div>
+          <DriverPhotoConfirmation
+            header={header}
+            driverPhotoUrl={driverPhotoUrl}
+            onPhotoCapture={handleDriverPhotoCapture}
+            onRemovePhoto={removeDriverPhoto}
+            overallNotes={overallNotes}
+            onChangeOverallNotes={setOverallNotes}
+            metrics={metrics}
+            isSubmitted={isSubmitted}
+            onSubmit={handleSubmitInspection}
+            onReset={handleResetForm}
+          />
         )}
+
+        {/* 4. Universal Step Navigation Buttons (Dinamis dari TABS) */}
+        <div className="flex items-center justify-between pt-2">
+          {prevTab ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setActiveTab(prevTab.id)}
+              className="text-xs font-bold">
+              ← Kembali ke {prevTab.label}
+            </Button>
+          ) : (
+            <div /> /* Spacer agar tombol lanjut tetap di kanan saat tab pertama */
+          )}
+
+          {nextTab && (
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => setActiveTab(nextTab.id)}
+              className="text-xs font-bold text-white">
+              Lanjut ke {nextTab.label} →
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* 4. Notifikasi Banner Jika BAP Sudah Disahkan */}

@@ -1,4 +1,4 @@
-// src/hooks/useTruckCoupling.ts
+// src/hooks/truckCoupling/useTruckCoupling.ts
 import { useState, useMemo } from "react";
 import type {
   ChassisTrailerAsset,

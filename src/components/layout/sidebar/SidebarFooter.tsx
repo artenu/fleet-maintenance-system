@@ -1,5 +1,5 @@
 // src/components/layout/sidebar/SidebarFooter.tsx
-import { Radio, ShieldCheck } from "lucide-react";
+import { Radio } from "lucide-react";
 
 interface SidebarFooterProps {
   isCollapsed: boolean;
@@ -25,26 +25,6 @@ export default function SidebarFooter({ isCollapsed }: SidebarFooterProps) {
           <Radio size={16} className="animate-pulse" />
         </div>
       )}
-
-      <div
-        className={`flex items-center gap-2.5 ${isCollapsed ? "justify-center" : "pt-1"}`}>
-        <div
-          title={isCollapsed ? "Budi Santoso (Surveyor Pool)" : undefined}
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-slate-200 text-slate-700 font-bold text-xs">
-          BS
-        </div>
-        {!isCollapsed && (
-          <div className="flex-1 min-w-0">
-            <strong className="text-xs font-bold text-slate-900 block truncate">
-              Budi Santoso
-            </strong>
-            <span className="text-[10px] text-slate-500 flex items-center gap-1">
-              <ShieldCheck size={11} className="text-blue-600" /> Surveyor
-              Terverifikasi
-            </span>
-          </div>
-        )}
-      </div>
     </div>
   );
 }

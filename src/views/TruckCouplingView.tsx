@@ -1,5 +1,5 @@
 // src/views/TruckCouplingView.tsx
-import { useTruckCoupling } from "@/hooks/useTruckCoupling";
+import { useTruckCoupling } from "@/hooks/truckCoupling";
 import type { TruckCouplingViewProps } from "@/types/TruckCouplingView/TruckCouplingViewTypes";
 
 // 🧱 Komponen Reusable Design System Kita

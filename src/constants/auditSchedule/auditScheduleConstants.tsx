@@ -1,8 +1,11 @@
 // src/constants/auditSchedule/auditScheduleConstants.tsx
 import { Badge } from "@/components/common";
 import type { BadgeVariant } from "@/types/components/common/commonTypes";
-import type { AuditStatusFilter } from "@/types/TireAuditScheduleView/TireAuditScheduleViewTypes";
-import type { AuditStatus } from "@/types/TireAuditScheduleView/TireAuditScheduleViewTypes";
+import type {
+  AuditComplianceTier,
+  AuditStatus,
+  AuditStatusFilter,
+} from "@/types/TireAuditScheduleView/TireAuditScheduleViewTypes";
 
 export interface AuditStatusConfig {
   label: string;
@@ -57,4 +60,27 @@ export function getAuditStatusBadge(status: AuditStatus) {
       {config.label}
     </Badge>
   );
+}
+
+export const AUDIT_COMPLIANCE_TIER_CONFIGS: Record<
+  AuditComplianceTier,
+  { label: string; badgeVariant: BadgeVariant }
+> = {
+  TERKONTROL_BAIK: {
+    label: "Sangat Terkontrol",
+    badgeVariant: "success",
+  },
+  CUKUP_TERKONTROL: {
+    label: "Cukup Terkontrol",
+    badgeVariant: "info",
+  },
+  KURANG_TERKONTROL: {
+    label: "Kurang Terkontrol",
+    badgeVariant: "danger",
+  },
+};
+
+export function getComplianceTierBadge(tier: AuditComplianceTier) {
+  const cfg = AUDIT_COMPLIANCE_TIER_CONFIGS[tier];
+  return <Badge variant={cfg.badgeVariant}>{cfg.label}</Badge>;
 }

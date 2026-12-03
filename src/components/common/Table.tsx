@@ -57,7 +57,7 @@ export function TableHead({
 
 export function TableCell({
   children,
-  className = "",
+  className = "text-[10px]",
   ...props
 }: TableCellProps) {
   return (

@@ -3,7 +3,8 @@ import { PlusCircle, UserCheck } from "lucide-react";
 import { PageHeader, Grid } from "@/components/layout";
 import { Badge, Card } from "@/components/common";
 import { FormInput, NumberInput, DateInput, Select } from "@/components/forms";
-import { mockCurrentSurveyor } from "@/types/auth/auth";
+import { useCurrentUser } from "@/hooks/auth";
+import { formatActorBadge } from "@/types/auth/auth";
 import type { ChassisType } from "@/types/TireManagement/tires";
 import { CHASSIS_CONFIG_OPTIONS } from "@/constants/truck";
 import type { TruckMasterFormProps } from "@/types/AddNewTruckView/AddNewTruckViewTypes";
@@ -25,6 +26,7 @@ export default function TruckMasterForm({
   inspectionDate,
   onChangeInspectionDate,
 }: TruckMasterFormProps) {
+  const currentUser = useCurrentUser();
   return (
     <Card className="space-y-5">
       <PageHeader
@@ -115,7 +117,7 @@ export default function TruckMasterForm({
             </span>
           </label>
           <div className="w-full h-10 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 flex items-center font-semibold text-slate-800 text-xs truncate">
-            {mockCurrentSurveyor.name} ({mockCurrentSurveyor.nik})
+            {formatActorBadge(currentUser)}
           </div>
         </div>
       </Grid>

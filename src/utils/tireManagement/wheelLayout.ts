@@ -35,6 +35,13 @@ export const ALL_WHEEL_POSITIONS: WheelPosition[] = [
 ];
 
 /**
+ * Menentukan apakah posisi roda berada pada sasis trailer (C1–C12)
+ */
+export function isTrailerTirePosition(position: WheelPosition): boolean {
+  return position.startsWith("C");
+}
+
+/**
  * Daftar posisi roda aktif sesuai konfigurasi (Bobtail / 2 Sumbu / 3 Sumbu).
  * Ban serep (S1) sengaja tidak termasuk.
  */

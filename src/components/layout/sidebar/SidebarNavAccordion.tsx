@@ -3,7 +3,12 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ChevronDown } from "lucide-react";
 
-export type SidebarAccordionColor = "red" | "blue" | "purple";
+export type SidebarAccordionColor =
+  | "red"
+  | "blue"
+  | "purple"
+  | "emerald"
+  | "amber";
 
 interface SidebarNavAccordionProps {
   label: string;
@@ -36,6 +41,8 @@ export default function SidebarNavAccordion({
     red: "bg-red-50/80 text-red-900 border border-red-200",
     blue: "bg-blue-50/80 text-blue-900 border border-blue-200",
     purple: "bg-purple-50/80 text-purple-900 border border-purple-200",
+    emerald: "bg-emerald-50/80 text-emerald-900 border border-emerald-200",
+    amber: "bg-amber-50/80 text-amber-900 border border-amber-200",
   };
 
   return (

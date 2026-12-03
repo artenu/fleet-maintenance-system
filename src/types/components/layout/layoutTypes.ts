@@ -1,5 +1,6 @@
 import type { HTMLAttributes, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+import type { AuthUser } from "@/types/auth/auth";
 
 // ================= GRID-COLS =================
 export type GridCols = 1 | 2 | 3 | 4 | 5 | 6 | 12;
@@ -41,6 +42,9 @@ export interface NavbarProps {
   isSidebarCollapsed: boolean;
   onToggleSidebar: () => void;
   actions?: ReactNode;
+  currentUser?: AuthUser | null;
+  onLogout?: () => void;
+  isLoggingOut?: boolean;
 }
 
 // ================= SIDEBAR =================
@@ -51,15 +55,20 @@ export type TireMaintenanceView =
   | "digital-twin"
   | "add-truck"
   | "inventory"
+  | "inventory-afkir"
   | "history"
+  | "tire-lifecycle"
   | "cpk-analytics"
-  | "audit-schedule";
+  | "audit-schedule"
+  | "audit-history";
 
 export interface SidebarProps {
   activeView: TireMaintenanceView;
   onSelectView: (view: TireMaintenanceView) => void;
   overdueCount?: number;
   incompleteTiresTruckCount?: number;
+  standbyWarehouseCount?: number;
+  afkirWarehouseCount?: number;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
 }

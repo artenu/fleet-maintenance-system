@@ -12,16 +12,17 @@ import type {
   ReceiveMode,
   ReceiveTireModalProps,
 } from "@/types/TireInventoryView/TireInventoryViewTypes";
-import { BRAND_PROFILES } from "@/constants/truck/tireRules";
+import { BRAND_PROFILES, TIRE_THRESHOLDS } from "@/constants/truck/tireRules";
+import { addYearsToDateString } from "@/utils/tireManagement/tireCalculations";
 import {
   TIRE_SIZE_OPTIONS,
   RETREAD_CASING_RECEIVE_OPTIONS,
 } from "@/constants/tireInventory";
-import { mockCurrentSurveyor } from "@/types/auth/auth";
+import { usePermissions } from "@/hooks/auth";
 
 // 🧱 Komponen Reusable Design System
 import { Modal, Button } from "@/components/common";
-import { FormInput, NumberInput, Select } from "@/components/forms";
+import { FormInput, NumberInput, Select, DateInput } from "@/components/forms";
 
 /**
  * Modal Penerimaan Ban Masuk Gudang Pool
@@ -32,6 +33,8 @@ export default function ReceiveTireModal({
   onClose,
   onConfirmReceive,
 }: ReceiveTireModalProps) {
+  const { canViewFinancials: isFinancialAuthorized } = usePermissions();
+
   // State Form
   const [mode, setMode] = useState<ReceiveMode>("NEW_PURCHASE");
   const [serialNumber, setSerialNumber] = useState<string>("");
@@ -41,6 +44,10 @@ export default function ReceiveTireModal({
   const [price, setPrice] = useState<number>(3650000);
   const [vendorName, setVendorName] = useState<string>("Toko Sumber Ban Jaya");
   const [physicalPercent, setPhysicalPercent] = useState<number>(100);
+  const [purchaseDate, setPurchaseDate] = useState<string>(
+    new Date().toISOString().split("T")[0],
+  );
+  const [productionYear, setProductionYear] = useState<number>(2026);
 
   // Validasi Golden Rule #2: Vulkanisir wajib berstatus R1, R2, atau R3
   let validationError: string | null = null;
@@ -55,26 +62,32 @@ export default function ReceiveTireModal({
       return;
     }
 
+    const todayStr = new Date().toISOString().split("T")[0];
     const newTire: TireAsset = {
       id: `WH-${Date.now().toString().slice(-4)}`,
       serialNumber: serialNumber.trim().toUpperCase(),
       brand,
       size,
+      productionYear,
+      purchaseDate: mode === "NEW_PURCHASE" ? purchaseDate : undefined,
+      purchasePrice: isFinancialAuthorized ? price : undefined,
+      supplierName: vendorName.trim() || undefined,
       retreadStatus: mode === "NEW_PURCHASE" ? "R0" : retreadStatus,
       currentVehicleId: null,
       currentPosition: "GUDANG",
       installOdometer: 0,
+      warehouseEntryDate: todayStr,
+      expiryDate: addYearsToDateString(
+        todayStr,
+        TIRE_THRESHOLDS.WAREHOUSE_UNUSED_EXPIRY_YEARS,
+      ),
       lastInspectionPercent: physicalPercent,
-      lastInspectionDate: new Date().toISOString().split("T")[0],
+      lastInspectionDate: todayStr,
     };
 
     onConfirmReceive(newTire);
     onClose();
   };
-
-  const isFinancialAuthorized =
-    mockCurrentSurveyor.role === "ADMIN" ||
-    mockCurrentSurveyor.role === "FINANCE";
 
   return (
     <Modal
@@ -83,7 +96,7 @@ export default function ReceiveTireModal({
       title="Penerimaan Ban Masuk Gudang Pool"
       description="Registrasi aset ban baru atau penerimaan kembali hasil vulkanisir"
       size="xl">
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs h-100">
+      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         {/* Tab Pilihan Mode Penerimaan */}
         <div className="grid grid-cols-2 gap-2 text-xs">
           <Button
@@ -223,6 +236,29 @@ export default function ReceiveTireModal({
               </div>
             </div>
           )}
+        </div>
+
+        {/* Baris 4: Waktu Pembelian & Tahun Pembuatan (MOM 23 Lifecycle) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <DateInput
+            label={
+              mode === "NEW_PURCHASE"
+                ? "Waktu Pembelian"
+                : "Tanggal Selesai Vulkanisir"
+            }
+            value={purchaseDate}
+            onChange={(e) => setPurchaseDate(e.target.value)}
+            required
+          />
+
+          <NumberInput
+            label="Tahun Pembuatan Ban (DOT)"
+            min={2018}
+            max={2030}
+            value={productionYear}
+            onChange={setProductionYear}
+            required
+          />
         </div>
 
         {/* Status QC Fisik Otomatis */}

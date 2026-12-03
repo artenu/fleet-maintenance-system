@@ -1,3 +1,3 @@
 // src/hooks/auditSchedule/index.ts
-export * from "./useAuditReSchedule";
-export * from "./useAuditSchedule";
+export { useAuditReschedule } from "./useAuditReschedule";
+export { useAuditSchedule } from "./useAuditSchedule";

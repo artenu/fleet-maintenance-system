@@ -15,6 +15,8 @@ export interface FleetHealthDashboardViewProps {
   onSelectTruck: (truckId: string) => void;
   onNavigateCoupling: () => void;
   onNavigateUpdateTires: (plateNumber: string) => void;
+  onNavigateScheduling?: () => void;
+  onNavigateInventory?: () => void;
 }
 
 /**
@@ -82,4 +84,5 @@ export interface FleetHealthTableProps {
   onSelectTruck: (truckId: string) => void;
   onNavigateCoupling: () => void;
   onNavigateUpdateTires: (plateNumber: string) => void;
+  onNavigateScheduling?: () => void;
 }

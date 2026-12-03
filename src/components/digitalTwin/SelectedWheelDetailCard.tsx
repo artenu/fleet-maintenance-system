@@ -7,8 +7,9 @@ import {
   WheelActionButtons,
   WheelDetailEmptyState,
 } from "./wheelDetail";
-import { Warehouse, Disc } from "lucide-react";
+import { Warehouse, Disc, Lock } from "lucide-react";
 import { Card, Button } from "@/components/common";
+import { usePermissions } from "@/hooks/auth";
 
 /**
  * Kartu panel samping untuk melihat detail inspeksi dan aksi pada roda terpilih
@@ -22,7 +23,9 @@ export default function SelectedWheelDetailCard({
   onOpenOverrideModal,
   onPreviewPhoto,
   onOpenInstallTire,
+  onRemoveToAfkir,
 }: SelectedWheelDetailCardProps) {
+  const permissions = usePermissions();
   return (
     <Card className="lg:sticky lg:top-20 space-y-4 max-h-[calc(100vh-6.5rem)] overflow-y-auto">
       <div className="border-b border-slate-100 pb-3">
@@ -37,7 +40,10 @@ export default function SelectedWheelDetailCard({
       {selectedSlot ? (
         <div className="space-y-4 text-xs">
           {/* Header slot roda & peringatan toleransi/aturan */}
-          <WheelSlotHeader slot={selectedSlot} />
+          <WheelSlotHeader
+            slot={selectedSlot}
+            onPreviewPhoto={onPreviewPhoto}
+          />
 
           {/* Data fisik & foto bukti ban terpasang ATAU Banner Pasang Ban di Slot Kosong */}
           {selectedSlot.tire ? (
@@ -67,14 +73,24 @@ export default function SelectedWheelDetailCard({
                   yang tersedia.
                 </p>
               </div>
-              <Button
-                variant="primary"
-                size="sm"
-                icon={Warehouse}
-                onClick={onOpenInstallTire}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold">
-                + Pasang Ban dari Stok Gudang Pool
-              </Button>
+              {permissions.canOperateWorkshopTires ? (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  icon={Warehouse}
+                  onClick={onOpenInstallTire}
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold">
+                  + Pasang Ban dari Stok Gudang Pool
+                </Button>
+              ) : (
+                <div className="flex items-center justify-center gap-1.5 rounded-lg border border-amber-300/70 bg-white/70 px-2.5 py-1.5 text-[11px] font-semibold text-amber-800">
+                  <Lock size={12} />
+                  <span>
+                    Pemasangan ban hanya dapat dilakukan oleh Kepala Mekanik /
+                    Admin
+                  </span>
+                </div>
+              )}
             </div>
           )}
           {/* Baris tombol aksi: Hanya muncul jika ada ban (sudah di-handle WheelActionButtons) */}
@@ -84,6 +100,7 @@ export default function SelectedWheelDetailCard({
             onOpenRotation={onOpenRotation}
             onQuickSwapSpare={onQuickSwapSpare}
             onOpenOverrideModal={onOpenOverrideModal}
+            onRemoveToAfkir={onRemoveToAfkir}
           />
         </div>
       ) : hasNoTires ? (

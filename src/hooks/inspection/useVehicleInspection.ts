@@ -1,6 +1,7 @@
-// src/hooks/useVehicleInspection.ts
+// src/hooks/inspection/useVehicleInspection.ts
 import { useState, useMemo, type ChangeEvent } from "react";
-import { mockCurrentSurveyor } from "@/types/auth/auth";
+import { useCurrentUser } from "@/hooks/auth";
+import { formatActorBadge } from "@/types/auth/auth";
 import { mockTruckTireList } from "@/data/mockTires";
 import { mockChassisPoolList } from "@/data/mockChassisPool";
 import {
@@ -26,6 +27,7 @@ export function useVehicleInspection({
   initialUnitCode = "TRK-001",
   onSaveRecord,
 }: UseVehicleInspectionProps = {}) {
+  const currentUser = useCurrentUser();
   // Tab Aktif
   const [activeTab, setActiveTab] = useState<InspectionTab>("HEADER");
   const [physicalSection, setPhysicalSection] =
@@ -49,9 +51,9 @@ export function useVehicleInspection({
     chassisType: initialTruck.chassisType || "",
     odometer: initialTruck.currentOdometer || 0,
     driverName: initialTruck.driver || "",
-    mechanicName: `${mockCurrentSurveyor.name} (Mekanik & Surveyor)`,
-    inspectorName: mockCurrentSurveyor.name,
-    inspectorNik: mockCurrentSurveyor.nik,
+    mechanicName: formatActorBadge(currentUser),
+    inspectorName: currentUser.name,
+    inspectorNik: currentUser.nik,
     inspectionDate: new Date().toISOString().split("T")[0],
     inspectionTime: new Date().toLocaleTimeString("id-ID", {
       hour: "2-digit",
@@ -114,10 +116,9 @@ export function useVehicleInspection({
         ? activeChassis.lengthCategory
         : truck.capacity,
       chassisType: activeChassis ? activeChassis.type : truck.chassisType,
-      // Mekanik merangkap sebagai Surveyor PIC
-      mechanicName: `${mockCurrentSurveyor.name} (Mekanik & Surveyor)`,
-      inspectorName: mockCurrentSurveyor.name,
-      inspectorNik: mockCurrentSurveyor.nik,
+      mechanicName: formatActorBadge(currentUser),
+      inspectorName: currentUser.name,
+      inspectorNik: currentUser.nik,
       inspectionDate: new Date().toISOString().split("T")[0],
       inspectionTime: new Date().toLocaleTimeString("id-ID", {
         hour: "2-digit",

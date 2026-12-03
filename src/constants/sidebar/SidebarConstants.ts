@@ -3,8 +3,12 @@ import {
   Disc,
   Warehouse,
   History,
+  ScrollText,
   TrendingDown,
   CalendarClock,
+  ShieldCheck,
+  Flame,
+  Package,
 } from "lucide-react";
 import type { TireMaintenanceView } from "@/types/components/layout/layoutTypes";
 
@@ -13,18 +17,17 @@ export interface TireSubMenuItemConfig {
   label: string;
   icon: typeof Disc;
   badge?: string;
-  badgeVariant?: "success" | "warning" | "danger" | "info";
+  badgeVariant?: "success" | "warning" | "danger" | "info" | "neutral";
   pulse?: boolean;
   hasPing?: boolean;
+  comingSoonMessage?: string;
 }
 
 /**
- * Generator konfigurasi submenu Manajemen Ban (ATMS)
- * Menghitung badge dan status alert secara dinamis
+ * Generator submenu Manajemen Ban (ATMS) — fokus operasional Digital Twin, Mutasi, Lifecycle & Analitik
  */
 export const getTireSubMenus = (
   incompleteTiresTruckCount: number = 0,
-  overdueCount: number = 0,
 ): TireSubMenuItemConfig[] => [
   {
     id: "digital-twin",
@@ -37,29 +40,76 @@ export const getTireSubMenus = (
     hasPing: incompleteTiresTruckCount > 0,
   },
   {
-    id: "inventory",
-    label: "Stok & Gudang Ban",
-    icon: Warehouse,
-    badge: "4 Unit",
-    badgeVariant: "info",
+    id: "history",
+    label: "Log Mutasi & Rotasi",
+    icon: History,
   },
   {
-    id: "history",
-    label: "Riwayat Mutasi & Rotasi",
-    icon: History,
+    id: "tire-lifecycle",
+    label: "Historical Ban",
+    icon: ScrollText,
+    badge: "Lifecycle",
+    badgeVariant: "info",
   },
   {
     id: "cpk-analytics",
     label: "Analitik CPK & Merk",
     icon: TrendingDown,
   },
+];
+
+/**
+ * Generator submenu Penjadwalan & Audit (Scheduling Dedicated Parent)
+ */
+export const getSchedulingSubMenus = (
+  overdueCount: number = 0,
+): TireSubMenuItemConfig[] => [
   {
     id: "audit-schedule",
-    label: "Jadwal Audit Bulanan",
+    label: "Jadwal Audit Unit",
     icon: CalendarClock,
     badge: overdueCount > 0 ? `${overdueCount} Overdue` : undefined,
     badgeVariant: "danger",
     pulse: overdueCount > 0,
+  },
+  {
+    id: "audit-history",
+    label: "Historical Unit",
+    icon: ShieldCheck,
+    badge: "2-in-1",
+    badgeVariant: "info",
+  },
+];
+
+/**
+ * Generator submenu Inventory Management (Dedicated Parent)
+ */
+export const getInventorySubMenus = (
+  standbyWarehouseCount: number = 0,
+  afkirWarehouseCount: number = 0,
+): TireSubMenuItemConfig[] => [
+  {
+    id: "inventory",
+    label: "Stok & Gudang Ban",
+    icon: Warehouse,
+    badge: `${standbyWarehouseCount} Siap`,
+    badgeVariant: "info",
+  },
+  {
+    id: "inventory-afkir",
+    label: "Area Afkir & Scrap Ban",
+    icon: Flame,
+    badge: afkirWarehouseCount > 0 ? `${afkirWarehouseCount} Afkir` : undefined,
+    badgeVariant: "danger",
+  },
+  {
+    id: "inventory",
+    label: "Stok Sparepart",
+    icon: Package,
+    badge: "Segera",
+    badgeVariant: "neutral",
+    comingSoonMessage:
+      "Modul Inventory Sparepart & Tools (MOM 21 #5) akan hadir pada sprint berikutnya!",
   },
 ];
 
@@ -71,9 +121,12 @@ export const VIEW_TITLES: Record<TireMaintenanceView, string> = {
   "digital-twin": "Digital Twin & Visualizer Roda",
   "add-truck": "Update Kondisi Ban & Cek Fisik Roda",
   coupling: "Manajemen Perangkaian Armada (Drop & Hook)",
-  inventory: "Master Stok & Gudang Ban",
+  inventory: "Inventory Management • Master Stok & Gudang Ban",
+  "inventory-afkir": "Inventory Management • Area Afkir & Scrap Gudang",
   history: "Log Mutasi & Rotasi Ban",
+  "tire-lifecycle": "Historical Lifecycle & Status Akhir Unit Ban",
   "cpk-analytics": "Analitik Biaya & Durabilitas Merk (CPK)",
-  "audit-schedule": "Jadwal Audit Fisik & Penundaan Izin",
+  "audit-schedule": "Scheduling • Jadwal Audit Fisik & Penundaan Izin",
+  "audit-history": "Scheduling • Historical Audit & Kontrol Kepatuhan Unit",
   "vehicle-inspection": "Pemeriksaan Fisik Unit & Sasis (Pre-Trip Walkaround)",
 };

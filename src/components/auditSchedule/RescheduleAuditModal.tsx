@@ -65,7 +65,7 @@ export default function RescheduleAuditModal({
         </div>
 
         <TextArea
-          label="Alasan Penundaan (Catatan Kepala Pool)"
+          label="Alasan Penundaan (Catatan Kepala Mekanik)"
           rows={3}
           value={rescheduleReason}
           onChange={(e) => onRescheduleReasonChange(e.target.value)}
