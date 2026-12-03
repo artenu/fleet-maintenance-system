@@ -146,6 +146,12 @@ export function isMonthlyAuditDone(truck: TruckFleetTireItem): boolean {
   });
 }
 
+export function isCombinedAuditComplete(schedule: AuditSchedule): boolean {
+  return Boolean(
+    schedule.tireInspectionCompletedAt && schedule.vehicleInspectionCompletedAt,
+  );
+}
+
 /**
  * Tutup siklus audit: catat tanggal audit, jadwal berikutnya +30 hari,
  * dan hapus dispensasi (jika ada)
@@ -153,8 +159,9 @@ export function isMonthlyAuditDone(truck: TruckFleetTireItem): boolean {
 export function completeMonthlyAudit(
   schedule: AuditSchedule,
   today: Date = new Date(),
+  overrideDateStr?: string,
 ): AuditSchedule {
-  const todayStr = formatDateOnly(today);
+  const todayStr = overrideDateStr || formatDateOnly(today);
   return {
     ...schedule,
     period: today.toLocaleDateString("id-ID", {
@@ -166,4 +173,46 @@ export function completeMonthlyAudit(
     rescheduledTo: null,
     rescheduleReason: null,
   };
+}
+
+/**
+ * Tandai bagian Inspeksi Ban selesai; jika Form Surveyor juga sudah selesai, tutup siklus bulanan.
+ */
+export function markTireInspectionCompleted(
+  schedule: AuditSchedule,
+  dateStr: string = formatDateOnly(new Date()),
+): { updatedSchedule: AuditSchedule; fullyCompleted: boolean } {
+  const withTire: AuditSchedule = {
+    ...schedule,
+    tireInspectionCompletedAt: dateStr,
+  };
+  if (withTire.vehicleInspectionCompletedAt) {
+    return {
+      updatedSchedule: completeMonthlyAudit(withTire, new Date(), dateStr),
+      fullyCompleted: true,
+    };
+  }
+  return { updatedSchedule: withTire, fullyCompleted: false };
+}
+
+/**
+ * Tandai bagian Inspeksi Form Surveyor (BAP) selesai; jika Inspeksi Ban juga sudah selesai, tutup siklus bulanan.
+ */
+export function markVehicleInspectionCompleted(
+  schedule: AuditSchedule,
+  bapId: string,
+  dateStr: string = formatDateOnly(new Date()),
+): { updatedSchedule: AuditSchedule; fullyCompleted: boolean } {
+  const withVehicle: AuditSchedule = {
+    ...schedule,
+    vehicleInspectionCompletedAt: dateStr,
+    vehicleInspectionId: bapId,
+  };
+  if (withVehicle.tireInspectionCompletedAt) {
+    return {
+      updatedSchedule: completeMonthlyAudit(withVehicle, new Date(), dateStr),
+      fullyCompleted: true,
+    };
+  }
+  return { updatedSchedule: withVehicle, fullyCompleted: false };
 }

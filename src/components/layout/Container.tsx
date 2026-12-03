@@ -19,7 +19,7 @@ export default function Container({
 
   return (
     <div
-      className={`w-full mx-auto px-4 sm:px-6 lg:px-8 ${maxWidthClasses[maxWidth]} ${className}`}
+      className={`w-full ${maxWidthClasses[maxWidth]} ${className}`}
       {...props}>
       {children}
     </div>

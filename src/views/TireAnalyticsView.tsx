@@ -1,5 +1,6 @@
 // src/views/TireAnalyticsView.tsx
-import { useTireAnalytics } from "@/hooks/useTireAnalytics";
+import { useTireAnalytics } from "@/hooks/analytics";
+import { usePermissions } from "@/hooks/auth";
 import type { TireAnalyticsViewProps } from "@/types/TireAnalyticsView/TireAnalyticsViewTypes";
 import { Container, PageHeader, Grid } from "@/components/layout";
 import { StatCard, Button } from "@/components/common";
@@ -21,6 +22,7 @@ export default function TireAnalyticsView({
   truckList,
   warehouseTires,
 }: TireAnalyticsViewProps = {}) {
+  const { canViewFinancials } = usePermissions();
   const {
     searchTerm,
     tierFilter,
@@ -56,15 +58,19 @@ export default function TireAnalyticsView({
       <Grid cols={1} mdCols={2} lgCols={4} gap="md">
         <StatCard
           title="Rata-rata CPK Armada"
-          value={`Rp ${metrics.avgCpk}`}
-          subValue="Per Kilometer"
+          value={canViewFinancials ? `Rp ${metrics.avgCpk}` : "Terproteksi"}
+          subValue={
+            canViewFinancials ? "Per Kilometer" : "Khusus Admin/Finance"
+          }
           subtitle={`Berdasarkan ${metrics.totalSample} sampel ban`}
           icon={DollarSign}
           variant="default"
         />
         <StatCard
           title="CPK Paling Efisien"
-          value={`Rp ${metrics.bestValueCpk}`}
+          value={
+            canViewFinancials ? `Rp ${metrics.bestValueCpk}` : "Terproteksi"
+          }
           subValue="Best Value Brand"
           subtitle={metrics.bestValueBrandName}
           icon={Award}
@@ -74,9 +80,11 @@ export default function TireAnalyticsView({
           title="Truk Biaya Tertinggi"
           value={metrics.highestCostTruck?.unitCode || "-"}
           subValue={
-            metrics.highestCostTruck
-              ? `Rp ${metrics.highestCostTruck.totalTireCost.toLocaleString("id-ID")}`
-              : "0"
+            !canViewFinancials
+              ? "Biaya Terproteksi"
+              : metrics.highestCostTruck
+                ? `Rp ${metrics.highestCostTruck.totalTireCost.toLocaleString("id-ID")}`
+                : "0"
           }
           subtitle={
             metrics.highestCostTruck

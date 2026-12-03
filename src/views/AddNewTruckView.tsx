@@ -1,6 +1,6 @@
 // src/views/AddNewTruckView.tsx
 import { Save } from "lucide-react";
-import { useTireConditionForm } from "@/hooks/useTireConditionForm";
+import { useTireConditionForm } from "@/hooks/tireManagement";
 import type { AddNewTruckViewProps } from "@/types/AddNewTruckView/AddNewTruckViewTypes";
 
 // 🧱 Design System Reusable

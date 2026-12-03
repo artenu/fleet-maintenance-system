@@ -3,6 +3,10 @@ import type {
   TruckFleetTireItem,
   TireAsset,
 } from "@/types/TireManagement/tires";
+import type {
+  TireDisposalPayload,
+  TireLifecycleRecord,
+} from "@/types/TireLifecycleView";
 
 /**
  * Prop interface untuk komponen TireInventoryView
@@ -11,12 +15,25 @@ export interface TireInventoryViewProps {
   truckList: TruckFleetTireItem[];
   warehouseTires: TireAsset[];
   onReceiveNewTire?: () => void;
+  initialRetreadFilter?: RetreadFilterType;
+  lifecycleRecords?: TireLifecycleRecord[];
+  onDisposeTire?: (payload: TireDisposalPayload) => void;
+  onReturnFromRetread?: (tireId: string) => void;
 }
 
 /**
  * Filter status retread / casing ban gudang
  */
-export type RetreadFilterType = "ALL" | "R0" | "R1" | "R2" | "R3" | "RETREAD";
+export type RetreadFilterType =
+  | "ALL"
+  | "STANDBY"
+  | "R0"
+  | "R1"
+  | "R2"
+  | "R3"
+  | "RETREAD"
+  | "VULKANISIR"
+  | "AFKIR";
 
 /**
  * Props untuk hook useTireInventory
@@ -34,6 +51,8 @@ export interface InventoryMetrics {
   totalWarehouseTires: number;
   r0Count: number;
   retreadCount: number;
+  afkirCount: number;
+  vulkanisirCount: number;
   averagePhysicalPercent: number;
 }
 
@@ -51,6 +70,10 @@ export interface TireInventoryTableProps {
   onSelectedBrandChange: (brand: string) => void;
   brandList: string[];
   canViewFinancials: boolean;
+  lifecycleRecords?: TireLifecycleRecord[];
+  onSelectLifecycle?: (record: TireLifecycleRecord) => void;
+  onOpenDisposal?: (record: TireLifecycleRecord) => void;
+  onReturnFromRetread?: (tireId: string) => void;
 }
 
 /**

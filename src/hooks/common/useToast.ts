@@ -1,4 +1,4 @@
-// src/hooks/useToast.ts
+// src/hooks/common/useToast.ts
 import { useState, useCallback } from "react";
 import type { ToastMessage } from "@/types/components/common/commonTypes";
 

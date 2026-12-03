@@ -1,0 +1,6 @@
+# Never upload local environment files to Vercel:
+# .env.local points to localhost and turns mock mode off.
+.env
+.env.*
+node_modules
+dist

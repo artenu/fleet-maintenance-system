@@ -1,4 +1,4 @@
-// src/hooks/useTireConditionForm.ts
+// src/hooks/tireManagement/useTireConditionForm.ts
 import { useState, useMemo } from "react";
 import type {
   ChassisType,
@@ -7,8 +7,11 @@ import type {
   TruckFleetTireItem,
 } from "@/types/TireManagement/tires";
 import type { SearchableOption } from "@/types/components/forms/formsTypes";
-import { mockCurrentSurveyor } from "@/types/auth/auth";
+import { useCurrentUser } from "@/hooks/auth";
+import { formatActorBadge } from "@/types/auth/auth";
 import { getWheelPositionDescription } from "@/constants/truck";
+import { TIRE_THRESHOLDS } from "@/constants/truck/tireRules";
+import { addYearsToDateString } from "@/utils/tireManagement/tireCalculations";
 import {
   DEFAULT_FALLBACK_CHASSIS_CODE,
   DEFAULT_FALLBACK_ODOMETER,
@@ -249,8 +252,9 @@ export function useTireConditionForm({
     currentTireForm.retreadStatus !== "R1";
 
   // Simpan Truk
+  const currentUser = useCurrentUser();
   const handleRegisterTruck = () => {
-    const surveyorBadge = `${mockCurrentSurveyor.name} (${mockCurrentSurveyor.nik})`;
+    const surveyorBadge = formatActorBadge(currentUser);
     const compiledTires: TireAsset[] = wheelPositions.map((pos, idx) => {
       const data = tiresData[pos] || {
         serialNumber: `SN-${unitCode}-${pos}`,
@@ -274,6 +278,14 @@ export function useTireConditionForm({
         currentVehicleId: unitCode,
         currentPosition: pos,
         installOdometer: odometer,
+        installDate: inspectionDate,
+        expiryDate:
+          data.retreadStatus === "R0"
+            ? addYearsToDateString(
+                inspectionDate,
+                TIRE_THRESHOLDS.NEW_TIRE_USAGE_EXPIRY_YEARS,
+              )
+            : undefined,
         lastInspectionPercent: data.physicalPercent,
         lastInspectionDate: inspectionDate,
         treadDepthMm: data.treadDepthMm,

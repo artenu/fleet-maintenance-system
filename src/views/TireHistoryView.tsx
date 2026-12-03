@@ -1,5 +1,5 @@
 // src/views/TireHistoryView.tsx
-import { useTireHistory } from "@/hooks/useTireHistory";
+import { useTireHistory } from "@/hooks/history";
 import type { TireHistoryViewProps } from "@/types/TireHistoryView/TireHistoryViewTypes";
 import { Container, PageHeader, Grid } from "@/components/layout";
 import { StatCard } from "@/components/common";

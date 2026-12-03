@@ -1,2 +1,3 @@
 // src/hooks/truckCoupling/index.ts
-export * from "./useChassisOperations";
+export { useChassisOperations } from "./useChassisOperations";
+export { useTruckCoupling } from "./useTruckCoupling";

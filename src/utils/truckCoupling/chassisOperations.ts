@@ -1,9 +1,11 @@
-// src/utils/chassisOperations.ts
+// src/utils/truckCoupling/chassisOperations.ts
 import type {
   ChassisTrailerAsset,
+  TireAsset,
   TruckFleetTireItem,
 } from "@/types/TireManagement/tires";
 import { EXPECTED_TIRE_COUNTS } from "@/constants/digitalTwin";
+import { isTrailerTirePosition } from "@/utils/tireManagement/wheelLayout";
 
 /**
  * Menghitung jumlah ban yang diharapkan terpasang berdasarkan status sasis
@@ -42,8 +44,54 @@ export function countIncompleteTiresTrucks(
   }).length;
 }
 
+function detachTrailerTiresFromTruck(
+  truck: TruckFleetTireItem,
+): {
+  headTires: TireAsset[];
+  detachedTrailerTires: TireAsset[];
+} {
+  const headTires: TireAsset[] = [];
+  const detachedTrailerTires: TireAsset[] = [];
+
+  for (const tire of truck.tires) {
+    if (isTrailerTirePosition(tire.currentPosition)) {
+      const elapsedOnRig = Math.max(
+        0,
+        truck.currentOdometer - (tire.installOdometer || 0),
+      );
+      detachedTrailerTires.push({
+        ...tire,
+        currentVehicleId: null,
+        accumulatedKm: elapsedOnRig,
+      });
+    } else {
+      headTires.push(tire);
+    }
+  }
+
+  return { headTires, detachedTrailerTires };
+}
+
+function attachTrailerTiresToTruck(
+  chassisTires: TireAsset[] | undefined,
+  truck: TruckFleetTireItem,
+): TireAsset[] {
+  if (!chassisTires || chassisTires.length === 0) {
+    return [];
+  }
+  return chassisTires.map((tire) => {
+    const priorKm = tire.accumulatedKm || 0;
+    return {
+      ...tire,
+      currentVehicleId: truck.id,
+      installOdometer: Math.max(0, truck.currentOdometer - priorKm),
+    };
+  });
+}
+
 /**
- * Mengaitkan sasis ke kepala truk (Drop & Hook Coupling)
+ * Mengaitkan sasis ke kepala truk (Drop & Hook Coupling).
+ * Ban trailer (C1–C12) ikut berpindah bersama aset sasisnya.
  */
 export function coupleChassisToHead(
   truckList: TruckFleetTireItem[],
@@ -54,12 +102,26 @@ export function coupleChassisToHead(
   updatedTruckList: TruckFleetTireItem[];
   updatedChassisList: ChassisTrailerAsset[];
 } {
+  const targetTruck = truckList.find((t) => t.id === truckId);
+  const { headTires, detachedTrailerTires } = targetTruck
+    ? detachTrailerTiresFromTruck(targetTruck)
+    : { headTires: [], detachedTrailerTires: [] };
+
+  const storedNewChassis = chassisList.find((c) => c.id === newChassis.id);
+  const incomingTrailerTires = targetTruck
+    ? attachTrailerTiresToTruck(
+        newChassis.tires ?? storedNewChassis?.tires,
+        targetTruck,
+      )
+    : [];
+
   const updatedChassisList = chassisList.map((c) => {
     if (c.id === newChassis.id) {
       return {
         ...newChassis,
         status: "ATTACHED" as const,
         attachedHeadId: truckId,
+        tires: undefined,
       };
     }
     if (c.attachedHeadId === truckId) {
@@ -67,6 +129,7 @@ export function coupleChassisToHead(
         ...c,
         status: "STANDALONE_POOL" as const,
         attachedHeadId: null,
+        tires: detachedTrailerTires,
       };
     }
     return c;
@@ -78,6 +141,7 @@ export function coupleChassisToHead(
         ...t,
         capacity: newChassis.lengthCategory,
         chassisType: newChassis.type,
+        tires: [...headTires, ...incomingTrailerTires],
       };
     }
     return t;
@@ -87,20 +151,43 @@ export function coupleChassisToHead(
 }
 
 /**
- * Melepas sasis dari kepala truk (Uncoupling to Pool)
+ * Melepas sasis dari kepala truk (Uncoupling to Pool).
+ * Ban trailer (C1–C12) dikembalikan ke aset sasis agar kepala truk berstatus Bobtail (H1–H6 + S1).
  */
 export function uncoupleChassisFromHead(
+  truckList: TruckFleetTireItem[],
   chassisList: ChassisTrailerAsset[],
   truckId: string,
-): ChassisTrailerAsset[] {
-  return chassisList.map((c) => {
+): {
+  updatedTruckList: TruckFleetTireItem[];
+  updatedChassisList: ChassisTrailerAsset[];
+} {
+  const targetTruck = truckList.find((t) => t.id === truckId);
+  const { headTires, detachedTrailerTires } = targetTruck
+    ? detachTrailerTiresFromTruck(targetTruck)
+    : { headTires: [], detachedTrailerTires: [] };
+
+  const updatedChassisList = chassisList.map((c) => {
     if (c.attachedHeadId === truckId) {
       return {
         ...c,
         status: "STANDALONE_POOL" as const,
         attachedHeadId: null,
+        tires: detachedTrailerTires,
       };
     }
     return c;
   });
+
+  const updatedTruckList = truckList.map((t) => {
+    if (t.id === truckId) {
+      return {
+        ...t,
+        tires: headTires,
+      };
+    }
+    return t;
+  });
+
+  return { updatedTruckList, updatedChassisList };
 }

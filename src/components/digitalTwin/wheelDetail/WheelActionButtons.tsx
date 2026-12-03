@@ -1,10 +1,19 @@
 // src/components/digitalTwin/wheelDetail/WheelActionButtons.tsx
-import { RotateCw, ClipboardCheck, Disc3, Wrench } from "lucide-react";
+import {
+  RotateCw,
+  ClipboardCheck,
+  Disc3,
+  Wrench,
+  Trash2,
+  Lock,
+} from "lucide-react";
 import { Button, Badge } from "@/components/common";
+import { usePermissions } from "@/hooks/auth";
 import type { WheelActionButtonsProps } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
 
 /**
- * Baris tombol aksi lapangan: Rotasi, Audit Fisik, Swap Serep Darurat, dan Toleransi Mekanik
+ * Baris tombol aksi lapangan (RBAC-aware):
+ * Rotasi, Audit Fisik, Swap Serep Darurat, Toleransi +5.000 KM, & Afkir
  */
 export default function WheelActionButtons({
   slot,
@@ -12,39 +21,62 @@ export default function WheelActionButtons({
   onOpenRotation,
   onQuickSwapSpare,
   onOpenOverrideModal,
+  onRemoveToAfkir,
 }: WheelActionButtonsProps) {
+  const permissions = usePermissions();
   const isSpareSlot = slot.position === "S1";
   const hasTire = Boolean(slot.tire);
 
-  // Jika slot belum memiliki ban, sembunyikan seluruh tombol aksi operasional ban
   if (!hasTire) {
     return null;
+  }
+
+  const canWorkshop = permissions.canOperateWorkshopTires;
+  const canInspect = permissions.canInspectTires;
+  const canOverride = permissions.canOverrideTire;
+
+  if (!canWorkshop && !canInspect && !canOverride) {
+    return (
+      <div className="pt-2 border-t border-slate-100">
+        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+          <Lock size={13} className="text-slate-400 shrink-0" />
+          <span>Mode lihat saja (aksi bengkel/inspeksi tidak diizinkan).</span>
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="space-y-2 pt-2 border-t border-slate-100">
       {/* Baris 1: Tombol Aksi Lapangan Reguler */}
-      <div className="grid grid-cols-2 gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          icon={RotateCw}
-          onClick={onOpenRotation}>
-          Rotasi Ban
-        </Button>
-        <Button
-          variant="primary"
-          size="sm"
-          icon={ClipboardCheck}
-          onClick={onOpenInspection}>
-          Audit Fisik
-        </Button>
-      </div>
-
-      {/* Baris 2: Tombol Emergency Roadside Swap & Toleransi Mekanik */}
-      {slot.tire && (
+      {(canWorkshop || canInspect) && (
         <div className="grid grid-cols-2 gap-2">
-          {!isSpareSlot && (
+          {canWorkshop && (
+            <Button
+              variant="outline"
+              size="sm"
+              icon={RotateCw}
+              onClick={onOpenRotation}>
+              Rotasi Ban
+            </Button>
+          )}
+          {canInspect && (
+            <Button
+              variant="primary"
+              size="sm"
+              icon={ClipboardCheck}
+              onClick={onOpenInspection}
+              className={!canWorkshop ? "col-span-2" : ""}>
+              Audit Fisik
+            </Button>
+          )}
+        </div>
+      )}
+
+      {/* Baris 2: Tombol Emergency Roadside Swap & Toleransi Kepala Mekanik */}
+      {slot.tire && (canWorkshop || canOverride) && (
+        <div className="grid grid-cols-2 gap-2">
+          {!isSpareSlot && canWorkshop && (
             <Button
               variant="outline"
               size="sm"
@@ -56,26 +88,41 @@ export default function WheelActionButtons({
             </Button>
           )}
 
-          {!slot.tire.isMechanicOverridden ? (
-            <Button
-              variant="outline"
-              size="sm"
-              icon={Wrench}
-              onClick={onOpenOverrideModal}
-              title="Berikan toleransi +5.000 KM jika kondisi fisik tapak masih tebal"
-              className={`border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 ${
-                isSpareSlot ? "col-span-2" : ""
-              }`}>
-              +5.000 KM
-            </Button>
-          ) : (
-            <Badge
-              variant="warning"
-              className="flex items-center justify-center">
-              Toleransi Aktif
-            </Badge>
-          )}
+          {canOverride &&
+            (!slot.tire.isMechanicOverridden ? (
+              <Button
+                variant="outline"
+                size="sm"
+                icon={Wrench}
+                onClick={onOpenOverrideModal}
+                title="Berikan toleransi +5.000 KM jika kondisi fisik tapak masih tebal"
+                className={`border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 ${
+                  isSpareSlot || !canWorkshop ? "col-span-2" : ""
+                }`}>
+                +5.000 KM
+              </Button>
+            ) : (
+              <Badge
+                variant="warning"
+                className={`flex items-center justify-center ${
+                  isSpareSlot || !canWorkshop ? "col-span-2" : ""
+                }`}>
+                Toleransi Aktif
+              </Badge>
+            ))}
         </div>
+      )}
+
+      {/* Baris 3: Lepas & Afkirkan Ban langsung ke Area Scrap Gudang + Riwayat Mutasi */}
+      {slot.tire && canWorkshop && onRemoveToAfkir && (
+        <Button
+          variant="outline"
+          size="sm"
+          icon={Trash2}
+          onClick={onRemoveToAfkir}
+          className="w-full border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100 hover:border-rose-300 font-bold">
+          Lepas &amp; Afkirkan Ban ke Gudang Scrap
+        </Button>
       )}
     </div>
   );

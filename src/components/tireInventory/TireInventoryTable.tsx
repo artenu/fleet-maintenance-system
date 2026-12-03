@@ -7,6 +7,7 @@ import type {
 // 🧱 Komponen Reusable Design System
 import {
   Card,
+  Button,
   Table,
   TableHeader,
   TableBody,
@@ -15,16 +16,28 @@ import {
   TableCell,
 } from "@/components/common";
 import { SearchInput, Select } from "@/components/forms";
+import { usePermissions } from "@/hooks/auth";
 import {
   TIRE_INVENTORY_FILTER_OPTIONS,
   getTireCasingBadge,
 } from "@/constants/tireInventory";
+import { calculateTireExpiryInfo } from "@/utils/tireManagement/tireCalculations";
 
-import { Filter, CheckCircle2, Warehouse, Clock, Lock } from "lucide-react";
+import {
+  Filter,
+  CheckCircle2,
+  Warehouse,
+  Clock,
+  Lock,
+  Flame,
+  RefreshCw,
+  Eye,
+  Gavel,
+} from "lucide-react";
 
 /**
  * Komponen Tabel Master Stok & Gudang Ban Pool
- * Menampilkan daftar ban standby, siklus casing, kondisi fisik tapak, dan data finansial (RBAC).
+ * Terintegrasi dengan penerimaan selesai vulkanisir, paspor timeline lifecycle, dan status akhir Afkir.
  */
 export default function TireInventoryTable({
   filteredTires,
@@ -37,18 +50,23 @@ export default function TireInventoryTable({
   onSelectedBrandChange,
   brandList,
   canViewFinancials,
+  lifecycleRecords = [],
+  onSelectLifecycle,
+  onOpenDisposal,
+  onReturnFromRetread,
 }: TireInventoryTableProps) {
+  const { canCompleteRetread, canDisposeTire } = usePermissions();
   return (
     <Card className="space-y-4">
       {/* Toolbar Pencarian & Filter */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div>
           <h3 className="text-sm font-black text-slate-900">
-            Daftar Ban Standby di Gudang Pool
+            Pencatatan Stok, Vulkanisir, &amp; Area Afkir Gudang Pool
           </h3>
           <p className="text-xs text-slate-500">
-            Menampilkan {filteredTires.length} dari {totalWarehouseTires} ban
-            yang tersedia
+            Menampilkan {filteredTires.length} unit tercatat (
+            {totalWarehouseTires} ban siap pasang di rak gudang)
           </p>
         </div>
 
@@ -107,51 +125,141 @@ export default function TireInventoryTable({
             {canViewFinancials && (
               <TableHead className="text-right">Harga Beli</TableHead>
             )}
+            <TableHead className="text-right">Aksi Gudang</TableHead>
           </tr>
         </TableHeader>
         <TableBody>
           {filteredTires.length > 0 ? (
-            filteredTires.map((t) => (
-              <TableRow key={t.id}>
-                <TableCell className="font-black text-slate-900 tracking-wide">
-                  {t.serialNumber}
-                </TableCell>
-                <TableCell className="font-semibold text-slate-700">
-                  {t.brand}
-                </TableCell>
-                <TableCell className="text-slate-600">{t.size}</TableCell>
-                <TableCell>{getTireCasingBadge(t.retreadStatus)}</TableCell>
-                <TableCell className="font-black text-slate-800">
-                  <div className="flex items-center gap-1.5">
-                    <CheckCircle2 size={13} className="text-emerald-600" />
-                    <span>{t.lastInspectionPercent}%</span>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <span className="inline-flex items-center gap-1 font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 text-[11px]">
-                    <Warehouse size={12} />
-                    {t.currentPosition}
-                  </span>
-                </TableCell>
-                <TableCell className="text-slate-500 font-medium">
-                  <div className="flex items-center gap-1 text-[11px]">
-                    <Clock size={11} className="text-slate-400" />
-                    <span>{t.lastInspectionDate || "-"}</span>
-                  </div>
-                </TableCell>
-                {canViewFinancials && (
-                  <TableCell className="text-right font-black text-slate-900">
-                    {t.purchasePrice
-                      ? `Rp ${t.purchasePrice.toLocaleString("id-ID")}`
-                      : "-"}
+            filteredTires.map((t) => {
+              const lifecycleMatch = lifecycleRecords.find(
+                (r) => r.tireId === t.id,
+              );
+              const isAfkir =
+                t.currentPosition === "AFKIR" || t.retreadStatus === "AFKIR";
+              const isVulkanisir = t.currentPosition === "VULKANISIR";
+
+              return (
+                <TableRow key={t.id}>
+                  <TableCell className="font-black text-slate-900 tracking-wide">
+                    {t.serialNumber}
                   </TableCell>
-                )}
-              </TableRow>
-            ))
+                  <TableCell className="font-semibold text-slate-700">
+                    {t.brand}
+                  </TableCell>
+                  <TableCell className="text-slate-600">{t.size}</TableCell>
+                  <TableCell>{getTireCasingBadge(t.retreadStatus)}</TableCell>
+                  <TableCell className="font-black text-slate-800">
+                    <div className="flex items-center gap-1.5">
+                      <CheckCircle2 size={13} className="text-emerald-600" />
+                      <span>{t.lastInspectionPercent}%</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    {isAfkir ? (
+                      <div className="space-y-0.5">
+                        <span className="inline-flex items-center gap-1 font-bold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200 text-[11px]">
+                          <Flame size={12} />
+                          Area Afkir / Scrap
+                        </span>
+                        {t.disposalReason && (
+                          <span className="block text-[10px] text-rose-600 max-w-[200px] truncate">
+                            {t.disposalReason}
+                          </span>
+                        )}
+                      </div>
+                    ) : isVulkanisir ? (
+                      <span className="inline-flex items-center gap-1 font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200 text-[11px]">
+                        <RefreshCw size={12} />
+                        Proses Vulkanisir
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 text-[11px]">
+                        <Warehouse size={12} />
+                        {t.currentPosition} (Siap Pakai)
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-slate-500 font-medium">
+                    <div className="space-y-0.5 text-[11px]">
+                      <div className="flex items-center gap-1">
+                        <Clock size={11} className="text-slate-400" />
+                        <span>
+                          {t.warehouseEntryDate || t.lastInspectionDate || "-"}
+                        </span>
+                      </div>
+                      {(() => {
+                        const exp = calculateTireExpiryInfo(t);
+                        if (!exp.expiryDate) {
+                          return null;
+                        }
+                        return (
+                          <span
+                            className={`block text-[10px] font-bold ${
+                              exp.isExpired
+                                ? "text-rose-600"
+                                : exp.isExpiringSoon
+                                  ? "text-amber-600"
+                                  : "text-slate-400"
+                            }`}>
+                            Exp (5 Thn): {exp.expiryDate}
+                          </span>
+                        );
+                      })()}
+                    </div>
+                  </TableCell>
+                  {canViewFinancials && (
+                    <TableCell className="text-right font-black text-slate-900">
+                      {t.purchasePrice
+                        ? `Rp ${t.purchasePrice.toLocaleString("id-ID")}`
+                        : "-"}
+                    </TableCell>
+                  )}
+                  <TableCell className="text-right">
+                    <div className="inline-flex items-center justify-end gap-1.5">
+                      {isVulkanisir &&
+                        onReturnFromRetread &&
+                        canCompleteRetread && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            icon={RefreshCw}
+                            onClick={() => onReturnFromRetread(t.id)}
+                            className="text-[11px] border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+                            Selesai Retread
+                          </Button>
+                        )}
+                      {isAfkir &&
+                        lifecycleMatch &&
+                        onOpenDisposal &&
+                        canDisposeTire && (
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            icon={Gavel}
+                            onClick={() => onOpenDisposal(lifecycleMatch)}
+                            className="text-[11px]">
+                            Status Akhir
+                          </Button>
+                        )}
+                      {lifecycleMatch && onSelectLifecycle && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          icon={Eye}
+                          onClick={() => onSelectLifecycle(lifecycleMatch)}
+                          className="text-[11px]">
+                          Timeline
+                        </Button>
+                      )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })
           ) : (
             <TableRow>
               <TableCell
-                colSpan={canViewFinancials ? 8 : 7}
+                colSpan={canViewFinancials ? 9 : 8}
                 className="py-10 text-center text-slate-400 italic">
                 Tidak ada ban gudang yang cocok dengan kriteria pencarian /
                 filter.
@@ -167,7 +275,7 @@ export default function TireInventoryTable({
           <Lock size={14} className="text-slate-400 shrink-0" />
           <p className="text-[11px]">
             <strong>Perlindungan Data Finansial (RBAC):</strong> Kolom harga
-            beli dan biaya jasa disembunyikan untuk hak akses Surveyor/Mekanik
+            beli dan biaya jasa disembunyikan untuk role selain Admin/Finance
             sesuai SOP PT ALN.
           </p>
         </div>
