@@ -1,4 +1,4 @@
-// src/components/digitalTwin/TireRotationModal.tsx
+// src/components/digitalTwin/rotation/TireRotationModal.tsx
 import { ArrowRightLeft, ShieldAlert, AlertTriangle } from "lucide-react";
 import type {
   WheelSlotEvaluation,
@@ -14,12 +14,10 @@ import { ROTATION_REASON_OPTIONS } from "@/constants/digitalTwin";
 import { useTireRotationForm } from "@/hooks/tireManagement";
 import { Modal, Button } from "@/components/common";
 import { FormInput, Select } from "@/components/forms";
-import {
-  SourceTireInfoCard,
-  RotationModeToggle,
-  SwapPositionSection,
-  WarehouseReplaceSection,
-} from "./rotation";
+import SourceTireInfoCard from "./SourceTireInfoCard";
+import RotationModeToggle from "./RotationModeToggle";
+import SwapPositionSection from "./SwapPositionSection";
+import WarehouseReplaceSection from "./WarehouseReplaceSection";
 
 /**
  * Konten Form Rotasi & Mutasi Roda (Key-based reset)

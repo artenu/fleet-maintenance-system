@@ -16,7 +16,10 @@ export {
   TableRow,
   TableHead,
   TableCell,
+  TableEmptyRow,
 } from "./Table";
+export { default as TableToolbar } from "./TableToolbar";
+export { default as TablePagination } from "./TablePagination";
 export { default as Spinner } from "./Spinner";
 export { default as Checkbox } from "../forms/Checkbox";
 export { default as Select } from "../forms/Select";

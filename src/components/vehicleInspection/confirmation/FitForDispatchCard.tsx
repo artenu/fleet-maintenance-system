@@ -1,9 +1,5 @@
 // src/components/vehicleInspection/confirmation/FitForDispatchCard.tsx
-import {
-  ShieldCheck,
-  CheckCircle2,
-  AlertTriangle,
-} from "lucide-react";
+import { ShieldCheck, CheckCircle2, AlertTriangle } from "lucide-react";
 import { Card, Badge, TextArea } from "@/components/common";
 
 export interface InspectionMetricsData {
@@ -34,7 +30,7 @@ export default function FitForDispatchCard({
     <Card className="space-y-3.5">
       <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
         <ShieldCheck size={15} className="text-blue-600" />
-        Status Kelayakan Operasional (Fit to Dispatch)
+        Status Kelayakan Operasional (Siap Jalan)
       </h4>
 
       {/* Banner Status Fit / Bersyarat */}
@@ -97,9 +93,7 @@ export default function FitForDispatchCard({
           </span>
         </div>
         <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-          <span className="text-[10px] text-slate-500 block">
-            Tools Rusak
-          </span>
+          <span className="text-[10px] text-slate-500 block">Tools Rusak</span>
           <span className="text-sm font-black text-slate-900">
             {metrics.damagedToolsCount} Item
           </span>

@@ -1,5 +1,6 @@
 // src/types/TireAuditScheduleView/TireAuditScheduleViewTypes.ts
 import type { TruckFleetTireItem } from "@/types/TireManagement/tires";
+import type { SortDirection } from "@/types/components/common/commonTypes";
 
 /**
  * Prop interface untuk komponen TireAuditScheduleView
@@ -136,4 +137,118 @@ export interface AuditSchedule {
   vehicleInspectionCompletedAt?: string | null;
   vehicleInspectionId?: string | null;
   // Tidak ada field auditStatus (selalu dihitung dari tanggal)
+}
+
+export type AuditScheduleSortKey =
+  | "unit"
+  | "driver"
+  | "lastAudit"
+  | "dueDate"
+  | "status"
+  | "surveyor";
+
+export interface AuditScheduleTableColumn {
+  key: AuditScheduleSortKey | "combinedAudit" | "actions";
+  label: string;
+  sortable: boolean;
+  className?: string;
+}
+
+export interface TireAuditScheduleTableHeaderProps {
+  getSortDirection: (key: AuditScheduleSortKey) => SortDirection | null;
+  onSort: (key: AuditScheduleSortKey) => void;
+}
+
+export interface TireAuditScheduleTableRowProps {
+  truck: TruckFleetTireItem;
+  canRescheduleAudit: boolean;
+  canInspectTires: boolean;
+  canSubmitBap: boolean;
+  onOpenReschedule: (truck: TruckFleetTireItem) => void;
+  onNavigateTireInspection?: (truckId: string) => void;
+  onNavigateSurveyorInspection?: (unitCode: string) => void;
+}
+
+export interface TireAuditScheduleTableBodyProps {
+  rows: TruckFleetTireItem[];
+  canRescheduleAudit: boolean;
+  canInspectTires: boolean;
+  canSubmitBap: boolean;
+  onOpenReschedule: (truck: TruckFleetTireItem) => void;
+  onNavigateTireInspection?: (truckId: string) => void;
+  onNavigateSurveyorInspection?: (unitCode: string) => void;
+}
+
+export type ComplianceRankingSortKey =
+  | "unit"
+  | "onTimeRate"
+  | "reschedules"
+  | "avgDelay"
+  | "tier";
+
+export interface ComplianceRankingTableColumn {
+  key: ComplianceRankingSortKey | "monthlyProgress";
+  label: string;
+  sortable: boolean;
+  className?: string;
+}
+
+export type AuditHistorySortKey =
+  | "period"
+  | "unit"
+  | "dueDate"
+  | "delay"
+  | "surveyor";
+
+export interface AuditHistoryTableColumn {
+  key: AuditHistorySortKey | "tireStatus" | "bapStatus";
+  label: string;
+  sortable: boolean;
+  className?: string;
+}
+
+export interface AuditComplianceHistorySectionProps {
+  truckList: TruckFleetTireItem[];
+  complianceSummaries: TruckAuditComplianceSummary[];
+  historyRecords: MonthlyAuditHistoryRecord[];
+  historyTruckFilter: string;
+  onChangeHistoryTruckFilter: (truckId: string) => void;
+  onNavigateTireInspection?: (truckId: string) => void;
+  onNavigateSurveyorInspection?: (unitCode: string) => void;
+}
+
+export interface MonthlyInspectionSummaryCardsProps {
+  complianceSummaries: TruckAuditComplianceSummary[];
+  canInspectTires: boolean;
+  canSubmitBap: boolean;
+  onNavigateTireInspection?: (truckId: string) => void;
+  onNavigateSurveyorInspection?: (unitCode: string) => void;
+}
+
+export interface AuditComplianceRankingTableProps {
+  complianceSummaries: TruckAuditComplianceSummary[];
+  onNavigateTireInspection?: (truckId: string) => void;
+}
+
+export interface AuditMonthlyHistoryTableProps {
+  truckList: TruckFleetTireItem[];
+  historyRecords: MonthlyAuditHistoryRecord[];
+  historyTruckFilter: string;
+  onChangeHistoryTruckFilter: (truckId: string) => void;
+  onNavigateTireInspection?: (truckId: string) => void;
+}
+
+export interface AuditComplianceRankingTableHeaderProps {
+  getSortDirection: (key: ComplianceRankingSortKey) => SortDirection | null;
+  onSort: (key: ComplianceRankingSortKey) => void;
+}
+
+export interface AuditComplianceRankingTableRowProps {
+  item: TruckAuditComplianceSummary;
+  onNavigateTireInspection?: (truckId: string) => void;
+}
+
+export interface AuditComplianceRankingTableBodyProps {
+  rows: TruckAuditComplianceSummary[];
+  onNavigateTireInspection?: (truckId: string) => void;
 }

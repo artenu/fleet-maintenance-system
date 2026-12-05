@@ -1,5 +1,8 @@
-// src/types/vehicleInspection/vehicleInspectionTypes.ts
-import type { ChassisType } from "@/types/TireManagement/tires";
+// src/types/VehicleInspection/vehicleInspectionTypes.ts
+import type {
+  ChassisType,
+  TruckFleetTireItem,
+} from "@/types/TireManagement/tires";
 import type { PhysicalCheckItem } from "./physicalCheckTypes";
 
 /**
@@ -108,4 +111,44 @@ export type PhysicalSectionFilter =
 export interface UseVehicleInspectionProps {
   initialUnitCode?: string;
   onSaveRecord?: (record: VehicleInspectionRecord) => void;
+}
+
+export interface VehicleInspectionViewProps {
+  initialUnitCode?: string;
+  truckList?: TruckFleetTireItem[];
+  onNavigateToTireInspection?: (truckId: string) => void;
+  onNavigateToScheduling?: () => void;
+  onSuccessSubmit?: (
+    unitCode: string,
+    bapId: string,
+    inspectionDate: string,
+  ) => void;
+}
+
+export interface MonthlyAuditProgressBannerProps {
+  truck?: TruckFleetTireItem;
+  onNavigateToTireInspection?: (truckId: string) => void;
+  onNavigateToScheduling?: () => void;
+}
+
+export interface VehicleInspectionHeaderBannerProps {
+  inspectionDate: string;
+  isSubmitted: boolean;
+  onChangeInspectionDate: (date: string) => void;
+  onPrint: () => void;
+}
+
+export interface InspectionStepTabsProps {
+  activeTab: InspectionTab;
+  onSelectTab: (tab: InspectionTab) => void;
+}
+
+export interface InspectionStepNavigationProps {
+  activeTab: InspectionTab;
+  onSelectTab: (tab: InspectionTab) => void;
+}
+
+export interface BapSubmittedBannerProps {
+  recordId: string;
+  onPrint: () => void;
 }

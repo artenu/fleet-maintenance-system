@@ -7,6 +7,7 @@ import type {
   TireDisposalPayload,
   TireLifecycleRecord,
 } from "@/types/TireLifecycleView";
+import type { SortDirection } from "@/types/components/common/commonTypes";
 
 /**
  * Prop interface untuk komponen TireInventoryView
@@ -88,4 +89,63 @@ export interface ReceiveTireModalProps {
   isOpen: boolean;
   onClose: () => void;
   onConfirmReceive: (newTire: TireAsset) => void;
+}
+
+/**
+ * Kolom tabel Tire Inventory yang mendukung sorting
+ */
+export type InventorySortKey =
+  | "serial"
+  | "brand"
+  | "casing"
+  | "condition"
+  | "location"
+  | "entryDate"
+  | "price";
+
+/**
+ * Konfigurasi kolom header tabel Tire Inventory
+ */
+export interface InventoryTableColumn {
+  key: InventorySortKey | "size" | "actions";
+  label: string;
+  sortable: boolean;
+  className?: string;
+  financialOnly?: boolean;
+}
+
+export interface TireInventoryFiltersProps {
+  retreadFilter: RetreadFilterType;
+  onRetreadFilterChange: (filter: RetreadFilterType) => void;
+  selectedBrand: string;
+  onSelectedBrandChange: (brand: string) => void;
+  brandList: string[];
+}
+
+export interface TireInventoryTableHeaderProps {
+  canViewFinancials: boolean;
+  getSortDirection: (key: InventorySortKey) => SortDirection | null;
+  onSort: (key: InventorySortKey) => void;
+}
+
+export interface TireInventoryTableRowProps {
+  tire: TireAsset;
+  canViewFinancials: boolean;
+  canCompleteRetread: boolean;
+  canDisposeTire: boolean;
+  lifecycleMatch?: TireLifecycleRecord;
+  onSelectLifecycle?: (record: TireLifecycleRecord) => void;
+  onOpenDisposal?: (record: TireLifecycleRecord) => void;
+  onReturnFromRetread?: (tireId: string) => void;
+}
+
+export interface TireInventoryTableBodyProps {
+  rows: TireAsset[];
+  canViewFinancials: boolean;
+  canCompleteRetread: boolean;
+  canDisposeTire: boolean;
+  lifecycleRecords: TireLifecycleRecord[];
+  onSelectLifecycle?: (record: TireLifecycleRecord) => void;
+  onOpenDisposal?: (record: TireLifecycleRecord) => void;
+  onReturnFromRetread?: (tireId: string) => void;
 }

@@ -4,6 +4,7 @@ import type {
   TruckFleetTireItem,
   TireAsset,
 } from "@/types/TireManagement/tires";
+import type { SortDirection } from "@/types/components/common/commonTypes";
 
 /**
  * Item data analitik performa dan CPK suatu merk ban
@@ -108,4 +109,85 @@ export interface TruckCostAnalyticsTableProps {
   onSearchTermChange: (term: string) => void;
   sortBy: TruckCostSortBy;
   onSortByChange: (sortBy: TruckCostSortBy) => void;
+}
+
+export type BrandAnalyticsSortKey =
+  | "brand"
+  | "tier"
+  | "price"
+  | "mileage"
+  | "cpk"
+  | "efficiency";
+
+export interface BrandAnalyticsTableColumn {
+  key: BrandAnalyticsSortKey | "recommendedAxle";
+  label: string;
+  sortable: boolean;
+  className?: string;
+  financialOnly?: boolean;
+}
+
+export type TruckCostSortKey =
+  | "unit"
+  | "chassis"
+  | "driver"
+  | "odometer"
+  | "tireCost"
+  | "avgTireAge";
+
+export interface TruckCostTableColumn {
+  key: TruckCostSortKey | "evaluation";
+  label: string;
+  sortable: boolean;
+  className?: string;
+  financialOnly?: boolean;
+}
+
+export interface TruckCostSpotlightCardsProps {
+  highestCostTruck: TruckCostAnalyticsItem | null;
+  longestServiceLifeTruck: TruckCostAnalyticsItem | null;
+  canViewFinancials: boolean;
+}
+
+export interface BrandAnalyticsTableHeaderProps {
+  canViewFinancials: boolean;
+  getSortDirection: (key: BrandAnalyticsSortKey) => SortDirection | null;
+  onSort: (key: BrandAnalyticsSortKey) => void;
+}
+
+export interface TruckCostTableHeaderProps {
+  canViewFinancials: boolean;
+  getSortDirection: (key: TruckCostSortKey) => SortDirection | null;
+  onSort: (key: TruckCostSortKey) => void;
+}
+
+export interface TruckCostTableRowProps {
+  truck: TruckCostAnalyticsItem;
+  canViewFinancials: boolean;
+}
+
+export interface TruckCostTableBodyProps {
+  rows: TruckCostAnalyticsItem[];
+  canViewFinancials: boolean;
+}
+
+export interface TireAnalyticsFiltersProps {
+  tierFilter: string;
+  onTierFilterChange: (tier: string) => void;
+  sortBy: AnalyticsSortBy;
+  onSortByChange: (sortBy: AnalyticsSortBy) => void;
+}
+
+export interface TireAnalyticsTableRowProps {
+  item: BrandAnalyticsItem;
+  canViewFinancials: boolean;
+}
+
+export interface TireAnalyticsTableBodyProps {
+  rows: BrandAnalyticsItem[];
+  canViewFinancials: boolean;
+}
+
+export interface TireAnalyticsInsightBannerProps {
+  canViewFinancials: boolean;
 }

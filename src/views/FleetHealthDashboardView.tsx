@@ -111,7 +111,7 @@ export default function FleetHealthDashboardView({
 
         {/* Fit to Dispatch */}
         <StatCard
-          title="Fit To Dispatch"
+          title="Siap Jalan"
           value={fitCount}
           subValue="Unit Siap Jalan"
           subtitle={`${Math.round((fitCount / (totalTrucks || 1)) * 100)}% Kelaikan Armada`}
@@ -121,7 +121,7 @@ export default function FleetHealthDashboardView({
 
         {/* Grounded */}
         <StatCard
-          title="Grounded (Bengkel)"
+          title="Di Bengkel"
           value={groundedCount}
           subValue="Wajib Servis"
           subtitle={

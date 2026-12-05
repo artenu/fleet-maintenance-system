@@ -1,4 +1,4 @@
-// src/components/digitalTwin/InstallTireModal.tsx
+// src/components/digitalTwin/install/InstallTireModal.tsx
 import { CheckCircle2 } from "lucide-react";
 import { Button, Modal } from "@/components/common";
 import { useInstallTireModal } from "@/hooks/tireManagement";
@@ -6,11 +6,9 @@ import type {
   InstallTireModalContentProps,
   InstallTireModalProps,
 } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
-import {
-  CandidateTirePreviewCard,
-  InstallSourceSections,
-  InstallSourceTabs,
-} from "./install";
+import CandidateTirePreviewCard from "./CandidateTirePreviewCard";
+import InstallSourceSections from "./InstallSourceSections";
+import InstallSourceTabs from "./InstallSourceTabs";
 
 /**
  * Konten form pemasangan / mutasi ban yang otomatis di-reset tiap slot atau modal dibuka ulang

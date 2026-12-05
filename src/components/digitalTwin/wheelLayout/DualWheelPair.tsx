@@ -6,7 +6,7 @@ import {
   type DualWheelMatingCheck,
 } from "@/utils/tireManagement/tireCalculations";
 import type { DualWheelPairProps } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
-import WheelItem from "../WheelItem";
+import WheelItem from "./WheelItem";
 
 /**
  * Komponen Pasangan Roda Ganda (Dual-Wheel Mating)

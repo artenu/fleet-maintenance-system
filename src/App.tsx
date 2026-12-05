@@ -7,10 +7,10 @@ import ToastContainer from "./components/common/Toast";
 
 // Modal-modal Terisolasi (Lazy Loaded on Demand)
 const TireInspectionModal = lazy(
-  () => import("./components/digitalTwin/TireInspectionModal"),
+  () => import("./components/digitalTwin/inspection/TireInspectionModal"),
 );
 const TireRotationModal = lazy(
-  () => import("./components/digitalTwin/TireRotationModal"),
+  () => import("./components/digitalTwin/rotation/TireRotationModal"),
 );
 const ReceiveTireModal = lazy(
   () => import("@/components/tireInventory/ReceiveTireModal"),

@@ -31,9 +31,6 @@ export default function InspectionHeaderCard({
             <h3 className="text-sm font-black text-slate-900">
               Formulir Pengecekan Fisik Unit Truk & Sasis
             </h3>
-            <p className="text-[11px] text-slate-500">
-              Pilar 3: Standar Operasional Prosedur Pre-Trip Walkaround PT ALN
-            </p>
           </div>
         </div>
 

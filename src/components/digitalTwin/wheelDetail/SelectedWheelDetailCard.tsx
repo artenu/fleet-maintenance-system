@@ -1,12 +1,10 @@
-// src/components/digitalTwin/SelectedWheelDetailCard.tsx
+// src/components/digitalTwin/wheelDetail/SelectedWheelDetailCard.tsx
 import type { SelectedWheelDetailCardProps } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
-import {
-  WheelSlotHeader,
-  WheelTireSpecsList,
-  WheelPhotoEvidence,
-  WheelActionButtons,
-  WheelDetailEmptyState,
-} from "./wheelDetail";
+import WheelSlotHeader from "./WheelSlotHeader";
+import WheelTireSpecsList from "./WheelTireSpecsList";
+import WheelPhotoEvidence from "./WheelPhotoEvidence";
+import WheelActionButtons from "./WheelActionButtons";
+import WheelDetailEmptyState from "./WheelDetailEmptyState";
 import { Warehouse, Disc, Lock } from "lucide-react";
 import { Card, Button } from "@/components/common";
 import { usePermissions } from "@/hooks/auth";

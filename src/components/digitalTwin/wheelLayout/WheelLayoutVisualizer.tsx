@@ -1,4 +1,4 @@
-// src/components/digitalTwin/WheelLayoutVisualizer.tsx
+// src/components/digitalTwin/wheelLayout/WheelLayoutVisualizer.tsx
 import { useState, useMemo } from "react";
 import { evaluateWheelSlot } from "@/utils/tireManagement/tireCalculations";
 import type {
@@ -9,13 +9,11 @@ import type {
 } from "@/types/TireManagement/tires";
 import type { WheelLayoutVisualizerProps } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
 import { Card } from "@/components/common";
-import {
-  WheelLayoutToolbar,
-  WheelLayoutSummaryBanner,
-  TruckCabinIndicator,
-  TractorHeadSection,
-  TrailerChassisSection,
-} from "./wheelLayout";
+import WheelLayoutToolbar from "./WheelLayoutToolbar";
+import WheelLayoutSummaryBanner from "./WheelLayoutSummaryBanner";
+import TruckCabinIndicator from "./TruckCabinIndicator";
+import TractorHeadSection from "./TractorHeadSection";
+import TrailerChassisSection from "./TrailerChassisSection";
 import { Link2Off } from "lucide-react";
 import {
   getActiveWheelPositions,

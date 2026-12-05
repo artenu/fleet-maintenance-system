@@ -1,8 +1,9 @@
-// src/components/digitalTwin/TireInspectionModal.tsx
+// src/components/digitalTwin/inspection/TireInspectionModal.tsx
 import { Modal } from "@/components/common";
 import type { TireInspectionModalProps } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
 import type { TireAsset, WheelSlotEvaluation } from "@/types/TireManagement/tires";
-import { InspectionModalTitle, TireInspectionFormContent } from "./inspection";
+import InspectionModalTitle from "./InspectionModalTitle";
+import TireInspectionFormContent from "./TireInspectionFormContent";
 
 /**
  * Modal Dialog Inspeksi Ban Fisik Lapangan (Key-based reset)

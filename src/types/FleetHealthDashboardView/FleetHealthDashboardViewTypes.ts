@@ -4,6 +4,10 @@ import type {
   ChassisTrailerAsset,
   TireAsset,
 } from "@/types/TireManagement/tires";
+import type {
+  ButtonVariant,
+  SortDirection,
+} from "@/types/components/common/commonTypes";
 
 /**
  * Prop interface untuk komponen FleetHealthDashboardView
@@ -84,5 +88,64 @@ export interface FleetHealthTableProps {
   onSelectTruck: (truckId: string) => void;
   onNavigateCoupling: () => void;
   onNavigateUpdateTires: (plateNumber: string) => void;
+  onNavigateScheduling?: () => void;
+}
+
+/**
+ * Kolom tabel Fleet Health yang mendukung sorting
+ */
+export type FleetSortKey =
+  | "unit"
+  | "chassis"
+  | "odometer"
+  | "tireHealth"
+  | "audit"
+  | "status";
+
+/**
+ * Konfigurasi kolom header tabel Fleet Health
+ */
+export interface FleetTableColumn {
+  key: FleetSortKey | "actions";
+  label: string;
+  sortable: boolean;
+  className?: string;
+}
+
+/**
+ * Konfigurasi pill tab filter status armada
+ */
+export interface FleetFilterTabConfig {
+  id: FleetFilterTab;
+  activeVariant: ButtonVariant;
+  inactiveVariant: ButtonVariant;
+  inactiveClassName: string;
+  getLabel: (stats: FleetHealthSummaryStats) => string;
+}
+
+export interface FleetHealthStatusFiltersProps {
+  statusFilter: FleetFilterTab;
+  onStatusFilterChange: (status: FleetFilterTab) => void;
+  stats: FleetHealthSummaryStats;
+}
+
+export interface FleetHealthTableHeaderProps {
+  getSortDirection: (key: FleetSortKey) => SortDirection | null;
+  onSort: (key: FleetSortKey) => void;
+}
+
+export interface FleetHealthTableRowProps {
+  item: FleetAnalysisItem;
+  canCoupleChassis: boolean;
+  onSelectTruck: (truckId: string) => void;
+  onNavigateCoupling: () => void;
+  onNavigateScheduling?: () => void;
+}
+
+export interface FleetHealthTableBodyProps {
+  rows: FleetAnalysisItem[];
+  canCoupleChassis: boolean;
+  onSelectTruck: (truckId: string) => void;
+  onNavigateCoupling: () => void;
   onNavigateScheduling?: () => void;
 }
