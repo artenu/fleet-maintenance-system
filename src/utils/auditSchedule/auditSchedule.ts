@@ -104,23 +104,6 @@ export function getDueCountdownLabel(daysLeft: number | null): string {
 }
 
 /**
- * Tanggal jatuh tempo baru setelah diperpanjang N hari.
- * Basis = jatuh tempo efektif; jika sudah lewat / kosong, basis = hari ini
- */
-export function getExtendedDueDate(
-  schedule: AuditSchedule,
-  extendDays: number,
-  today: Date = new Date(),
-): string {
-  const currentDue = getEffectiveDueDate(schedule);
-  const daysLeft = getDaysUntilDue(schedule, today);
-  const isStillValid =
-    currentDue !== null && daysLeft !== null && daysLeft >= 0;
-  const baseDate = isStillValid ? currentDue : formatDateOnly(today);
-  return addDays(baseDate, extendDays);
-}
-
-/**
  * Audit bulanan dianggap selesai jika SEMUA ban terpasang di gandar
  * (tanpa S1) sudah diinspeksi SETELAH tanggal audit terakhir
  */

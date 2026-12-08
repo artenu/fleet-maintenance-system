@@ -94,6 +94,8 @@ export interface ModalProps {
 }
 
 // ================= 11. TABLE =================
+export type SortDirection = "asc" | "desc";
+
 export interface TableProps extends HTMLAttributes<HTMLTableElement> {
   children: ReactNode;
   className?: string;
@@ -102,6 +104,7 @@ export interface TableProps extends HTMLAttributes<HTMLTableElement> {
 export interface TableRowProps extends HTMLAttributes<HTMLTableRowElement> {
   children: ReactNode;
   className?: string;
+  clickable?: boolean;
 }
 
 export interface TableCellProps extends TdHTMLAttributes<HTMLTableCellElement> {
@@ -112,6 +115,37 @@ export interface TableCellProps extends TdHTMLAttributes<HTMLTableCellElement> {
 export interface TableHeadProps extends ThHTMLAttributes<HTMLTableCellElement> {
   children?: ReactNode;
   className?: string;
+  sortable?: boolean;
+  sortDirection?: SortDirection | null;
+  onSort?: () => void;
+}
+
+export interface TableEmptyRowProps {
+  colSpan: number;
+  message?: string;
+  description?: string;
+}
+
+export interface TableToolbarProps {
+  title?: ReactNode;
+  description?: ReactNode;
+  searchValue?: string;
+  onSearchChange?: (value: string) => void;
+  searchPlaceholder?: string;
+  filters?: ReactNode;
+  actions?: ReactNode;
+  className?: string;
+}
+
+export interface TablePaginationProps {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages?: number;
+  onPageChange: (nextPage: number) => void;
+  onLimitChange?: (nextLimit: number) => void;
+  limitOptions?: number[];
+  itemLabel?: string;
 }
 
 // ================= 12. SPINNER =================

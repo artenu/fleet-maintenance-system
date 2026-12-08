@@ -1,3 +1,11 @@
-// src/components/dashboard/index.ts
-export { default as FleetHealthTable } from "./FleetHealthTable";
-
+export { default as ActionListCard } from "./ActionListCard";
+export { default as FleetReadinessCard } from "./FleetReadinessCard";
+export { default as FleetTruckTable } from "./FleetTruckTable";
+export { default as MonthlyAuditCard } from "./MonthlyAuditCard";
+export { default as ReadinessBadge } from "./ReadinessBadge";
+export { default as TireHealthBar } from "./TireHealthBar";
+export { default as TireStockCard } from "./TireStockCard";
+export { default as TruckDetailModal } from "./TruckDetailModal";
+export { default as TruckHealthDiagram } from "./TruckHealthDiagram";
+export { default as TruckLatestStatus } from "./TruckLatestStatus";
+export { default as TruckTimeline } from "./TruckTimeline";

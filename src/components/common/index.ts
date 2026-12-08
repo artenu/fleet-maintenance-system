@@ -16,10 +16,17 @@ export {
   TableRow,
   TableHead,
   TableCell,
+  TableEmptyRow,
 } from "./Table";
+export { default as TableToolbar } from "./TableToolbar";
+export { default as TablePagination } from "./TablePagination";
 export { default as Spinner } from "./Spinner";
 export { default as Checkbox } from "../forms/Checkbox";
 export { default as Select } from "../forms/Select";
 export { default as TextArea } from "../forms/TextArea";
 export { default as RangeInput } from "../forms/RangeInput";
 export { default as FileInput } from "../forms/FileInput";
+export { default as Tabs, type TabItem } from "./Tabs";
+export { default as FilterChips, type FilterChipItem } from "./FilterChips";
+export { default as SimplePager } from "./SimplePager";
+export { default as FactCard } from "./FactCard";

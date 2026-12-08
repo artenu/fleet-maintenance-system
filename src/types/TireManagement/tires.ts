@@ -201,6 +201,13 @@ export interface UseTireOperationsProps {
   ) => void;
 }
 
+/** Sama dengan BE `VehicleStatus` (MAINTENANCE = sedang di bengkel) */
+export type TruckOperationalStatus =
+  | "ACTIVE"
+  | "ON_DUTY"
+  | "MAINTENANCE"
+  | "INACTIVE";
+
 export interface TruckFleetTireItem {
   id: string;
   unitCode: string;
@@ -213,4 +220,6 @@ export interface TruckFleetTireItem {
   lastIotSync: string;
   auditSchedule: AuditSchedule;
   tires: TireAsset[];
+  operationalStatus?: TruckOperationalStatus; // default ACTIVE
+  operationalStatusSince?: string | null; // mis. tanggal masuk bengkel
 }

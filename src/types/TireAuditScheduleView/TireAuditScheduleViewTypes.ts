@@ -6,42 +6,10 @@ import type { TruckFleetTireItem } from "@/types/TireManagement/tires";
  */
 export interface TireAuditScheduleViewProps {
   truckList: TruckFleetTireItem[];
+  onPlanAudit: (truckId: string, plannedDate: string | null) => void;
   onRescheduleTruck: (truckId: string, reason: string, newDate: string) => void;
-  onNavigateTireInspection?: (truckId: string) => void;
+  onNavigateTireInspection?: (unitCode: string) => void;
   onNavigateSurveyorInspection?: (unitCode: string) => void;
-  initialTab?: "SCHEDULE" | "COMPLIANCE_HISTORY";
-}
-
-/**
- * Filter opsi status jadwal audit
- */
-export type AuditStatusFilter =
-  | "ALL"
-  | "OVERDUE"
-  | "RESCHEDULED"
-  | "PENDING"
-  | "DUE_SOON"
-  | "COMPLETED";
-
-/**
- * Props untuk hook useAuditSchedule
- */
-export interface UseAuditScheduleProps {
-  truckList: TruckFleetTireItem[];
-  onRescheduleTruck: (truckId: string, reason: string, newDate: string) => void;
-}
-
-/**
- * Metrik agregat status jadwal audit
- */
-export interface AuditScheduleMetrics {
-  totalTrucks: number;
-  overdueCount: number;
-  dueSoonCount: number;
-  rescheduledCount: number;
-  completedCount: number;
-  completedThisMonthCount: number;
-  wellControlledCount: number;
 }
 
 export type AuditComplianceTier =
@@ -70,40 +38,12 @@ export interface MonthlyAuditHistoryRecord {
 }
 
 /**
- * Ringkasan skor kepatuhan jadwal audit bulanan per unit truk
- */
-export interface TruckAuditComplianceSummary {
-  truck: TruckFleetTireItem;
-  totalCycles: number;
-  onTimeCount: number;
-  completedThisMonth: boolean;
-  tireDoneThisMonth: boolean;
-  surveyorDoneThisMonth: boolean;
-  onTimeRatePercent: number;
-  totalReschedules: number;
-  avgDelayDays: number;
-  tier: AuditComplianceTier;
-}
-
-/**
- * Prop interface untuk komponen TireAuditScheduleTable di components/auditSchedule
- */
-export interface TireAuditScheduleTableProps {
-  filteredTrucks: TruckFleetTireItem[];
-  searchTerm: string;
-  onSearchTermChange: (term: string) => void;
-  statusFilter: AuditStatusFilter;
-  onStatusFilterChange: (filter: AuditStatusFilter) => void;
-  onOpenReschedule: (truck: TruckFleetTireItem) => void;
-  onNavigateTireInspection?: (truckId: string) => void;
-  onNavigateSurveyorInspection?: (unitCode: string) => void;
-}
-
-/**
  * Prop interface untuk komponen RescheduleAuditModal di components/auditSchedule
  */
 export interface RescheduleAuditModalProps {
   targetTruck: TruckFleetTireItem | null;
+  currentDueDate: string | null;
+  newDueDate: string | null;
   rescheduleReason?: string;
   onRescheduleReasonChange: (reason: string) => void;
   onClose: () => void;
@@ -135,5 +75,90 @@ export interface AuditSchedule {
   tireInspectionCompletedAt?: string | null;
   vehicleInspectionCompletedAt?: string | null;
   vehicleInspectionId?: string | null;
+  plannedDate?: string | null; // Rencana hari audit (diatur Kepala Mekanik / Admin)
   // Tidak ada field auditStatus (selalu dihitung dari tanggal)
 }
+
+/**
+ * Model audit per bulan kalender (sama dengan BE `monthly_audits`):
+ * satu audit per truk per bulan, batas = akhir bulan (atau tanggal dispensasi).
+ */
+export type AuditStepState = "DONE" | "PARTIAL" | "TODO";
+
+export interface AuditStepProgress {
+  state: AuditStepState;
+  doneCount: number | null;
+  totalCount: number | null;
+}
+
+export type MonthlyAuditNextAction =
+  | "DISPENSE"
+  | "PLAN"
+  | "INSPECT_TIRES"
+  | "FILL_BAP"
+  | "NONE";
+
+export interface MonthlyAuditRow {
+  truck: TruckFleetTireItem;
+  monthKey: string; // "YYYY-MM"
+  tireStep: AuditStepProgress;
+  bapStep: AuditStepProgress;
+  isDone: boolean;
+  completedAt: string | null;
+  dueDate: string;
+  isDispensed: boolean;
+  dispensationReason: string | null;
+  plannedDate: string | null;
+  rescheduleCount: number;
+  daysDelay: number; // Hari terlambat (selesai setelah batas / lewat batas belum selesai)
+  isOnTime: boolean;
+  surveyorName: string;
+  vehicleInspectionId: string | null;
+}
+
+export interface MonthlyAuditPermissions {
+  canRescheduleAudit: boolean;
+  canInspectTires: boolean;
+  canSubmitBap: boolean;
+}
+
+/**
+ * Historical Unit: status audit per bulan untuk strip 6 bulan
+ * ON_TIME ✓ · DISPENSED D · LATE ! · MISSED ✕ · CURRENT (bulan berjalan) · NO_DATA (belum terdaftar)
+ */
+export type AuditMonthStatus =
+  | "ON_TIME"
+  | "DISPENSED"
+  | "LATE"
+  | "MISSED"
+  | "CURRENT"
+  | "NO_DATA";
+
+export interface AuditMonthEntry {
+  monthKey: string;
+  status: AuditMonthStatus;
+  row: MonthlyAuditRow | null;
+}
+
+export type CurrentAuditState =
+  | "DONE"
+  | "IN_PROGRESS"
+  | "DISPENSED"
+  | "NOT_STARTED"
+  | "OVERDUE";
+
+export interface UnitAuditCompliance {
+  truck: TruckFleetTireItem;
+  months: AuditMonthEntry[]; // urut lama ➔ baru
+  closedMonthCount: number;
+  onTimeCount: number;
+  onTimeRatePercent: number | null;
+  tier: AuditComplianceTier | null;
+  dispensationCount: number;
+  avgDelayDays: number;
+  missedCount: number;
+  current: MonthlyAuditRow;
+  currentState: CurrentAuditState;
+}
+
+export type ComplianceTierFilter = "ALL" | AuditComplianceTier;

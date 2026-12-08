@@ -133,21 +133,6 @@ export interface TireLifecycleMetrics {
   soldCount: number;
 }
 
-export interface TireLifecycleTableProps {
-  records: TireLifecycleRecord[];
-  totalCount: number;
-  searchTerm: string;
-  onSearchTermChange: (val: string) => void;
-  statusFilter: TireLifecycleStatusFilter;
-  onStatusFilterChange: (val: TireLifecycleStatusFilter) => void;
-  brandFilter: string;
-  onBrandFilterChange: (val: string) => void;
-  brandOptions: string[];
-  canViewFinancials: boolean;
-  onSelectRecord: (record: TireLifecycleRecord) => void;
-  onOpenDisposalModal: (record: TireLifecycleRecord) => void;
-}
-
 export interface TireLifecycleDetailModalProps {
   isOpen: boolean;
   onClose: () => void;

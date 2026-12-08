@@ -1,183 +1,152 @@
 // src/views/FleetHealthDashboardView.tsx
-import { useFleetHealthDashboard } from "@/hooks/analytics";
-import type { FleetHealthDashboardViewProps } from "@/types/FleetHealthDashboardView/FleetHealthDashboardViewTypes";
-
-// 🧱 Komponen Reusable Design System Kita
-import { Container, PageHeader, Grid } from "@/components/layout";
-import { Button, StatCard } from "@/components/common";
-import { FleetHealthTable } from "@/components/dashboard";
-
+// Dashboard Armada (desain 4b): siapa yang boleh jalan hari ini & apa yang harus dikerjakan
+import { useFleetDashboard } from "@/hooks/analytics";
+import type {
+  DashboardAction,
+  FleetHealthDashboardViewProps,
+} from "@/types/FleetHealthDashboardView/FleetHealthDashboardViewTypes";
+import { formatLongDate } from "@/utils/dateLabels";
+import { Container } from "@/components/layout";
+import { Card, SearchInput } from "@/components/common";
 import {
-  LayoutDashboard,
-  CheckCircle2,
-  AlertOctagon,
-  Truck,
-  Link2,
-  Warehouse,
-  CalendarClock,
-} from "lucide-react";
+  ActionListCard,
+  FleetReadinessCard,
+  FleetTruckTable,
+  MonthlyAuditCard,
+  TireStockCard,
+  TruckDetailModal,
+} from "@/components/dashboard";
+
+function LeadSentence({
+  readyCount,
+  total,
+  urgentCount,
+  weekCount,
+}: {
+  readyCount: number;
+  total: number;
+  urgentCount: number;
+  weekCount: number;
+}) {
+  return (
+    <p className="text-[15px] text-slate-700">
+      <strong className="text-slate-900">
+        {readyCount} dari {total} truk
+      </strong>{" "}
+      siap jalan hari ini.{" "}
+      {urgentCount > 0 ? (
+        <>
+          Ada{" "}
+          <strong className="text-red-700">{urgentCount} hal mendesak</strong>{" "}
+          dan {weekCount} hal untuk minggu ini.
+        </>
+      ) : (
+        <>Tidak ada hal mendesak, {weekCount} hal untuk minggu ini.</>
+      )}
+    </p>
+  );
+}
 
 export default function FleetHealthDashboardView({
   truckList,
   chassisList,
   warehouseTires,
-  onSelectTruck,
-  onNavigateCoupling,
-  onNavigateUpdateTires,
+  lifecycleRecords,
+  onOpenDigitalTwin,
+  onOpenBap,
   onNavigateScheduling,
-  onNavigateInventory,
+  onNavigateTireHistory,
 }: FleetHealthDashboardViewProps) {
-  const {
-    searchQuery,
-    setSearchQuery,
-    statusFilter,
-    setStatusFilter,
-    filteredAnalysis,
-    stats,
-  } = useFleetHealthDashboard({ truckList, chassisList });
+  const dashboard = useFleetDashboard({
+    truckList,
+    chassisList,
+    warehouseTires,
+    lifecycleRecords,
+  });
 
-  const {
-    totalTrucks,
-    fitCount,
-    groundedCount,
-    overdueAuditsCount,
-    totalChassis,
-    attachedChassisCount,
-    standbyChassisCount,
-  } = stats;
-
-  const standbyWarehouseCount = warehouseTires.filter(
-    (w) => w.currentPosition === "GUDANG" && w.retreadStatus !== "AFKIR",
-  ).length;
-  const afkirWarehouseCount = warehouseTires.filter(
-    (w) => w.currentPosition === "AFKIR" || w.retreadStatus === "AFKIR",
-  ).length;
+  const handleAction = (action: DashboardAction) => {
+    const { target } = action;
+    if (target.kind === "TRUCK") {
+      onOpenDigitalTwin(target.unitCode);
+    } else if (target.kind === "BAP") {
+      onOpenBap(target.unitCode);
+    } else if (target.kind === "AUDIT") {
+      onNavigateScheduling();
+    } else {
+      onNavigateTireHistory();
+    }
+  };
 
   return (
-    <Container className="space-y-6 pb-12 animate-in fade-in duration-200">
-      {/* ================= 1. PAGE HEADER ================= */}
-      <PageHeader
-        icon={LayoutDashboard}
-        iconBgColor="bg-purple-600 shadow-purple-500/20"
-        title="Executive Fleet Health Dashboard"
-        subtitle="Monitoring kelaikan jalan armada (Fit to Dispatch), status rangkaian sasis, dan deteksi dini ban kritis"
-        badge="Ringkasan Eksekutif Pool"
-        badgeColor="bg-purple-100 text-purple-700"
-        actions={
-          <div className="flex items-center gap-2">
-            {onNavigateScheduling && (
-              <Button
-                variant="outline"
-                size="md"
-                icon={CalendarClock}
-                onClick={onNavigateScheduling}
-                className="border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100">
-                Jadwal Audit ({overdueAuditsCount} Overdue)
-              </Button>
-            )}
-            {onNavigateInventory && (
-              <Button
-                variant="outline"
-                size="md"
-                icon={Warehouse}
-                onClick={onNavigateInventory}
-                className="border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100">
-                Inventory ({standbyWarehouseCount} Siap)
-              </Button>
-            )}
-            <Button
-              variant="outline"
-              size="md"
-              icon={Link2}
-              onClick={onNavigateCoupling}
-              className="border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100">
-              Kelola Drop &amp; Hook Sasis
-            </Button>
-          </div>
-        }
+    <Container className="flex flex-col gap-6 pb-12 animate-in fade-in duration-200">
+      <header className="flex flex-col gap-1.5">
+        <span className="text-[13px] font-bold text-slate-500">
+          {formatLongDate(dashboard.today)}
+        </span>
+        <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
+          Dashboard Armada
+        </h1>
+        <LeadSentence
+          readyCount={dashboard.readinessCounts.READY}
+          total={dashboard.rows.length}
+          urgentCount={dashboard.urgentCount}
+          weekCount={dashboard.weekCount}
+        />
+      </header>
+
+      <FleetReadinessCard
+        counts={dashboard.readinessCounts}
+        total={dashboard.rows.length}
+        updatedAt={dashboard.updatedAt}
       />
 
-      {/* ================= 2. KPI METRICS CARDS (GRID) ================= */}
-      <Grid cols={1} smCols={2} mdCols={3} gap="md" className="xl:grid-cols-5">
-        {/* Total Armada */}
-        <StatCard
-          title="Total Armada"
-          value={totalTrucks}
-          subValue="Kepala Truk"
-          subtitle="Terdaftar di sistem FMS"
-          icon={Truck}
-          variant="default"
-        />
+      <div className="grid grid-cols-[1fr_330px] items-start gap-5">
+        <ActionListCard actions={dashboard.actions} onAction={handleAction} />
+        <div className="flex flex-col gap-5">
+          <TireStockCard stock={dashboard.stock} />
+          <MonthlyAuditCard
+            audit={dashboard.audit}
+            onOpenSchedule={onNavigateScheduling}
+          />
+        </div>
+      </div>
 
-        {/* Fit to Dispatch */}
-        <StatCard
-          title="Fit To Dispatch"
-          value={fitCount}
-          subValue="Unit Siap Jalan"
-          subtitle={`${Math.round((fitCount / (totalTrucks || 1)) * 100)}% Kelaikan Armada`}
-          icon={CheckCircle2}
-          variant="success"
+      <Card className="overflow-hidden p-0!">
+        <div className="flex items-center justify-between gap-4 px-5 py-4">
+          <h2 className="text-base font-extrabold text-slate-900">
+            Semua truk ({dashboard.rows.length})
+          </h2>
+          <SearchInput
+            value={dashboard.searchQuery}
+            onChange={dashboard.setSearchQuery}
+            placeholder="Cari kode truk atau nopol…"
+            className="max-w-[280px]"
+          />
+        </div>
+        <FleetTruckTable
+          rows={dashboard.visibleRows}
+          today={dashboard.today}
+          onOpenTruck={dashboard.openTruck}
         />
+        {dashboard.hiddenCount > 0 && (
+          <button
+            type="button"
+            onClick={dashboard.showAllRows}
+            className="w-full cursor-pointer border-t border-slate-100 py-3 text-sm font-bold text-blue-700 hover:bg-slate-50"
+          >
+            Tampilkan {dashboard.hiddenCount} truk lainnya
+          </button>
+        )}
+      </Card>
 
-        {/* Grounded */}
-        <StatCard
-          title="Grounded (Bengkel)"
-          value={groundedCount}
-          subValue="Wajib Servis"
-          subtitle={
-            groundedCount > 0 ? (
-              <span className="text-rose-700 font-bold">
-                ⚠️ Ada ban kritis / bahaya
-              </span>
-            ) : (
-              "Semua unit aman"
-            )
-          }
-          icon={AlertOctagon}
-          variant="danger"
-        />
-
-        {/* Sasis Standby di Pool */}
-        <StatCard
-          title="Sasis di Pool"
-          value={standbyChassisCount}
-          subValue={`/ ${totalChassis} Standby`}
-          subtitle={`${attachedChassisCount} Sasis Tergandeng di Jalan`}
-          icon={Link2}
-          variant="info"
-        />
-
-        {/* Stok Ban Gudang */}
-        <StatCard
-          title="Stok Ban Gudang"
-          value={standbyWarehouseCount}
-          subValue="Siap Pakai"
-          subtitle={
-            overdueAuditsCount > 0 ? (
-              <span className="text-rose-600 font-bold">
-                ⚠️ {overdueAuditsCount} Overdue • {afkirWarehouseCount} Afkir
-              </span>
-            ) : (
-              `Audit aman • ${afkirWarehouseCount} Afkir`
-            )
-          }
-          icon={Warehouse}
-          variant="default"
-        />
-      </Grid>
-
-      {/* ================= 3. TABEL HEALTH STATUS ARMADA ================= */}
-      <FleetHealthTable
-        filteredAnalysis={filteredAnalysis}
-        statusFilter={statusFilter}
-        onStatusFilterChange={setStatusFilter}
-        searchQuery={searchQuery}
-        onSearchQueryChange={setSearchQuery}
-        stats={stats}
-        onSelectTruck={onSelectTruck}
-        onNavigateCoupling={onNavigateCoupling}
-        onNavigateUpdateTires={onNavigateUpdateTires}
-        onNavigateScheduling={onNavigateScheduling}
+      <TruckDetailModal
+        key={dashboard.selectedRow?.truck.id ?? "none"}
+        row={dashboard.selectedRow}
+        today={dashboard.today}
+        warehouseTires={warehouseTires}
+        lifecycleRecords={lifecycleRecords}
+        onClose={dashboard.closeTruck}
+        onOpenDigitalTwin={onOpenDigitalTwin}
       />
     </Container>
   );
