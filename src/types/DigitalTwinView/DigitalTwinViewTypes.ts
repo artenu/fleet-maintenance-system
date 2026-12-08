@@ -11,7 +11,8 @@ import type {
   ActionRecommendation,
   ChassisTrailerAsset,
 } from "@/types/TireManagement/tires";
-import type { ChangeEvent } from "react";
+import type { ChangeEvent, FormEvent } from "react";
+import type { SearchableOption } from "@/types/components/forms/formsTypes";
 
 /**
  * Prop interface untuk komponen DigitalTwinView
@@ -114,6 +115,8 @@ export interface DigitalTwinViewProps {
  */
 export interface UseDigitalTwinProps {
   activeTruck: TruckFleetTireItem;
+  chassisList?: ChassisTrailerAsset[];
+  truckList?: TruckFleetTireItem[];
   selectedSlot: WheelSlotEvaluation | null;
   isBobTail: boolean;
   chassisType: ChassisType;
@@ -123,6 +126,76 @@ export interface UseDigitalTwinProps {
     mechanicName: string,
     reason: string,
     overridePhotoUrl?: string,
+  ) => void;
+  onRemoveTireToAfkir?: (position: WheelPosition, reason?: string) => void;
+}
+
+export interface PendingTireTruckItem {
+  truck: TruckFleetTireItem;
+  hasNoTires: boolean;
+  isIncomplete: boolean;
+  installedCount: number;
+  expectedCount: number;
+  missingCount: number;
+}
+
+export interface DigitalTwinUnitSwitcherProps {
+  activeTruck: TruckFleetTireItem;
+  totalTrucks: number;
+  truckOptions: SearchableOption[];
+  onSelectTruck?: (truckId: string) => void;
+}
+
+export interface PendingFleetTiresBannerProps {
+  pendingTrucks: PendingTireTruckItem[];
+  activeTruckId: string;
+  warehouseTiresCount: number;
+  onSelectTruck?: (truckId: string) => void;
+}
+
+export interface TruckTireSetupBannerProps {
+  activeTruck: TruckFleetTireItem;
+  hasNoTires: boolean;
+  isTiresIncomplete: boolean;
+  isBobTail: boolean;
+  chassisType: ChassisType;
+  expectedTiresCount: number;
+  installedTiresCount: number;
+  missingTiresCount: number;
+  warehouseTiresCount: number;
+}
+
+export interface DigitalTwinModalsProps {
+  activeTruck: TruckFleetTireItem;
+  selectedSlot: WheelSlotEvaluation | null;
+  truckList: TruckFleetTireItem[];
+  warehouseTires: TireAsset[];
+  isOverrideModalOpen: boolean;
+  onCloseOverrideModal: () => void;
+  mechanicName: string;
+  onChangeMechanicName: (name: string) => void;
+  overrideReason: string;
+  onChangeOverrideReason: (reason: string) => void;
+  overridePhotoUrl: string | null;
+  onOverridePhotoCapture: (e: ChangeEvent<HTMLInputElement>) => void;
+  onDeleteOverridePhoto: () => void;
+  overrideError: string | null;
+  onConfirmOverride: (e: FormEvent) => void;
+  spareViolationMsg: string | null;
+  onCloseSpareViolation: () => void;
+  previewImage: PhotoPreviewState | null;
+  onClosePreviewImage: () => void;
+  isInstallModalOpen: boolean;
+  onCloseInstallModal: () => void;
+  onInstallTire?: (position: WheelPosition, newTire: TireAsset) => void;
+  onMoveTireBetweenSlots?: (
+    fromPosition: WheelPosition,
+    toPosition: WheelPosition,
+  ) => void;
+  onTransferTireFromOtherTruck?: (
+    sourceTruckId: string,
+    sourceTireId: string,
+    targetPosition: WheelPosition,
   ) => void;
 }
 

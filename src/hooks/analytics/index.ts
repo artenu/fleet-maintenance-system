@@ -1,3 +1,3 @@
 // src/hooks/analytics/index.ts
-export { useFleetHealthDashboard } from "./useFleetHealthDashboard";
+export * from "./useFleetDashboard";
 export { initialBrandAnalytics, useTireAnalytics } from "./useTireAnalytics";

@@ -1,3 +1,2 @@
-// src/components/tireHistory/index.ts
-export { default as TireHistoryList } from "./TireHistoryList";
-
+export { default as MutationFeed } from "./MutationFeed";
+export { default as MutationLegend } from "./MutationLegend";

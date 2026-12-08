@@ -1,7 +1,6 @@
 // src/components/layout/sidebar/SidebarFleetMenu.tsx
 import { useState } from "react";
 import { Truck, Link2, ClipboardCheck } from "lucide-react";
-import { Badge } from "@/components/common";
 import type { TireMaintenanceView } from "@/types/components/layout/layoutTypes";
 import SidebarNavAccordion from "./SidebarNavAccordion";
 import SidebarNavItem from "./SidebarNavItem";
@@ -50,11 +49,6 @@ export default function SidebarFleetMenu({
         icon={ClipboardCheck}
         isActive={activeView === "vehicle-inspection"}
         activeColor="blue"
-        badge={
-          <Badge variant="neutral" className="text-[9px]">
-            Pilar 3
-          </Badge>
-        }
         onClick={() => onSelectView("vehicle-inspection")}
       />
     </SidebarNavAccordion>

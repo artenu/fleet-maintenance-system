@@ -1,88 +1,125 @@
 // src/types/FleetHealthDashboardView/FleetHealthDashboardViewTypes.ts
+// Dashboard Armada (desain 4b): kesiapan hari ini, perlu tindakan, semua truk
 import type {
-  TruckFleetTireItem,
   ChassisTrailerAsset,
   TireAsset,
+  TruckFleetTireItem,
+  WheelPosition,
 } from "@/types/TireManagement/tires";
+import type { MonthlyAuditRow } from "@/types/TireAuditScheduleView";
+import type { TireLifecycleRecord } from "@/types/TireLifecycleView";
 
-/**
- * Prop interface untuk komponen FleetHealthDashboardView
- */
 export interface FleetHealthDashboardViewProps {
   truckList: TruckFleetTireItem[];
   chassisList: ChassisTrailerAsset[];
   warehouseTires: TireAsset[];
-  onSelectTruck: (truckId: string) => void;
-  onNavigateCoupling: () => void;
-  onNavigateUpdateTires: (plateNumber: string) => void;
-  onNavigateScheduling?: () => void;
-  onNavigateInventory?: () => void;
+  lifecycleRecords: TireLifecycleRecord[];
+  onOpenDigitalTwin: (unitCode: string) => void;
+  onOpenBap: (unitCode: string) => void;
+  onNavigateScheduling: () => void;
+  onNavigateTireHistory: () => void;
 }
 
 /**
- * Tab filter status kelaikan armada pada dashboard
+ * Ringkasan BAP terakhir per truk (subset BE `VehicleInspectionResponseDto` + `FitnessDto`)
  */
-export type FleetFilterTab = "ALL" | "FIT" | "GROUNDED" | "BOBTAIL";
+export interface LatestVehicleInspection {
+  id: string;
+  truckId: string;
+  inspectionNumber: string;
+  inspectedAt: string;
+  isFitForDispatch: boolean;
+  totalDefects: number;
+  mainDefect: string | null; // temuan utama jika tidak layak
+  surveyorName: string;
+}
 
-/**
- * Hasil analisis kelaikan satu rangkaian armada truk & sasis
- */
-export interface FleetAnalysisItem {
+/** Status hari ini satu truk */
+export type TruckReadiness = "READY" | "CHECK" | "UNFIT" | "WORKSHOP";
+
+export type TireIssueLevel = "DANGER" | "WARNING";
+
+export type TireIssueKind =
+  "CONDITION" | "KM" | "PUNCTURE" | "EXPIRY" | "RETREAD" | "RULE";
+
+/** Satu masalah ban terpasang: "H2 kondisi 18%", "C7 2× tambal" */
+export interface TireIssue {
+  position: WheelPosition;
+  tire: TireAsset;
+  level: TireIssueLevel;
+  kind: TireIssueKind;
+  problem: string;
+}
+
+export interface TruckTireSummary {
+  activeCount: number; // jumlah posisi roda aktif (tanpa serep)
+  installedCount: number;
+  headStatus: Partial<Record<WheelPosition, TireIssueLevel | "OK">>;
+  dangerIssues: TireIssue[];
+  warningIssues: TireIssue[];
+}
+
+export interface TruckReadinessResult {
+  status: TruckReadiness;
+  reason: string; // pendek, untuk tabel
+  detail: string; // lebih lengkap, untuk kepala modal
+}
+
+/** Satu baris tabel "Semua truk" */
+export interface FleetTruckRow {
   truck: TruckFleetTireItem;
-  attachedChassis: ChassisTrailerAsset | undefined;
-  tiresCount: number;
-  criticalTiresCount: number;
-  minPercent: number;
-  isAuditOverdue: boolean;
-  isGrounded: boolean;
+  chassis: ChassisTrailerAsset | null;
+  tires: TruckTireSummary;
+  bap: LatestVehicleInspection | null;
+  audit: MonthlyAuditRow;
+  readiness: TruckReadinessResult;
 }
 
-/**
- * Statistik agregat ringkasan kesehatan armada global
- */
-export interface FleetHealthSummaryStats {
-  totalTrucks: number;
-  fitCount: number;
-  groundedCount: number;
-  overdueAuditsCount: number;
-  totalChassis: number;
-  attachedChassisCount: number;
-  standbyChassisCount: number;
+export type DashboardActionUrgency = "URGENT" | "WEEK";
+
+export type DashboardActionTone = "danger" | "warning" | "neutral";
+
+export type DashboardActionTarget =
+  | { kind: "TRUCK"; unitCode: string }
+  | { kind: "BAP"; unitCode: string }
+  | { kind: "AUDIT" }
+  | { kind: "TIRES" };
+
+/** Satu baris "Perlu tindakan" — satu tombol per baris */
+export interface DashboardAction {
+  id: string;
+  urgency: DashboardActionUrgency;
+  tone: DashboardActionTone;
+  title: string;
+  detail: string;
+  actionLabel: string;
+  target: DashboardActionTarget;
 }
 
-/**
- * Parameter input untuk hook useFleetHealthDashboard
- */
-export interface UseFleetHealthDashboardProps {
-  truckList: TruckFleetTireItem[];
-  chassisList: ChassisTrailerAsset[];
+export interface TireStockSummary {
+  readyCount: number;
+  newCount: number;
+  retreadCount: number;
+  dangerCount: number;
+  expiringCount: number;
+  needCount: number;
+  remaining: number; // stok - kebutuhan (negatif = kurang)
 }
 
-/**
- * Return type untuk hook useFleetHealthDashboard
- */
-export interface UseFleetHealthDashboardReturn {
-  searchQuery: string;
-  setSearchQuery: (query: string) => void;
-  statusFilter: FleetFilterTab;
-  setStatusFilter: (filter: FleetFilterTab) => void;
-  fleetAnalysis: FleetAnalysisItem[];
-  filteredAnalysis: FleetAnalysisItem[];
-  stats: FleetHealthSummaryStats;
+export interface FleetAuditSummary {
+  monthKey: string;
+  doneCount: number;
+  totalCount: number;
+  dueDate: string;
+  daysLeft: number;
 }
 
-/**
- * Prop interface untuk komponen FleetHealthTable
- */
-export interface FleetHealthTableProps {
-  filteredAnalysis: FleetAnalysisItem[];
-  statusFilter: FleetFilterTab;
-  onStatusFilterChange: (status: FleetFilterTab) => void;
-  searchQuery: string;
-  onSearchQueryChange: (query: string) => void;
-  stats: FleetHealthSummaryStats;
-  onSelectTruck: (truckId: string) => void;
-  onNavigateCoupling: () => void;
-  onNavigateUpdateTires: (plateNumber: string) => void;
-  onNavigateScheduling?: () => void;
+/** Item timeline di modal detail truk */
+export interface TruckTimelineEntry {
+  id: string;
+  date: string;
+  dotClassName: string;
+  label: string;
+  text: string;
+  meta: string;
 }

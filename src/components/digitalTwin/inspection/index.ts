@@ -1,4 +1,5 @@
 // src/components/digitalTwin/inspection/index.ts
+export { default as TireInspectionModal } from "./TireInspectionModal";
 export { default as InspectionModalTitle } from "./InspectionModalTitle";
 export { default as TireInspectionFormContent } from "./TireInspectionFormContent";
 export { default as InspectionStatusHeader } from "./InspectionStatusHeader";

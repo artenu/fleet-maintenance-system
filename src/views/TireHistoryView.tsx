@@ -1,80 +1,132 @@
 // src/views/TireHistoryView.tsx
-import { useTireHistory } from "@/hooks/history";
-import type { TireHistoryViewProps } from "@/types/TireHistoryView/TireHistoryViewTypes";
-import { Container, PageHeader, Grid } from "@/components/layout";
-import { StatCard } from "@/components/common";
-import { TireHistoryList } from "@/components/tireHistory";
-import { History, RotateCw, RefreshCw, Layers, Sparkles } from "lucide-react";
+import { Download } from "lucide-react";
+import { useTireMutationLog } from "@/hooks/history";
+import {
+  MUTATION_FILTER_KINDS,
+  MUTATION_RANGE_OPTIONS,
+  type MutationFilter,
+} from "@/constants/tireDetail";
+import type { TireLifecycleRecord } from "@/types/TireLifecycleView";
+import { Container } from "@/components/layout";
+import {
+  Button,
+  Card,
+  FilterChips,
+  SearchInput,
+  Select,
+  type FilterChipItem,
+} from "@/components/common";
+import { MutationFeed, MutationLegend } from "@/components/tireHistory";
+import { downloadCsv } from "@/utils/exportCsv";
+import {
+  MUTATION_EXPORT_HEADERS,
+  buildMutationExportRows,
+} from "@/utils/tireDetail";
 
-export default function TireHistoryView({
-  historyLogs,
-}: TireHistoryViewProps = {}) {
-  const {
-    searchTerm,
-    setSearchTerm,
-    typeFilter,
-    setTypeFilter,
-    filteredLogs,
-    metrics,
-  } = useTireHistory(historyLogs);
+export interface TireHistoryViewProps {
+  records: TireLifecycleRecord[];
+}
+
+/** Log Mutasi & Rotasi — feed aktivitas per hari + diagram posisi (desain 1b · A) */
+export default function TireHistoryView({ records }: TireHistoryViewProps) {
+  const log = useTireMutationLog(records);
+  const rangeLabel =
+    MUTATION_RANGE_OPTIONS.find((o) => o.value === log.range)?.label ?? "";
+
+  const chips: FilterChipItem<MutationFilter>[] = [
+    { id: "ALL", label: "Semua", count: log.counts.ALL },
+    ...(
+      Object.keys(MUTATION_FILTER_KINDS) as Exclude<MutationFilter, "ALL">[]
+    ).map((id) => ({
+      id,
+      label: MUTATION_FILTER_KINDS[id].label,
+      count: log.counts[id],
+    })),
+  ];
+
+  const handleExport = () => {
+    downloadCsv(
+      `log-mutasi-rotasi-${log.today}`,
+      MUTATION_EXPORT_HEADERS,
+      buildMutationExportRows(log.filteredEntries),
+    );
+  };
 
   return (
-    <Container className="space-y-6 pb-12 animate-in fade-in duration-200">
-      {/* 1. Header Halaman */}
-      <PageHeader
-        icon={History}
-        iconBgColor="bg-blue-600 text-white shadow-blue-500/20"
-        title="Audit Trail Mutasi & Rotasi Roda"
-        subtitle="Histori lengkap perpindahan ban, pemasangan baru, pengiriman vulkanisir rekanan, dan afkir scrap"
-        badge="Audit Trail Resmi"
-        badgeColor="bg-blue-100 text-blue-700"
-      />
+    <Container className="flex flex-col gap-5 pb-12 animate-in fade-in duration-200">
+      <header className="flex items-end justify-between gap-6">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+            Log Mutasi &amp; Rotasi
+          </h1>
+          <p className="text-[15px] text-slate-600">
+            Setiap perpindahan ban tercatat otomatis.{" "}
+            <strong className="text-slate-900">
+              {log.totalInRange} kejadian
+            </strong>{" "}
+            {log.range === "ALL"
+              ? "tercatat"
+              : `dalam ${rangeLabel.toLowerCase()}`}
+            .
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          icon={Download}
+          onClick={handleExport}
+          disabled={log.filteredEntries.length === 0}>
+          Unduh Excel
+        </Button>
+      </header>
 
-      {/* 2. Kartu KPI Riwayat Mutasi */}
-      <Grid cols={1} mdCols={2} lgCols={4} gap="md">
-        <StatCard
-          title="Total Log Aktivitas"
-          value={`${metrics.totalLogs} Catatan`}
-          subValue="Aksi Tercatat"
-          subtitle="Seluruh mutasi terdokumentasi"
-          icon={Layers}
-          variant="default"
+      <div className="flex items-center gap-3">
+        <SearchInput
+          value={log.searchQuery}
+          onChange={log.setSearchQuery}
+          placeholder="Cari nomor seri ban atau kode truk…"
+          className="max-w-[380px]"
         />
-        <StatCard
-          title="Rotasi Antar Gandar"
-          value={`${metrics.rotationCount} Kali`}
-          subValue="Optimalisasi Tapak"
-          subtitle="Rotasi menjaga keausan ban"
-          icon={RotateCw}
-          variant="info"
-        />
-        <StatCard
-          title="Pemasangan Baru (R0)"
-          value={`${metrics.newInstallCount} Unit`}
-          subValue="Ban Baru"
-          subtitle="Masuk ke gandar kemudi / baru"
-          icon={Sparkles}
-          variant="success"
-        />
-        <StatCard
-          title="Vulkanisir & Afkir"
-          value={`${metrics.retreadCount + metrics.scrapCount} Unit`}
-          subValue="Retread & Scrap"
-          subtitle={`${metrics.retreadCount} Retread • ${metrics.scrapCount} Scrap`}
-          icon={RefreshCw}
-          variant="purple"
-        />
-      </Grid>
+        <div className="w-52">
+          <Select
+            options={MUTATION_RANGE_OPTIONS}
+            value={log.range}
+            isSearchable={false}
+            onChange={(e) => log.setRange(e.target.value)}
+          />
+        </div>
+      </div>
 
-      {/* 3. Panel Log Mutasi */}
-      <TireHistoryList
-        filteredLogs={filteredLogs}
-        totalLogsCount={metrics.totalLogs}
-        searchTerm={searchTerm}
-        onSearchTermChange={setSearchTerm}
-        typeFilter={typeFilter}
-        onTypeFilterChange={setTypeFilter}
+      <FilterChips
+        items={chips}
+        activeId={log.filter}
+        onChange={log.setFilter}
       />
+      <MutationLegend />
+
+      {log.visibleEntries.length === 0 ? (
+        <Card className="flex flex-col items-center gap-3 py-10! text-center">
+          <p className="text-sm font-bold text-slate-700">
+            Belum ada perpindahan ban{" "}
+            {log.range === "ALL" ? "" : `dalam ${rangeLabel.toLowerCase()}`}.
+          </p>
+          {log.range !== "ALL" && (
+            <Button variant="outline" size="sm" onClick={() => log.setRange("ALL")}>
+              Lihat semua waktu
+            </Button>
+          )}
+        </Card>
+      ) : (
+        <MutationFeed entries={log.visibleEntries} today={log.today} />
+      )}
+
+      {log.hasMore && (
+        <button
+          type="button"
+          onClick={log.showMore}
+          className="mx-auto cursor-pointer text-sm font-bold text-blue-700 hover:underline">
+          Tampilkan lebih banyak
+        </button>
+      )}
     </Container>
   );
 }

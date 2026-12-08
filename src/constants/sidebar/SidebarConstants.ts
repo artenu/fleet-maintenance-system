@@ -117,7 +117,7 @@ export const getInventorySubMenus = (
  * Pemetaan judul halaman navbar berdasarkan view aktif
  */
 export const VIEW_TITLES: Record<TireMaintenanceView, string> = {
-  "fleet-health": "Executive Fleet Health Dashboard",
+  "fleet-health": "Dashboard Armada",
   "digital-twin": "Digital Twin & Visualizer Roda",
   "add-truck": "Update Kondisi Ban & Cek Fisik Roda",
   coupling: "Manajemen Perangkaian Armada (Drop & Hook)",

@@ -1,7 +1,7 @@
 // src/components/digitalTwin/wheelLayout/TractorHeadSection.tsx
 import { WHEEL_LAYOUT_CONFIG } from "@/constants/truck/tireRules";
 import type { TractorHeadSectionProps } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
-import WheelItem from "../WheelItem";
+import WheelItem from "./WheelItem";
 import DualWheelPair from "./DualWheelPair";
 
 /**

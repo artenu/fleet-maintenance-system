@@ -4,9 +4,11 @@ import type { FormEvent } from "react";
 import { useCurrentUser } from "@/hooks/auth";
 import { formatActorBadge } from "@/types/auth/auth";
 import type {
-  UseDigitalTwinProps,
+  PendingTireTruckItem,
   PhotoPreviewState,
+  UseDigitalTwinProps,
 } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
+import type { SearchableOption } from "@/types/components/forms/formsTypes";
 import {
   getActiveWheelPositions,
   getCriticalSlots,
@@ -15,13 +17,17 @@ import {
 
 export function useDigitalTwin({
   activeTruck,
+  chassisList = [],
+  truckList = [],
   selectedSlot,
   isBobTail,
   chassisType,
   onEmergencySwapSpare,
   onApplyMechanicOverride,
+  onRemoveTireToAfkir,
 }: UseDigitalTwinProps) {
   const currentUser = useCurrentUser();
+  const [isInstallModalOpen, setIsInstallModalOpen] = useState<boolean>(false);
   // Modal Preview Foto
   const [previewImage, setPreviewImage] = useState<PhotoPreviewState | null>(
     null,
@@ -173,7 +179,78 @@ export function useDigitalTwin({
           100,
       );
 
+  // Pemindaian armada untuk unit baru (0 ban) atau ban belum lengkap
+  const pendingTireTrucks = useMemo<PendingTireTruckItem[]>(() => {
+    return truckList
+      .map((truck) => {
+        const attachedChassis = chassisList.find(
+          (c) => c.attachedHeadId === truck.id,
+        );
+        const isTruckBobtail = !attachedChassis;
+        const configType = attachedChassis?.type || truck.chassisType;
+        const positions = getActiveWheelPositions(isTruckBobtail, configType);
+        const expectedCount = positions.length;
+        const installedCount = getInstalledActiveTires(
+          truck.tires,
+          positions,
+        ).length;
+        const truckHasNoTires = truck.tires.length === 0;
+        const isIncomplete = !truckHasNoTires && installedCount < expectedCount;
+
+        if (!truckHasNoTires && !isIncomplete) {
+          return null;
+        }
+
+        return {
+          truck,
+          hasNoTires: truckHasNoTires,
+          isIncomplete,
+          installedCount,
+          expectedCount,
+          missingCount: Math.max(0, expectedCount - installedCount),
+        };
+      })
+      .filter((item): item is PendingTireTruckItem => Boolean(item));
+  }, [truckList, chassisList]);
+
+  const truckSelectOptions = useMemo<SearchableOption[]>(() => {
+    return truckList.map((truck) => {
+      const attachedChassis = chassisList.find(
+        (c) => c.attachedHeadId === truck.id,
+      );
+      const statusLabel = attachedChassis
+        ? `${attachedChassis.lengthCategory} (${attachedChassis.chassisCode})`
+        : "Bobtail (6 Ban)";
+
+      return {
+        value: truck.id,
+        label: `${truck.unitCode} (${truck.plateNumber}) • ${statusLabel}`,
+      };
+    });
+  }, [truckList, chassisList]);
+
+  const handleRemoveSelectedTireToAfkir =
+    onRemoveTireToAfkir && selectedSlot?.tire
+      ? () => {
+          const targetTire = selectedSlot.tire;
+          if (!targetTire) {
+            return;
+          }
+          const confirmed = window.confirm(
+            `Konfirmasi Afkir & Lepas Ban:\nKeluarkan ban ${targetTire.serialNumber} dari posisi ${selectedSlot.position} (${activeTruck.unitCode}) dan masukkan ke Area Afkir/Scrap Gudang?`,
+          );
+          if (confirmed) {
+            onRemoveTireToAfkir(
+              selectedSlot.position,
+              `Dilepas & diafkirkan dari slot ${selectedSlot.position} unit ${activeTruck.unitCode}`,
+            );
+          }
+        }
+      : undefined;
+
   return {
+    isInstallModalOpen,
+    setIsInstallModalOpen,
     previewImage,
     setPreviewImage,
     isOverrideModalOpen,
@@ -192,6 +269,7 @@ export function useDigitalTwin({
     spareTire,
     handleQuickSwapSpare,
     handleConfirmOverride,
+    handleRemoveSelectedTireToAfkir,
     criticalTires,
     isGrounded,
     hasNoTires,
@@ -200,5 +278,7 @@ export function useDigitalTwin({
     installedTiresCount,
     missingTiresCount,
     isTiresIncomplete,
+    pendingTireTrucks,
+    truckSelectOptions,
   };
 }
