@@ -64,13 +64,15 @@ export function TableRow({
     ? "cursor-pointer hover:bg-blue-50/50 active:bg-blue-50/80 focus:outline-none focus-visible:bg-blue-50/60"
     : "hover:bg-slate-50/80";
 
+  // Hanya background yang dianimasikan: `transition` biasa ikut menganimasikan
+  // border-color, sehingga garis divide-y berkedip gelap saat baris diurutkan ulang
   return (
     <tr
       onClick={onClick}
       onKeyDown={handleKeyDown}
       tabIndex={isClickable ? (tabIndex ?? 0) : tabIndex}
       role={isClickable ? (role ?? "button") : role}
-      className={`transition font-medium ${interactiveClasses} ${className}`}
+      className={`transition-[background-color] font-medium ${interactiveClasses} ${className}`}
       {...props}>
       {children}
     </tr>

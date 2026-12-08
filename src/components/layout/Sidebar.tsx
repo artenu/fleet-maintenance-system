@@ -61,7 +61,7 @@ export default function Sidebar({
                 />
                 {!isCollapsed && (
                   <span className="truncate font-black tracking-tight">
-                    Executive Fleet Health
+                    Dashboard Armada
                   </span>
                 )}
               </div>

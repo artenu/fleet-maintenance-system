@@ -2,10 +2,12 @@
 import { useMemo, type Dispatch, type SetStateAction } from "react";
 import type { TruckFleetTireItem } from "@/types/TireManagement/tires";
 import {
-  getAuditStatus,
+  buildMonthlyAuditRow,
+  isMonthlyAuditOverdue,
   markVehicleInspectionCompleted,
   formatDateOnly,
 } from "@/utils/auditSchedule";
+import { getTodayDateOnly, toMonthKey } from "@/utils/dateLabels";
 
 interface UseAuditRescheduleProps {
   truckList: TruckFleetTireItem[];
@@ -25,11 +27,36 @@ export function useAuditReschedule({
   setTruckList,
   addToast,
 }: UseAuditRescheduleProps) {
+  // Audit bulan berjalan yang belum selesai dan sudah lewat batas
   const overdueCount = useMemo(() => {
+    const today = getTodayDateOnly();
+    const monthKey = toMonthKey(today);
     return truckList.filter((t) => {
-      return getAuditStatus(t.auditSchedule) === "OVERDUE";
+      const row = buildMonthlyAuditRow(t, monthKey, [], today);
+      return isMonthlyAuditOverdue(row, today);
     }).length;
   }, [truckList]);
+
+  // Atur / hapus rencana hari audit (Kepala Mekanik / Admin)
+  const handlePlanAudit = (truckId: string, plannedDate: string | null) => {
+    setTruckList((prev) => {
+      return prev.map((t) => {
+        if (t.id !== truckId) {
+          return t;
+        }
+        return {
+          ...t,
+          auditSchedule: { ...t.auditSchedule, plannedDate },
+        };
+      });
+    });
+    if (addToast) {
+      addToast(
+        "success",
+        plannedDate ? "Jadwal audit tersimpan" : "Jadwal audit dihapus",
+      );
+    }
+  };
 
   const handleRescheduleTruck = (
     truckId: string,
@@ -97,6 +124,7 @@ export function useAuditReschedule({
 
   return {
     overdueCount,
+    handlePlanAudit,
     handleRescheduleTruck,
     handleCompleteVehicleInspection,
   };

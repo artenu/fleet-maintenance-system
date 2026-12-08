@@ -25,6 +25,7 @@ const TireAnalyticsView = lazy(() => import("./views/TireAnalyticsView"));
 const TireAuditScheduleView = lazy(
   () => import("./views/TireAuditScheduleView"),
 );
+const UnitAuditHistoryView = lazy(() => import("./views/UnitAuditHistoryView"));
 const FleetHealthDashboardView = lazy(
   () => import("./views/FleetHealthDashboardView"),
 );
@@ -91,6 +92,16 @@ function AuthenticatedWorkspace({
     (t) => t.currentPosition === "AFKIR" || t.retreadStatus === "AFKIR",
   ).length;
 
+  // Digital Twin masih memakai data mock: cari truk lewat kode unit (sama di mock & API)
+  const openDigitalTwin = (unitCode: string) => {
+    const truck = fleet.truckList.find((t) => t.unitCode === unitCode);
+    if (truck) {
+      fleet.setSelectedTruckId(truck.id);
+    }
+    fleet.setSelectedSlot(null);
+    setActiveView("digital-twin");
+  };
+
   // 4. Modal Visibility State & Target Unit Form Surveyor
   const [inspectionTargetUnitCode, setInspectionTargetUnitCode] =
     useState<string>("TRK-001");
@@ -133,7 +144,8 @@ function AuthenticatedWorkspace({
               <div className="flex items-center justify-center py-24">
                 <Spinner size="lg" text="Memuat modul halaman..." />
               </div>
-            }>
+            }
+          >
             {activeView === "digital-twin" && (
               <DigitalTwinView
                 activeTruck={fleet.activeTruck}
@@ -176,25 +188,14 @@ function AuthenticatedWorkspace({
                 truckList={fleet.truckList}
                 chassisList={fleet.chassisList}
                 warehouseTires={fleet.warehouseTires}
-                onSelectTruck={(truckId) => {
-                  fleet.setSelectedTruckId(truckId);
-                  setActiveView("digital-twin");
+                lifecycleRecords={fleet.lifecycleRecords}
+                onOpenDigitalTwin={openDigitalTwin}
+                onOpenBap={(unitCode) => {
+                  setInspectionTargetUnitCode(unitCode);
+                  setActiveView("vehicle-inspection");
                 }}
-                onNavigateCoupling={() => setActiveView("coupling")}
                 onNavigateScheduling={() => setActiveView("audit-schedule")}
-                onNavigateInventory={() => setActiveView("inventory")}
-                onNavigateUpdateTires={(plateNumber) => {
-                  if (plateNumber) {
-                    const target = fleet.truckList.find((t) => {
-                      return t.plateNumber === plateNumber;
-                    });
-                    if (target) {
-                      fleet.setSelectedTruckId(target.id);
-                      fleet.setSelectedSlot(null);
-                    }
-                  }
-                  setActiveView("digital-twin");
-                }}
+                onNavigateTireHistory={() => setActiveView("tire-lifecycle")}
               />
             )}
 
@@ -245,7 +246,7 @@ function AuthenticatedWorkspace({
             )}
 
             {activeView === "history" && (
-              <TireHistoryView historyLogs={fleet.historyLogs} />
+              <TireHistoryView records={fleet.lifecycleRecords} />
             )}
 
             {activeView === "tire-lifecycle" && (
@@ -261,26 +262,23 @@ function AuthenticatedWorkspace({
                 warehouseTires={standbyWarehouseTires}
               />
             )}
-            {(activeView === "audit-schedule" ||
-              activeView === "audit-history") && (
+            {activeView === "audit-schedule" && (
               <TireAuditScheduleView
-                key={activeView}
                 truckList={fleet.truckList}
-                initialTab={
-                  activeView === "audit-history"
-                    ? "COMPLIANCE_HISTORY"
-                    : "SCHEDULE"
-                }
+                onPlanAudit={fleet.handlePlanAudit}
                 onRescheduleTruck={fleet.handleRescheduleTruck}
-                onNavigateTireInspection={(truckId) => {
-                  fleet.setSelectedTruckId(truckId);
-                  fleet.setSelectedSlot(null);
-                  setActiveView("digital-twin");
-                }}
+                onNavigateTireInspection={openDigitalTwin}
                 onNavigateSurveyorInspection={(unitCode) => {
                   setInspectionTargetUnitCode(unitCode);
                   setActiveView("vehicle-inspection");
                 }}
+              />
+            )}
+
+            {activeView === "audit-history" && (
+              <UnitAuditHistoryView
+                truckList={fleet.truckList}
+                onNavigateSchedule={() => setActiveView("audit-schedule")}
               />
             )}
           </Suspense>
@@ -373,7 +371,8 @@ export default function App() {
             <div className="min-h-screen bg-slate-100 flex items-center justify-center">
               <Spinner size="lg" text="Memuat halaman login..." />
             </div>
-          }>
+          }
+        >
           <LoginView
             onLoginSuccess={(userName, role) => {
               const roleLabel =

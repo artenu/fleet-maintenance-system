@@ -1,164 +1,133 @@
 // src/views/TireAuditScheduleView.tsx
-import { useState } from "react";
-import { useAuditSchedule } from "@/hooks/auditSchedule";
+import { usePermissions } from "@/hooks/auth";
+import { useMonthlyAuditBoard } from "@/hooks/auditSchedule";
 import type { TireAuditScheduleViewProps } from "@/types/TireAuditScheduleView/TireAuditScheduleViewTypes";
-import { Container, PageHeader, Grid } from "@/components/layout";
-import { StatCard, Button } from "@/components/common";
+import { Container } from "@/components/layout";
+import { Button, Card } from "@/components/common";
+import { formatWeekdayDayMonth } from "@/utils/dateLabels";
+import { RescheduleAuditModal } from "@/components/auditSchedule";
 import {
-  TireAuditScheduleTable,
-  RescheduleAuditModal,
-  AuditComplianceHistorySection,
-} from "@/components/auditSchedule";
-import {
-  CalendarClock,
-  Clock,
-  Truck,
-  ShieldAlert,
-  CalendarCheck2,
-  ShieldCheck,
-  History,
-} from "lucide-react";
+  AuditMiniCalendar,
+  AuditMonthHeader,
+  CompletedAuditList,
+  PendingAuditCard,
+} from "@/components/auditSchedule/monthlyBoard";
 
-type AuditPageTab = "SCHEDULE" | "COMPLIANCE_HISTORY";
-
+/**
+ * Jadwal Audit Unit — "versi sederhana": satu daftar per bulan + kalender kecil.
+ */
 export default function TireAuditScheduleView({
   truckList,
+  onPlanAudit,
   onRescheduleTruck,
   onNavigateTireInspection,
   onNavigateSurveyorInspection,
-  initialTab = "SCHEDULE",
 }: TireAuditScheduleViewProps) {
-  const [activeTab, setActiveTab] = useState<AuditPageTab>(initialTab);
-
-  const {
-    searchTerm,
-    setSearchTerm,
-    statusFilter,
-    setStatusFilter,
-    filteredTrucks,
-    historyTruckFilter,
-    setHistoryTruckFilter,
-    filteredHistoryRecords,
-    complianceSummaries,
-    targetTruck,
-    rescheduleReason,
-    extendDays,
-    setExtendDays,
-    setRescheduleReason,
-    handleOpenReschedule,
-    handleCloseReschedule,
-    handleConfirmReschedule,
-    metrics,
-  } = useAuditSchedule({ truckList, onRescheduleTruck });
+  const { canRescheduleAudit, canInspectTires, canSubmitBap } =
+    usePermissions();
+  const permissions = { canRescheduleAudit, canInspectTires, canSubmitBap };
+  const board = useMonthlyAuditBoard({
+    truckList,
+    onPlanAudit,
+    onRescheduleTruck,
+  });
 
   return (
-    <Container className="space-y-6 pb-12 animate-in fade-in duration-200">
-      {/* 1. Header Halaman */}
-      <PageHeader
-        icon={CalendarClock}
-        iconBgColor="bg-rose-600 text-white shadow-rose-500/20"
-        title="Jadwal Audit Bulanan Terpadu (Ban & Form Surveyor)"
-        subtitle="SOP PT ALN: Audit bulanan lengkap mencakup Inspeksi Ban (Digital Twin) dan Form Surveyor (BAP), disertai histori kepatuhan tiap unit truk"
-        badge="Audit Gabungan 2-in-1"
-        badgeColor="bg-rose-100 text-rose-700"
+    <Container className="flex flex-col gap-6 pb-12 animate-in fade-in duration-200">
+      <AuditMonthHeader
+        monthKey={board.monthKey}
+        isCurrentMonth={board.isCurrentMonth}
+        onGoToCurrentMonth={board.goToCurrentMonth}
+        doneCount={board.doneCount}
+        totalCount={board.totalCount}
+        monthDueDate={board.monthDueDate}
+        daysToMonthDue={board.daysToMonthDue}
       />
 
-      {/* 2. Kartu KPI Kepatuhan Jadwal Audit */}
-      <Grid cols={1} mdCols={2} lgCols={5} gap="md">
-        <StatCard
-          title="Total Unit Armada"
-          value={`${metrics.totalTrucks} Unit`}
-          subValue="Wajib Audit"
-          subtitle="Ban + Form Surveyor per 30 hr"
-          icon={Truck}
-          variant="default"
-        />
-        <StatCard
-          title="Lengkap Bulan Ini"
-          value={`${metrics.completedThisMonthCount} / ${metrics.totalTrucks}`}
-          subValue="Ban & Form BAP"
-          subtitle="Kedua inspeksi telah selesai"
-          icon={CalendarCheck2}
-          variant="success"
-        />
-        <StatCard
-          title="Status Overdue (Kritis)"
-          value={`${metrics.overdueCount} Unit`}
-          subValue="Lewat Jatuh Tempo"
-          subtitle="Perlu audit / dispensasi segera"
-          icon={ShieldAlert}
-          variant="danger"
-        />
-        <StatCard
-          title="Dalam Dispensasi"
-          value={`${metrics.rescheduledCount} Unit`}
-          subValue="Rescheduled"
-          subtitle="Izin muatan kontainer aktif"
-          icon={Clock}
-          variant="info"
-        />
-        <StatCard
-          title="Unit Terkontrol"
-          value={`${metrics.wellControlledCount} Unit`}
-          subValue="Skor ≥ 50% Patuh"
-          subtitle="Cukup & sangat terkontrol"
-          icon={ShieldCheck}
-          variant="purple"
-        />
-      </Grid>
+      <div className="flex items-start gap-6">
+        <main className="flex flex-1 flex-col gap-3">
+          {board.selectedDay && (
+            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
+              <span className="text-[15px] text-slate-700">
+                Audit{" "}
+                <strong className="text-slate-900">
+                  {formatWeekdayDayMonth(board.selectedDay)}
+                </strong>{" "}
+                · {board.pendingRows.length} dijadwalkan,{" "}
+                {board.completedRows.length} selesai
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={board.clearSelectedDay}
+              >
+                Lihat semua tanggal
+              </Button>
+            </div>
+          )}
 
-      {/* 3. Tab Switcher: Jadwal Aktif vs Historical & Skor Kontrol */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          size="sm"
-          variant={activeTab === "SCHEDULE" ? "primary" : "outline"}
-          icon={CalendarClock}
-          onClick={() => setActiveTab("SCHEDULE")}>
-          Jadwal &amp; Progres Audit Bulan Ini ({metrics.totalTrucks})
-        </Button>
+          <h2 className="text-lg font-extrabold text-slate-900">
+            {board.isCurrentMonth ? "Belum selesai" : "Tidak selesai"} (
+            {board.selectedDay ? board.pendingRows.length : board.pendingCount})
+          </h2>
 
-        <Button
-          size="sm"
-          variant={activeTab === "COMPLIANCE_HISTORY" ? "primary" : "outline"}
-          icon={History}
-          onClick={() => setActiveTab("COMPLIANCE_HISTORY")}>
-          Historical Bulanan &amp; Unit Terkontrol ({metrics.completedThisMonthCount} Selesai Bln Ini)
-        </Button>
+          {board.pendingRows.length === 0 && (
+            <Card className="py-8! text-center text-sm text-slate-500">
+              {board.selectedDay
+                ? "Tidak ada truk yang dijadwalkan audit di tanggal ini."
+                : "Semua truk sudah selesai diaudit bulan ini."}
+            </Card>
+          )}
+
+          {board.pendingRows.map((row) => (
+            <PendingAuditCard
+              key={row.truck.id}
+              row={row}
+              today={board.today}
+              isCurrentMonth={board.isCurrentMonth}
+              permissions={permissions}
+              isPlanning={board.planningTruckId === row.truck.id}
+              onTogglePlanning={board.togglePlanning}
+              onPickDate={board.confirmPlan}
+              onOpenDispensation={board.openDispensation}
+              onInspectTires={onNavigateTireInspection}
+              onFillBap={onNavigateSurveyorInspection}
+            />
+          ))}
+
+          <CompletedAuditList
+            key={`${board.monthKey}-${board.selectedDay ?? "all"}`}
+            rows={board.completedRows}
+            defaultOpen={Boolean(board.selectedDay)}
+          />
+        </main>
+
+        <AuditMiniCalendar
+          monthKey={board.monthKey}
+          today={board.today}
+          dueDate={board.monthDueDate}
+          plannedDates={board.plannedDates}
+          completedDates={board.completedDates}
+          selectedDay={board.selectedDay}
+          onSelectDay={board.toggleSelectedDay}
+          canGoNext={board.canGoNext}
+          onPrevMonth={() => board.goToMonth(-1)}
+          onNextMonth={() => board.goToMonth(1)}
+          currentMonthKey={board.currentMonthKey}
+          onOpenMonth={board.openMonth}
+        />
       </div>
 
-      {/* 4. Konten Berdasarkan Tab Aktif */}
-      {activeTab === "SCHEDULE" ? (
-        <TireAuditScheduleTable
-          filteredTrucks={filteredTrucks}
-          searchTerm={searchTerm}
-          onSearchTermChange={setSearchTerm}
-          statusFilter={statusFilter}
-          onStatusFilterChange={setStatusFilter}
-          onOpenReschedule={handleOpenReschedule}
-          onNavigateTireInspection={onNavigateTireInspection}
-          onNavigateSurveyorInspection={onNavigateSurveyorInspection}
-        />
-      ) : (
-        <AuditComplianceHistorySection
-          truckList={truckList}
-          complianceSummaries={complianceSummaries}
-          historyRecords={filteredHistoryRecords}
-          historyTruckFilter={historyTruckFilter}
-          onChangeHistoryTruckFilter={setHistoryTruckFilter}
-          onNavigateTireInspection={onNavigateTireInspection}
-          onNavigateSurveyorInspection={onNavigateSurveyorInspection}
-        />
-      )}
-
-      {/* 5. Modal Formulir Persetujuan Reschedule */}
       <RescheduleAuditModal
-        targetTruck={targetTruck}
-        extendDays={extendDays}
-        onExtendDaysChange={setExtendDays}
-        rescheduleReason={rescheduleReason}
-        onRescheduleReasonChange={setRescheduleReason}
-        onClose={handleCloseReschedule}
-        onConfirm={handleConfirmReschedule}
+        targetTruck={board.dispensationRow?.truck ?? null}
+        currentDueDate={board.dispensationRow?.dueDate ?? null}
+        newDueDate={board.dispensationDueDate}
+        extendDays={board.extendDays}
+        onExtendDaysChange={board.setExtendDays}
+        rescheduleReason={board.dispensationReason}
+        onRescheduleReasonChange={board.setDispensationReason}
+        onClose={board.closeDispensation}
+        onConfirm={board.confirmDispensation}
       />
     </Container>
   );

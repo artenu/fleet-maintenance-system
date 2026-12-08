@@ -442,6 +442,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tires/status-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Jumlah ban per status siklus hidup (chip Historical Ban), dengan filter cari/merk/casing */
+        get: operations["TiresController_statusCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tires/{id}": {
         parameters: {
             query?: never;
@@ -853,6 +870,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/monthly-audits/{id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Atur tanggal rencana audit (hari ini s/d batas audit); plannedDate null = hapus jadwal */
+        post: operations["MonthlyAuditsController_plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/monthly-audits/{id}/extend": {
         parameters: {
             query?: never;
@@ -968,6 +1002,23 @@ export interface paths {
         post?: never;
         /** Hapus foto/dokumen dari BAP yang masih DRAFT */
         delete: operations["VehicleInspectionsController_removeAttachment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dashboard Armada: per truk (denah roda, BAP terakhir, audit bulan ini) + stok ban gudang */
+        get: operations["DashboardController_fleet"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1365,6 +1416,18 @@ export interface components {
         };
         /** @enum {string} */
         TireDisposition: "SCRAPPED" | "SOLD";
+        /** @enum {string} */
+        TireEventType: "PURCHASED" | "RECEIVED_TO_WAREHOUSE" | "INSTALLED" | "REMOVED" | "ROTATED" | "TRANSFERRED" | "SPARE_SWAP" | "INSPECTED" | "PUNCTURE_REPAIRED" | "SENT_TO_RETREAD" | "RETREADED" | "OVERRIDE_APPROVED" | "MARKED_AFKIR" | "DISPOSED_SCRAPPED" | "DISPOSED_SOLD";
+        TireLastEventDto: {
+            eventType: components["schemas"]["TireEventType"];
+            /** @example 2026-12-01 */
+            eventDate: string;
+            fromPosition: components["schemas"]["WheelPosition"] | null;
+            toPosition: components["schemas"]["WheelPosition"] | null;
+            toLocationType: components["schemas"]["TireLocationType"] | null;
+            unitCodeSnapshot: string | null;
+            physicalPercent: number | null;
+        };
         TireResponseDto: {
             /** Format: uuid */
             id: string;
@@ -1416,6 +1479,8 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+            /** @description Perubahan terakhir selain inspeksi rutin (hanya di daftar ban; null = belum ada) */
+            lastEvent?: components["schemas"]["TireLastEventDto"] | null;
         };
         InitialInstallDto: {
             /** @example 2026-01-10 */
@@ -1425,8 +1490,6 @@ export interface components {
             position: components["schemas"]["WheelPosition"] | null;
             physicalPercent: number | null;
         };
-        /** @enum {string} */
-        TireEventType: "PURCHASED" | "RECEIVED_TO_WAREHOUSE" | "INSTALLED" | "REMOVED" | "ROTATED" | "TRANSFERRED" | "SPARE_SWAP" | "INSPECTED" | "PUNCTURE_REPAIRED" | "SENT_TO_RETREAD" | "RETREADED" | "OVERRIDE_APPROVED" | "MARKED_AFKIR" | "DISPOSED_SCRAPPED" | "DISPOSED_SOLD";
         TireEventResponseDto: {
             /** Format: uuid */
             id: string;
@@ -1803,6 +1866,21 @@ export interface components {
             /** @example B 9123 UEK */
             plateNumber: string;
         };
+        ComplianceMonthDto: {
+            /** @example 2026-11 */
+            period: string;
+            /**
+             * @description ON_TIME tepat waktu · DISPENSED selesai dengan dispensasi · LATE selesai terlambat · MISSED tidak diaudit · CURRENT bulan berjalan · NO_DATA belum ada audit
+             * @enum {string}
+             */
+            status: "ON_TIME" | "DISPENSED" | "LATE" | "MISSED" | "CURRENT" | "NO_DATA";
+            /** @example 2026-11-05 */
+            completedOn: string | null;
+            /** @example 2026-11-30 */
+            effectiveDueDate: string | null;
+            daysDelay: number;
+            rescheduleCount: number;
+        };
         ComplianceItemDto: {
             vehicle: components["schemas"]["AuditVehicleRefDto"];
             /** @description Siklus yang sudah tertutup (selesai atau lewat jatuh tempo) */
@@ -1812,15 +1890,35 @@ export interface components {
             totalReschedules: number;
             avgDelayDays: number;
             /**
-             * @description ≥80% TERKONTROL_BAIK, ≥50% CUKUP_TERKONTROL
-             * @enum {string}
+             * @description ≥80% TERKONTROL_BAIK, ≥50% CUKUP_TERKONTROL; null = belum ada bulan yang ditutup
+             * @enum {string|null}
              */
-            tier: "TERKONTROL_BAIK" | "CUKUP_TERKONTROL" | "KURANG_TERKONTROL";
+            tier: "TERKONTROL_BAIK" | "CUKUP_TERKONTROL" | "KURANG_TERKONTROL" | null;
+            /** @description Status per bulan, urut lama → baru (jumlah = months) */
+            months: components["schemas"]["ComplianceMonthDto"][];
             /** @enum {string} */
             currentStatus: "PENDING" | "COMPLETED" | "DUE_SOON" | "RESCHEDULED" | "OVERDUE";
             tireDoneThisMonth: boolean;
             surveyorDoneThisMonth: boolean;
             completedThisMonth: boolean;
+        };
+        AuditTireProgressDto: {
+            /** @description Ban rig (kepala tanpa S1 + sasis yang ditarik) yang sudah dicek bulan ini */
+            inspectedCount: number;
+            /** @description Total ban rig saat inspeksi terakhir; null = belum ada ban yang dicek bulan ini */
+            totalCount: number | null;
+        };
+        AuditBapDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example BAP/2026/12/0001 */
+            inspectionNumber: string;
+            /** @enum {string} */
+            status: "DRAFT" | "SUBMITTED" | "APPROVED";
+            /** @description Item checklist yang sudah diisi */
+            filledItemCount: number;
+            /** @example 62 */
+            totalItemCount: number;
         };
         MonthlyAuditResponseDto: {
             /** Format: uuid */
@@ -1872,6 +1970,14 @@ export interface components {
              */
             vehicleInspectionId: string | null;
             surveyorName: string | null;
+            /**
+             * @description Tanggal rencana audit (diatur Kepala Mekanik/Admin)
+             * @example 2026-12-28
+             */
+            plannedDate: string | null;
+            tireProgress: components["schemas"]["AuditTireProgressDto"];
+            /** @description BAP bulan ini: yang terakhir disubmit/disetujui, kalau belum ada draft terakhir; null = belum dimulai */
+            bap: components["schemas"]["AuditBapDto"] | null;
         };
         PeriodQueryDto: {
             /**
@@ -1879,6 +1985,13 @@ export interface components {
              * @example 2026-12
              */
             period?: string;
+        };
+        PlanAuditDto: {
+            /**
+             * @description Tanggal rencana audit (YYYY-MM-DD), antara hari ini dan batas audit. null = hapus jadwal
+             * @example 2026-12-28
+             */
+            plannedDate: string | null;
         };
         ExtendAuditDto: {
             /**
@@ -2044,6 +2157,71 @@ export interface components {
             overallNotes?: string;
             /** @description Lampiran baru (hasil POST /attachments): BAP_DRIVER_PHOTO (SOP, wajib ≥1 sebelum submit) / BAP_DOCUMENT. Ditambahkan ke lampiran yang sudah ada */
             attachmentIds?: string[];
+        };
+        LatestBapDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example BAP/2026/12/0001 */
+            inspectionNumber: string;
+            status: components["schemas"]["VehicleInspectionStatus"];
+            /** Format: date-time */
+            inspectedAt: string;
+            verifierName: string | null;
+            fitness: components["schemas"]["FitnessDto"];
+            /**
+             * @description Worst finding in plain words; null when all items are good
+             * @example lampu rem rusak berat
+             */
+            mainDefect: string | null;
+        };
+        DashboardTruckDto: {
+            vehicle: components["schemas"]["VehicleResponseDto"];
+            /** @description Denah roda truk + sasis (sama dengan GET /vehicles/:id/wheel-layout) */
+            layout: components["schemas"]["WheelLayoutResponseDto"];
+            /** @description BAP terakhir yang sudah dikirim / disetujui */
+            latestBap: components["schemas"]["LatestBapDto"] | null;
+            /** @description Audit bulan ini */
+            audit: components["schemas"]["MonthlyAuditResponseDto"] | null;
+        };
+        TireSizeCountDto: {
+            /** @example 11.00R20 */
+            size: string;
+            count: number;
+        };
+        WarehouseStockDto: {
+            /** @description Ban gudang yang bisa langsung dipasang (bukan afkir) */
+            readyCount: number;
+            /** @description Dari readyCount: ban baru (R0) */
+            newCount: number;
+            /** @description Dari readyCount: ban vulkanisir (R1+) */
+            retreadCount: number;
+            readyBySize: components["schemas"]["TireSizeCountDto"][];
+        };
+        ExpiringTireDto: {
+            /** Format: uuid */
+            tireId: string;
+            serialNumber: string;
+            /** @example 2026-12-20 */
+            expiryDate: string;
+            /** @description true = terpasang di truk/sasis */
+            isMounted: boolean;
+        };
+        PendingDisposalTireDto: {
+            /** Format: uuid */
+            tireId: string;
+            serialNumber: string;
+        };
+        FleetDashboardDto: {
+            /** @example 2026-12 */
+            period: string;
+            /** @example 2026-12-08 */
+            today: string;
+            trucks: components["schemas"]["DashboardTruckDto"][];
+            warehouse: components["schemas"]["WarehouseStockDto"];
+            /** @description Ban aktif yang habis masa pakai ≤ 30 hari, terdekat dulu */
+            expiringTires: components["schemas"]["ExpiringTireDto"][];
+            /** @description Ban afkir yang menunggu status akhir */
+            pendingDisposal: components["schemas"]["PendingDisposalTireDto"][];
         };
     };
     responses: never;
@@ -2820,6 +2998,8 @@ export interface operations {
                 vehicleId?: string;
                 /** @description Ban terpasang di sasis ini */
                 chassisId?: string;
+                /** @description serial = nomor seri A–Z; recent = terakhir berubah dulu (Historical Ban) */
+                sort?: "serial" | "recent";
             };
             header?: never;
             path?: never;
@@ -2855,6 +3035,28 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TireResponseDto"];
                 };
+            };
+        };
+    };
+    TiresController_statusCounts: {
+        parameters: {
+            query?: {
+                /** @description Cari nomor seri */
+                search?: string;
+                retreadStatus?: components["schemas"]["RetreadStatus"];
+                brandId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -3291,6 +3493,10 @@ export interface operations {
                 page?: number;
                 limit?: number;
                 eventType?: components["schemas"]["TireEventType"];
+                /** @description Beberapa jenis sekaligus, dipisah koma (mis. INSTALLED,REMOVED). Digabung dengan eventType jika keduanya diisi */
+                eventTypes?: components["schemas"]["TireEventType"][];
+                /** @description Cari nomor seri ban, kode truk, atau nopol saat kejadian */
+                search?: string;
                 tireId?: string;
                 /** @description Event yang melibatkan truk ini (asal/tujuan) */
                 vehicleId?: string;
@@ -3482,6 +3688,31 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    MonthlyAuditsController_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanAuditDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthlyAuditResponseDto"];
+                };
             };
         };
     };
@@ -3701,6 +3932,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VehicleInspectionResponseDto"];
+                };
+            };
+        };
+    };
+    DashboardController_fleet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetDashboardDto"];
                 };
             };
         };

@@ -32,19 +32,3 @@ export interface HistoryMetrics {
   retreadCount: number;
   scrapCount: number;
 }
-
-/**
- * Prop interface untuk komponen TireHistoryList di components/tireHistory
- */
-export interface TireHistoryListProps {
-  filteredLogs: HistoryLogItem[];
-  totalLogsCount: number;
-  searchTerm: string;
-  onSearchTermChange: (term: string) => void;
-  typeFilter: HistoryLogType;
-  onTypeFilterChange: (type: HistoryLogType) => void;
-}
-
-export interface TireHistoryViewProps {
-  historyLogs?: HistoryLogItem[];
-}

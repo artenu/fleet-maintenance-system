@@ -20,6 +20,7 @@ import {
 import { getTotalPunctureCount } from "@/utils/tireManagement/tireCalculations";
 import { useCurrentUser } from "@/hooks/auth";
 import { formatActorBadge } from "@/types/auth/auth";
+import { getLastChangeEvent } from "@/utils/tireDetail";
 
 interface UseTireLifecycleProps {
   truckList: TruckFleetTireItem[];
@@ -439,72 +440,116 @@ export function useTireLifecycle({
   };
 }
 
+/** Tanggal perubahan terakhir (untuk urutan tabel: yang baru berubah di atas) */
+function getLastChangeDate(record: TireLifecycleRecord): string {
+  return getLastChangeEvent(record)?.eventDate ?? "";
+}
+
+function matchesLifecycleSearch(rec: TireLifecycleRecord, query: string) {
+  if (!query) {
+    return true;
+  }
+  return [
+    rec.serialNumber,
+    rec.brand,
+    rec.currentUnitCode,
+    rec.currentPlateNumber,
+    rec.initialPlateNumber,
+    String(rec.productionYear),
+  ].some((value) => (value ?? "").toLowerCase().includes(query));
+}
+
+const LIFECYCLE_PAGE_SIZE = 10;
+
 /**
- * Hook helper untuk filter, pencarian, dan metrik di halaman `TireLifecycleView`
+ * Hook halaman Historical Ban: cari, chip status (dengan jumlah), filter merek, paginasi
  */
 export function useTireLifecycleFilter(records: TireLifecycleRecord[]) {
-  const [searchTerm, setSearchTerm] = useState<string>("");
-  const [statusFilter, setStatusFilter] =
+  const [searchTerm, setSearchTermState] = useState<string>("");
+  const [statusFilter, setStatusFilterState] =
     useState<TireLifecycleStatusFilter>("ALL");
-  const [brandFilter, setBrandFilter] = useState<string>("ALL");
+  const [brandFilter, setBrandFilterState] = useState<string>("ALL");
+  const [page, setPage] = useState<number>(1);
 
   const brandOptions = useMemo(() => {
     const unique = Array.from(new Set(records.map((r) => r.brand)));
     return unique.sort();
   }, [records]);
 
-  const filteredRecords = useMemo(() => {
+  const searchedRecords = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
-    return records.filter((rec) => {
-      const matchesSearch =
-        !query ||
-        rec.serialNumber.toLowerCase().includes(query) ||
-        rec.brand.toLowerCase().includes(query) ||
-        (rec.initialPlateNumber || "").toLowerCase().includes(query) ||
-        (rec.currentPlateNumber || "").toLowerCase().includes(query) ||
-        (rec.buyerName || "").toLowerCase().includes(query) ||
-        String(rec.productionYear).includes(query);
+    return records
+      .filter(
+        (rec) =>
+          matchesLifecycleSearch(rec, query) &&
+          (brandFilter === "ALL" || rec.brand === brandFilter),
+      )
+      .sort((a, b) => getLastChangeDate(b).localeCompare(getLastChangeDate(a)));
+  }, [records, searchTerm, brandFilter]);
 
-      const matchesStatus =
-        statusFilter === "ALL" || rec.currentLocationStatus === statusFilter;
-
-      const matchesBrand = brandFilter === "ALL" || rec.brand === brandFilter;
-
-      return matchesSearch && matchesStatus && matchesBrand;
+  const statusCounts = useMemo(() => {
+    const counts: Partial<Record<TireLifecycleStatusFilter, number>> = {
+      ALL: searchedRecords.length,
+    };
+    searchedRecords.forEach((rec) => {
+      counts[rec.currentLocationStatus] =
+        (counts[rec.currentLocationStatus] ?? 0) + 1;
     });
-  }, [records, searchTerm, statusFilter, brandFilter]);
+    return counts;
+  }, [searchedRecords]);
+
+  const filteredRecords = useMemo(
+    () =>
+      searchedRecords.filter(
+        (rec) =>
+          statusFilter === "ALL" || rec.currentLocationStatus === statusFilter,
+      ),
+    [searchedRecords, statusFilter],
+  );
 
   const metrics: TireLifecycleMetrics = useMemo(() => {
+    const countOf = (status: TireLifecycleLocationStatus) =>
+      records.filter((r) => r.currentLocationStatus === status).length;
     return {
       totalTires: records.length,
-      mountedCount: records.filter((r) => r.currentLocationStatus === "MOUNTED")
-        .length,
-      warehouseCount: records.filter(
-        (r) =>
-          r.currentLocationStatus === "WAREHOUSE" ||
-          r.currentLocationStatus === "RETREAD",
-      ).length,
-      pendingDisposalCount: records.filter(
-        (r) => r.currentLocationStatus === "PENDING_DISPOSAL",
-      ).length,
-      scrappedCount: records.filter(
-        (r) => r.currentLocationStatus === "DISPOSED_SCRAPPED",
-      ).length,
-      soldCount: records.filter(
-        (r) => r.currentLocationStatus === "DISPOSED_SOLD",
-      ).length,
+      mountedCount: countOf("MOUNTED"),
+      warehouseCount: countOf("WAREHOUSE") + countOf("RETREAD"),
+      pendingDisposalCount: countOf("PENDING_DISPOSAL"),
+      scrappedCount: countOf("DISPOSED_SCRAPPED"),
+      soldCount: countOf("DISPOSED_SOLD"),
     };
   }, [records]);
 
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredRecords.length / LIFECYCLE_PAGE_SIZE),
+  );
+  const safePage = Math.min(page, totalPages);
+
+  const withPageReset =
+    <T,>(setter: (value: T) => void) =>
+    (value: T) => {
+      setter(value);
+      setPage(1);
+    };
+
   return {
     searchTerm,
-    setSearchTerm,
+    setSearchTerm: withPageReset(setSearchTermState),
     statusFilter,
-    setStatusFilter,
+    setStatusFilter: withPageReset(setStatusFilterState),
     brandFilter,
-    setBrandFilter,
+    setBrandFilter: withPageReset(setBrandFilterState),
     brandOptions,
+    statusCounts,
     filteredRecords,
+    pageRecords: filteredRecords.slice(
+      (safePage - 1) * LIFECYCLE_PAGE_SIZE,
+      safePage * LIFECYCLE_PAGE_SIZE,
+    ),
+    page: safePage,
+    pageSize: LIFECYCLE_PAGE_SIZE,
+    setPage,
     metrics,
   };
 }

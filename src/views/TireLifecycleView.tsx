@@ -1,19 +1,37 @@
 // src/views/TireLifecycleView.tsx
 import { useState } from "react";
-import { ScrollText, Disc, Warehouse, Flame, Banknote } from "lucide-react";
-import { Container, PageHeader, Grid } from "@/components/layout";
-import { StatCard } from "@/components/common";
+import { Download } from "lucide-react";
+import { Container } from "@/components/layout";
 import {
-  TireLifecycleTable,
-  TireLifecycleDetailModal,
+  Button,
+  FilterChips,
+  SearchInput,
+  Select,
+  SimplePager,
+  type FilterChipItem,
+} from "@/components/common";
+import {
   TireDisposalModal,
+  TireLifecycleTable,
 } from "@/components/tireLifecycle";
+import { TireDetailModal } from "@/components/tireDetail";
 import { useTireLifecycleFilter } from "@/hooks/history";
 import { usePermissions } from "@/hooks/auth";
+import {
+  TIRE_LOCATION_FILTER_ORDER,
+  TIRE_LOCATION_STYLES,
+} from "@/constants/tireDetail";
 import type {
   TireDisposalPayload,
   TireLifecycleRecord,
+  TireLifecycleStatusFilter,
 } from "@/types/TireLifecycleView";
+import { getTodayDateOnly } from "@/utils/dateLabels";
+import { downloadCsv } from "@/utils/exportCsv";
+import {
+  buildLifecycleExportRows,
+  getLifecycleExportHeaders,
+} from "@/utils/tireDetail";
 
 export interface TireLifecycleViewProps {
   records: TireLifecycleRecord[];
@@ -21,113 +39,134 @@ export interface TireLifecycleViewProps {
 }
 
 /**
- * Halaman Khusus Pelacakan Historical & Siklus Hidup Unit Ban (MOM 23-11-2026 #7):
- * Waktu pembelian, merk, tahun pembuatan, nopol pengguna, posisi & kondisi awal,
- * hingga status terakhir dan status akhir resmi (Afkir/Dimusnahkan atau Dijual).
+ * Historical Ban — perjalanan setiap ban dari pembelian sampai status akhir.
  */
 export default function TireLifecycleView({
   records,
   onDisposeTire,
 }: TireLifecycleViewProps) {
-  const {
-    searchTerm,
-    setSearchTerm,
-    statusFilter,
-    setStatusFilter,
-    brandFilter,
-    setBrandFilter,
-    brandOptions,
-    filteredRecords,
-    metrics,
-  } = useTireLifecycleFilter(records);
+  const table = useTireLifecycleFilter(records);
+  const { metrics, statusCounts } = table;
+  const { canViewFinancials, canDisposeTire } = usePermissions();
+  const today = getTodayDateOnly();
 
   const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null);
   const [disposalTargetId, setDisposalTargetId] = useState<string | null>(null);
 
-  const { canViewFinancials } = usePermissions();
-
   const selectedRecord =
-    records.find((r) => r.tireId === selectedRecordId) || null;
+    records.find((r) => r.tireId === selectedRecordId) ?? null;
   const disposalRecord =
-    records.find((r) => r.tireId === disposalTargetId) || null;
+    records.find((r) => r.tireId === disposalTargetId) ?? null;
+
+  const chips: FilterChipItem<TireLifecycleStatusFilter>[] = [
+    { id: "ALL", label: "Semua", count: statusCounts.ALL ?? 0 },
+    ...TIRE_LOCATION_FILTER_ORDER.map((status) => ({
+      id: status,
+      label: TIRE_LOCATION_STYLES[status].label,
+      count: statusCounts[status] ?? 0,
+      dotClassName: TIRE_LOCATION_STYLES[status].dotClassName,
+    })),
+  ];
+
+  const brandOptions = [
+    { value: "ALL", label: "Semua merek" },
+    ...table.brandOptions.map((brand) => ({ value: brand, label: brand })),
+  ];
+
+  const finishedCount = metrics.scrappedCount + metrics.soldCount;
 
   return (
-    <Container className="space-y-6 pb-12 animate-in fade-in duration-200">
-      {/* 1. Header Halaman */}
-      <PageHeader
-        icon={ScrollText}
-        iconBgColor="bg-red-600 text-white shadow-red-500/20"
-        title="Historical Lifecycle & Status Akhir Unit Ban"
-        subtitle="Pelacakan lengkap setiap unit ban dari waktu pembelian, merk, tahun pembuatan, pemakaian awal hingga status akhir (dimusnahkan / dijual)"
-        badge="MOM 23 Nov • Lifecycle"
-        badgeColor="bg-red-100 text-red-700"
+    <Container className="flex flex-col gap-5 pb-12 animate-in fade-in duration-200">
+      <header className="flex items-end justify-between gap-6">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+            Historical Ban
+          </h1>
+          <p className="text-[15px] text-slate-600">
+            <strong className="text-slate-900">{metrics.totalTires} ban</strong>{" "}
+            tercatat: {metrics.mountedCount} terpasang, {metrics.warehouseCount}{" "}
+            di gudang &amp; vulkanisir,{" "}
+            {metrics.pendingDisposalCount > 0 ? (
+              <strong className="text-orange-700">
+                {metrics.pendingDisposalCount} menunggu status akhir
+              </strong>
+            ) : (
+              "0 menunggu status akhir"
+            )}
+            , {finishedCount} sudah selesai.
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          icon={Download}
+          disabled={table.filteredRecords.length === 0}
+          onClick={() =>
+            downloadCsv(
+              `historical-ban-${today}`,
+              getLifecycleExportHeaders(canViewFinancials),
+              buildLifecycleExportRows(
+                table.filteredRecords,
+                canViewFinancials,
+              ),
+            )
+          }
+        >
+          Unduh Excel
+        </Button>
+      </header>
+
+      <div className="flex items-center gap-3">
+        <SearchInput
+          value={table.searchTerm}
+          onChange={table.setSearchTerm}
+          placeholder="Cari nomor seri, merek, atau truk…"
+          className="max-w-[380px]"
+        />
+        <div className="w-56">
+          <Select
+            options={brandOptions}
+            value={table.brandFilter}
+            onChange={(e) => table.setBrandFilter(e.target.value)}
+          />
+        </div>
+      </div>
+
+      <FilterChips
+        items={chips}
+        activeId={table.statusFilter}
+        onChange={table.setStatusFilter}
       />
 
-      {/* 2. KPI Ringkasan Siklus Hidup Ban */}
-      <Grid cols={1} smCols={2} lgCols={4} gap="md">
-        <StatCard
-          title="Total Unit Ban Terlacak"
-          value={`${metrics.totalTires} Unit`}
-          subValue={`${metrics.mountedCount} Terpasang Aktif`}
-          subtitle="Lintas armada, gudang, & arsip akhir"
-          icon={Disc}
-          variant="default"
+      <div className="flex flex-col gap-3">
+        <TireLifecycleTable
+          records={table.pageRecords}
+          today={today}
+          onSelectRecord={(rec) => setSelectedRecordId(rec.tireId)}
         />
-
-        <StatCard
-          title="Standby Gudang & Retread"
-          value={`${metrics.warehouseCount} Unit`}
-          subValue={`${metrics.pendingDisposalCount} Menunggu Final`}
-          subtitle="Stok siap pakai & menunggu penetapan"
-          icon={Warehouse}
-          variant="info"
+        <SimplePager
+          page={table.page}
+          pageSize={table.pageSize}
+          total={table.filteredRecords.length}
+          onPageChange={table.setPage}
+          itemLabel="ban"
         />
+      </div>
 
-        <StatCard
-          title="Diafkirkan / Dimusnahkan"
-          value={`${metrics.scrappedCount} Unit`}
-          subValue="Status Akhir: Scrap"
-          subtitle="Dimusnahkan karena cacat / ≥3x bocor"
-          icon={Flame}
-          variant="danger"
-        />
-
-        <StatCard
-          title="Ban Dijual (Sold)"
-          value={`${metrics.soldCount} Unit`}
-          subValue="Status Akhir: Terjual"
-          subtitle="Penjualan casing / limbah ban resmi"
-          icon={Banknote}
-          variant="purple"
-        />
-      </Grid>
-
-      {/* 3. Tabel Paspor & Pelacakan Unit Ban */}
-      <TireLifecycleTable
-        records={filteredRecords}
-        totalCount={metrics.totalTires}
-        searchTerm={searchTerm}
-        onSearchTermChange={setSearchTerm}
-        statusFilter={statusFilter}
-        onStatusFilterChange={setStatusFilter}
-        brandFilter={brandFilter}
-        onBrandFilterChange={setBrandFilter}
-        brandOptions={brandOptions}
-        canViewFinancials={canViewFinancials}
-        onSelectRecord={(rec) => setSelectedRecordId(rec.tireId)}
-        onOpenDisposalModal={(rec) => setDisposalTargetId(rec.tireId)}
-      />
-
-      {/* 4. Modal Detail Paspor & Timeline Lengkap Ban */}
-      <TireLifecycleDetailModal
-        isOpen={Boolean(selectedRecord)}
-        onClose={() => setSelectedRecordId(null)}
+      <TireDetailModal
+        key={selectedRecord?.tireId ?? "none"}
         record={selectedRecord}
+        onClose={() => setSelectedRecordId(null)}
         canViewFinancials={canViewFinancials}
-        onOpenDisposalModal={(rec) => setDisposalTargetId(rec.tireId)}
+        onSetFinalStatus={
+          canDisposeTire
+            ? (rec) => {
+                setSelectedRecordId(null);
+                setDisposalTargetId(rec.tireId);
+              }
+            : undefined
+        }
       />
 
-      {/* 5. Modal Penetapan Status Akhir (Dimusnahkan / Dijual) */}
       <TireDisposalModal
         isOpen={Boolean(disposalRecord)}
         onClose={() => setDisposalTargetId(null)}

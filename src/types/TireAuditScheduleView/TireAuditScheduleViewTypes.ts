@@ -1,48 +1,15 @@
 // src/types/TireAuditScheduleView/TireAuditScheduleViewTypes.ts
 import type { TruckFleetTireItem } from "@/types/TireManagement/tires";
-import type { SortDirection } from "@/types/components/common/commonTypes";
 
 /**
  * Prop interface untuk komponen TireAuditScheduleView
  */
 export interface TireAuditScheduleViewProps {
   truckList: TruckFleetTireItem[];
+  onPlanAudit: (truckId: string, plannedDate: string | null) => void;
   onRescheduleTruck: (truckId: string, reason: string, newDate: string) => void;
-  onNavigateTireInspection?: (truckId: string) => void;
+  onNavigateTireInspection?: (unitCode: string) => void;
   onNavigateSurveyorInspection?: (unitCode: string) => void;
-  initialTab?: "SCHEDULE" | "COMPLIANCE_HISTORY";
-}
-
-/**
- * Filter opsi status jadwal audit
- */
-export type AuditStatusFilter =
-  | "ALL"
-  | "OVERDUE"
-  | "RESCHEDULED"
-  | "PENDING"
-  | "DUE_SOON"
-  | "COMPLETED";
-
-/**
- * Props untuk hook useAuditSchedule
- */
-export interface UseAuditScheduleProps {
-  truckList: TruckFleetTireItem[];
-  onRescheduleTruck: (truckId: string, reason: string, newDate: string) => void;
-}
-
-/**
- * Metrik agregat status jadwal audit
- */
-export interface AuditScheduleMetrics {
-  totalTrucks: number;
-  overdueCount: number;
-  dueSoonCount: number;
-  rescheduledCount: number;
-  completedCount: number;
-  completedThisMonthCount: number;
-  wellControlledCount: number;
 }
 
 export type AuditComplianceTier =
@@ -71,40 +38,12 @@ export interface MonthlyAuditHistoryRecord {
 }
 
 /**
- * Ringkasan skor kepatuhan jadwal audit bulanan per unit truk
- */
-export interface TruckAuditComplianceSummary {
-  truck: TruckFleetTireItem;
-  totalCycles: number;
-  onTimeCount: number;
-  completedThisMonth: boolean;
-  tireDoneThisMonth: boolean;
-  surveyorDoneThisMonth: boolean;
-  onTimeRatePercent: number;
-  totalReschedules: number;
-  avgDelayDays: number;
-  tier: AuditComplianceTier;
-}
-
-/**
- * Prop interface untuk komponen TireAuditScheduleTable di components/auditSchedule
- */
-export interface TireAuditScheduleTableProps {
-  filteredTrucks: TruckFleetTireItem[];
-  searchTerm: string;
-  onSearchTermChange: (term: string) => void;
-  statusFilter: AuditStatusFilter;
-  onStatusFilterChange: (filter: AuditStatusFilter) => void;
-  onOpenReschedule: (truck: TruckFleetTireItem) => void;
-  onNavigateTireInspection?: (truckId: string) => void;
-  onNavigateSurveyorInspection?: (unitCode: string) => void;
-}
-
-/**
  * Prop interface untuk komponen RescheduleAuditModal di components/auditSchedule
  */
 export interface RescheduleAuditModalProps {
   targetTruck: TruckFleetTireItem | null;
+  currentDueDate: string | null;
+  newDueDate: string | null;
   rescheduleReason?: string;
   onRescheduleReasonChange: (reason: string) => void;
   onClose: () => void;
@@ -136,119 +75,90 @@ export interface AuditSchedule {
   tireInspectionCompletedAt?: string | null;
   vehicleInspectionCompletedAt?: string | null;
   vehicleInspectionId?: string | null;
+  plannedDate?: string | null; // Rencana hari audit (diatur Kepala Mekanik / Admin)
   // Tidak ada field auditStatus (selalu dihitung dari tanggal)
 }
 
-export type AuditScheduleSortKey =
-  | "unit"
-  | "driver"
-  | "lastAudit"
-  | "dueDate"
-  | "status"
-  | "surveyor";
+/**
+ * Model audit per bulan kalender (sama dengan BE `monthly_audits`):
+ * satu audit per truk per bulan, batas = akhir bulan (atau tanggal dispensasi).
+ */
+export type AuditStepState = "DONE" | "PARTIAL" | "TODO";
 
-export interface AuditScheduleTableColumn {
-  key: AuditScheduleSortKey | "combinedAudit" | "actions";
-  label: string;
-  sortable: boolean;
-  className?: string;
+export interface AuditStepProgress {
+  state: AuditStepState;
+  doneCount: number | null;
+  totalCount: number | null;
 }
 
-export interface TireAuditScheduleTableHeaderProps {
-  getSortDirection: (key: AuditScheduleSortKey) => SortDirection | null;
-  onSort: (key: AuditScheduleSortKey) => void;
-}
+export type MonthlyAuditNextAction =
+  | "DISPENSE"
+  | "PLAN"
+  | "INSPECT_TIRES"
+  | "FILL_BAP"
+  | "NONE";
 
-export interface TireAuditScheduleTableRowProps {
+export interface MonthlyAuditRow {
   truck: TruckFleetTireItem;
+  monthKey: string; // "YYYY-MM"
+  tireStep: AuditStepProgress;
+  bapStep: AuditStepProgress;
+  isDone: boolean;
+  completedAt: string | null;
+  dueDate: string;
+  isDispensed: boolean;
+  dispensationReason: string | null;
+  plannedDate: string | null;
+  rescheduleCount: number;
+  daysDelay: number; // Hari terlambat (selesai setelah batas / lewat batas belum selesai)
+  isOnTime: boolean;
+  surveyorName: string;
+  vehicleInspectionId: string | null;
+}
+
+export interface MonthlyAuditPermissions {
   canRescheduleAudit: boolean;
   canInspectTires: boolean;
   canSubmitBap: boolean;
-  onOpenReschedule: (truck: TruckFleetTireItem) => void;
-  onNavigateTireInspection?: (truckId: string) => void;
-  onNavigateSurveyorInspection?: (unitCode: string) => void;
 }
 
-export interface TireAuditScheduleTableBodyProps {
-  rows: TruckFleetTireItem[];
-  canRescheduleAudit: boolean;
-  canInspectTires: boolean;
-  canSubmitBap: boolean;
-  onOpenReschedule: (truck: TruckFleetTireItem) => void;
-  onNavigateTireInspection?: (truckId: string) => void;
-  onNavigateSurveyorInspection?: (unitCode: string) => void;
+/**
+ * Historical Unit: status audit per bulan untuk strip 6 bulan
+ * ON_TIME ✓ · DISPENSED D · LATE ! · MISSED ✕ · CURRENT (bulan berjalan) · NO_DATA (belum terdaftar)
+ */
+export type AuditMonthStatus =
+  | "ON_TIME"
+  | "DISPENSED"
+  | "LATE"
+  | "MISSED"
+  | "CURRENT"
+  | "NO_DATA";
+
+export interface AuditMonthEntry {
+  monthKey: string;
+  status: AuditMonthStatus;
+  row: MonthlyAuditRow | null;
 }
 
-export type ComplianceRankingSortKey =
-  | "unit"
-  | "onTimeRate"
-  | "reschedules"
-  | "avgDelay"
-  | "tier";
+export type CurrentAuditState =
+  | "DONE"
+  | "IN_PROGRESS"
+  | "DISPENSED"
+  | "NOT_STARTED"
+  | "OVERDUE";
 
-export interface ComplianceRankingTableColumn {
-  key: ComplianceRankingSortKey | "monthlyProgress";
-  label: string;
-  sortable: boolean;
-  className?: string;
+export interface UnitAuditCompliance {
+  truck: TruckFleetTireItem;
+  months: AuditMonthEntry[]; // urut lama ➔ baru
+  closedMonthCount: number;
+  onTimeCount: number;
+  onTimeRatePercent: number | null;
+  tier: AuditComplianceTier | null;
+  dispensationCount: number;
+  avgDelayDays: number;
+  missedCount: number;
+  current: MonthlyAuditRow;
+  currentState: CurrentAuditState;
 }
 
-export type AuditHistorySortKey =
-  | "period"
-  | "unit"
-  | "dueDate"
-  | "delay"
-  | "surveyor";
-
-export interface AuditHistoryTableColumn {
-  key: AuditHistorySortKey | "tireStatus" | "bapStatus";
-  label: string;
-  sortable: boolean;
-  className?: string;
-}
-
-export interface AuditComplianceHistorySectionProps {
-  truckList: TruckFleetTireItem[];
-  complianceSummaries: TruckAuditComplianceSummary[];
-  historyRecords: MonthlyAuditHistoryRecord[];
-  historyTruckFilter: string;
-  onChangeHistoryTruckFilter: (truckId: string) => void;
-  onNavigateTireInspection?: (truckId: string) => void;
-  onNavigateSurveyorInspection?: (unitCode: string) => void;
-}
-
-export interface MonthlyInspectionSummaryCardsProps {
-  complianceSummaries: TruckAuditComplianceSummary[];
-  canInspectTires: boolean;
-  canSubmitBap: boolean;
-  onNavigateTireInspection?: (truckId: string) => void;
-  onNavigateSurveyorInspection?: (unitCode: string) => void;
-}
-
-export interface AuditComplianceRankingTableProps {
-  complianceSummaries: TruckAuditComplianceSummary[];
-  onNavigateTireInspection?: (truckId: string) => void;
-}
-
-export interface AuditMonthlyHistoryTableProps {
-  truckList: TruckFleetTireItem[];
-  historyRecords: MonthlyAuditHistoryRecord[];
-  historyTruckFilter: string;
-  onChangeHistoryTruckFilter: (truckId: string) => void;
-  onNavigateTireInspection?: (truckId: string) => void;
-}
-
-export interface AuditComplianceRankingTableHeaderProps {
-  getSortDirection: (key: ComplianceRankingSortKey) => SortDirection | null;
-  onSort: (key: ComplianceRankingSortKey) => void;
-}
-
-export interface AuditComplianceRankingTableRowProps {
-  item: TruckAuditComplianceSummary;
-  onNavigateTireInspection?: (truckId: string) => void;
-}
-
-export interface AuditComplianceRankingTableBodyProps {
-  rows: TruckAuditComplianceSummary[];
-  onNavigateTireInspection?: (truckId: string) => void;
-}
+export type ComplianceTierFilter = "ALL" | AuditComplianceTier;
