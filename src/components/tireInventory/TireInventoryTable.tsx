@@ -37,6 +37,7 @@ export default function TireInventoryTable({
   onSelectLifecycle,
   onOpenDisposal,
   onReturnFromRetread,
+  onRequestSale,
 }: TireInventoryTableProps) {
   const { canCompleteRetread, canDisposeTire } = usePermissions();
 
@@ -90,6 +91,7 @@ export default function TireInventoryTable({
           onSelectLifecycle={onSelectLifecycle}
           onOpenDisposal={onOpenDisposal}
           onReturnFromRetread={onReturnFromRetread}
+          onRequestSale={onRequestSale}
         />
       </Table>
 

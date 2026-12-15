@@ -30,3 +30,4 @@ export { default as Tabs, type TabItem } from "./Tabs";
 export { default as FilterChips, type FilterChipItem } from "./FilterChips";
 export { default as SimplePager } from "./SimplePager";
 export { default as FactCard } from "./FactCard";
+export { default as DataStatus } from "./DataStatus";

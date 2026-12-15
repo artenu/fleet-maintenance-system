@@ -1,5 +1,7 @@
 // src/views/TireHistoryView.tsx
+import { useState } from "react";
 import { Download } from "lucide-react";
+import { usePermissions } from "@/hooks/auth";
 import { useTireMutationLog } from "@/hooks/history";
 import {
   MUTATION_FILTER_KINDS,
@@ -16,6 +18,7 @@ import {
   Select,
   type FilterChipItem,
 } from "@/components/common";
+import { TireDetailModal } from "@/components/tireDetail";
 import { MutationFeed, MutationLegend } from "@/components/tireHistory";
 import { downloadCsv } from "@/utils/exportCsv";
 import {
@@ -30,6 +33,10 @@ export interface TireHistoryViewProps {
 /** Log Mutasi & Rotasi — feed aktivitas per hari + diagram posisi (desain 1b · A) */
 export default function TireHistoryView({ records }: TireHistoryViewProps) {
   const log = useTireMutationLog(records);
+  const { canViewFinancials } = usePermissions();
+  const [selectedTireId, setSelectedTireId] = useState<string | null>(null);
+  const selectedRecord =
+    records.find((record) => record.tireId === selectedTireId) ?? null;
   const rangeLabel =
     MUTATION_RANGE_OPTIONS.find((o) => o.value === log.range)?.label ?? "";
 
@@ -116,7 +123,11 @@ export default function TireHistoryView({ records }: TireHistoryViewProps) {
           )}
         </Card>
       ) : (
-        <MutationFeed entries={log.visibleEntries} today={log.today} />
+        <MutationFeed
+          entries={log.visibleEntries}
+          today={log.today}
+          onSelectTire={setSelectedTireId}
+        />
       )}
 
       {log.hasMore && (
@@ -127,6 +138,13 @@ export default function TireHistoryView({ records }: TireHistoryViewProps) {
           Tampilkan lebih banyak
         </button>
       )}
+
+      <TireDetailModal
+        key={selectedTireId ?? "none"}
+        record={selectedRecord}
+        onClose={() => setSelectedTireId(null)}
+        canViewFinancials={canViewFinancials}
+      />
     </Container>
   );
 }

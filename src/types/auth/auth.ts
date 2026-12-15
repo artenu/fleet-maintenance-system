@@ -23,11 +23,13 @@ export interface AuthUser {
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   ADMIN: "Admin Sistem",
+  FINANCE_HEAD: "Kepala Finance",
+  FINANCE: "Staf Finance",
   HEAD_MECHANIC: "Kepala Mekanik",
-  SURVEYOR: "Surveyor Lapangan PT ALN",
-  WAREHOUSE_ADMIN: "Admin Gudang",
-  FINANCE: "Finance",
-  VIEWER: "Manajemen (Read-Only)",
+  MECHANIC: "Mekanik",
+  WAREHOUSE_HEAD: "Kepala Gudang",
+  WAREHOUSE_ADMIN: "Staf Gudang",
+  VIEWER: "Direktur / Manajemen",
 };
 
 export function mapApiUserToAuthUser(user: ApiUser): AuthUser {
@@ -62,14 +64,34 @@ export const mockCurrentSurveyor: AuthUser = {
   email: "eko.wahyudi@fms.local",
   nik: "SRV-2026-042",
   name: "Budi Santoso",
-  role: "SURVEYOR",
+  role: "MECHANIC",
   status: "ACTIVE",
-  roleLabel: ROLE_LABELS.SURVEYOR,
+  roleLabel: ROLE_LABELS.MECHANIC,
   poolLocation: "Pool Cakung - Jakarta Timur",
 };
 
 export const mockUsersByRole: Record<UserRole, AuthUser> = {
-  SURVEYOR: mockCurrentSurveyor,
+  MECHANIC: mockCurrentSurveyor,
+  FINANCE_HEAD: {
+    id: "USR-FIN-001",
+    email: "fika@fms.local",
+    nik: "-",
+    name: "Fika",
+    role: "FINANCE_HEAD",
+    status: "ACTIVE",
+    roleLabel: ROLE_LABELS.FINANCE_HEAD,
+    poolLocation: "Pool Cakung - Jakarta Timur",
+  },
+  WAREHOUSE_HEAD: {
+    id: "USR-WH-002",
+    email: "heny@fms.local",
+    nik: "-",
+    name: "Heny",
+    role: "WAREHOUSE_HEAD",
+    status: "ACTIVE",
+    roleLabel: ROLE_LABELS.WAREHOUSE_HEAD,
+    poolLocation: "Pool Cakung - Jakarta Timur",
+  },
   HEAD_MECHANIC: {
     id: "USR-MECH-012",
     email: "agus.supriyadi@fms.local",

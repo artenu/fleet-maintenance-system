@@ -14,6 +14,8 @@ export interface FleetHealthDashboardViewProps {
   chassisList: ChassisTrailerAsset[];
   warehouseTires: TireAsset[];
   lifecycleRecords: TireLifecycleRecord[];
+  inspections?: LatestVehicleInspection[]; // data BE (default: mock BAP)
+  auditRows?: Map<string, MonthlyAuditRow>; // data BE (default: hitung dari mock)
   onOpenDigitalTwin: (unitCode: string) => void;
   onOpenBap: (unitCode: string) => void;
   onNavigateScheduling: () => void;

@@ -3,7 +3,7 @@ import { usePermissions } from "@/hooks/auth";
 import { useMonthlyAuditBoard } from "@/hooks/auditSchedule";
 import type { TireAuditScheduleViewProps } from "@/types/TireAuditScheduleView/TireAuditScheduleViewTypes";
 import { Container } from "@/components/layout";
-import { Button, Card } from "@/components/common";
+import { Button, Card, DataStatus } from "@/components/common";
 import { formatWeekdayDayMonth } from "@/utils/dateLabels";
 import { RescheduleAuditModal } from "@/components/auditSchedule";
 import {
@@ -46,6 +46,7 @@ export default function TireAuditScheduleView({
 
       <div className="flex items-start gap-6">
         <main className="flex flex-1 flex-col gap-3">
+          <DataStatus isLoading={board.isLoading} error={board.loadError} />
           {board.selectedDay && (
             <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
               <span className="text-[15px] text-slate-700">

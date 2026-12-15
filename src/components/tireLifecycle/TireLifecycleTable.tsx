@@ -1,4 +1,5 @@
 // src/components/tireLifecycle/TireLifecycleTable.tsx
+import { getConditionText } from "@/utils/tireManagement";
 import { ChevronRight } from "lucide-react";
 import {
   Table,
@@ -33,6 +34,13 @@ function ConditionCell({ record }: { record: TireLifecycleRecord }) {
     return (
       <span className="text-[13px] font-bold text-slate-500">
         {record.currentRetreadStatus}
+      </span>
+    );
+  }
+  if (record.sourceTire.conditionState) {
+    return (
+      <span className="text-[13px] font-bold text-amber-700">
+        {getConditionText(record.sourceTire)} · {record.currentRetreadStatus}
       </span>
     );
   }

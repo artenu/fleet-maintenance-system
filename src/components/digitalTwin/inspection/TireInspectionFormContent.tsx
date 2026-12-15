@@ -1,9 +1,12 @@
 // src/components/digitalTwin/inspection/TireInspectionFormContent.tsx
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/common";
 import { useTireInspectionForm } from "@/hooks/inspection";
-import type { TireInspectionFormContentProps } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
+import type {
+  SaveInspectionHandler,
+  TireInspectionFormContentProps,
+} from "@/types/DigitalTwinView/DigitalTwinViewTypes";
 import InspectionDamageSection from "./InspectionDamageSection";
 import InspectionIdentitySection from "./InspectionIdentitySection";
 import InspectionMeasurementsSection from "./InspectionMeasurementsSection";
@@ -68,10 +71,21 @@ export default function TireInspectionFormContent({
     currentOdometer,
   });
 
-  const handleSubmit = (e: FormEvent) => {
+  const [isSaving, setIsSaving] = useState<boolean>(false);
+
+  /** Simpan; saat ditolak BE form tetap terbuka */
+  const save = async (handler: SaveInspectionHandler): Promise<boolean> => {
+    setIsSaving(true);
+    const result = await handler(buildUpdatedTire(), odometer);
+    setIsSaving(false);
+    return result !== false;
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    onSaveInspection(buildUpdatedTire(), odometer);
-    onClose();
+    if (await save(onSaveInspection)) {
+      onClose();
+    }
   };
 
   return (
@@ -148,7 +162,7 @@ export default function TireInspectionFormContent({
           Tutup
         </Button>
         <div className="flex items-center gap-2">
-          <Button variant="secondary" type="submit">
+          <Button variant="secondary" type="submit" isLoading={isSaving}>
             Simpan Roda Ini
           </Button>
           {onSaveAndNext && (
@@ -157,9 +171,8 @@ export default function TireInspectionFormContent({
               type="button"
               icon={ArrowRight}
               iconPosition="right"
-              onClick={() => {
-                onSaveAndNext(buildUpdatedTire(), odometer);
-              }}>
+              isLoading={isSaving}
+              onClick={() => void save(onSaveAndNext)}>
               Simpan & Roda Berikutnya
             </Button>
           )}

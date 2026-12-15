@@ -15,7 +15,7 @@ interface SidebarInventoryMenuProps {
 }
 
 /**
- * Parent Sidebar Dedicated untuk Inventory Management (Ban Standby, Area Afkir/Scrap, & Sparepart)
+ * Parent Sidebar Dedicated untuk Inventory Management (Ban, Sparepart & Servis Berkala)
  */
 export default function SidebarInventoryMenu({
   activeView,

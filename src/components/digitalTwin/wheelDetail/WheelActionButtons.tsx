@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { Button, Badge } from "@/components/common";
 import { usePermissions } from "@/hooks/auth";
+import { USE_API_DATA } from "@/lib/api-client";
 import type { WheelActionButtonsProps } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
 
 /**
@@ -17,6 +18,7 @@ import type { WheelActionButtonsProps } from "@/types/DigitalTwinView/DigitalTwi
  */
 export default function WheelActionButtons({
   slot,
+  isSaving = false,
   onOpenInspection,
   onOpenRotation,
   onQuickSwapSpare,
@@ -56,8 +58,9 @@ export default function WheelActionButtons({
               variant="outline"
               size="sm"
               icon={RotateCw}
+              disabled={isSaving}
               onClick={onOpenRotation}>
-              Rotasi Ban
+              {USE_API_DATA ? "Rotasi / Lepas Ban" : "Rotasi Ban"}
             </Button>
           )}
           {canInspect && (
@@ -65,6 +68,7 @@ export default function WheelActionButtons({
               variant="primary"
               size="sm"
               icon={ClipboardCheck}
+              disabled={isSaving}
               onClick={onOpenInspection}
               className={!canWorkshop ? "col-span-2" : ""}>
               Audit Fisik
@@ -81,6 +85,7 @@ export default function WheelActionButtons({
               variant="outline"
               size="sm"
               icon={Disc3}
+              disabled={isSaving}
               onClick={onQuickSwapSpare}
               title="Tukar cepat dengan Ban Serep S1 saat kondisi darurat"
               className="border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100">
@@ -94,6 +99,7 @@ export default function WheelActionButtons({
                 variant="outline"
                 size="sm"
                 icon={Wrench}
+                disabled={isSaving}
                 onClick={onOpenOverrideModal}
                 title="Berikan toleransi +5.000 KM jika kondisi fisik tapak masih tebal"
                 className={`border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 ${
@@ -114,11 +120,12 @@ export default function WheelActionButtons({
       )}
 
       {/* Baris 3: Lepas & Afkirkan Ban langsung ke Area Scrap Gudang + Riwayat Mutasi */}
-      {slot.tire && canWorkshop && onRemoveToAfkir && (
+      {slot.tire && permissions.canAfkirTire && onRemoveToAfkir && (
         <Button
           variant="outline"
           size="sm"
           icon={Trash2}
+          disabled={isSaving}
           onClick={onRemoveToAfkir}
           className="w-full border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100 hover:border-rose-300 font-bold">
           Lepas &amp; Afkirkan Ban ke Gudang Scrap

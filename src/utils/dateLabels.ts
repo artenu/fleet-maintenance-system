@@ -90,9 +90,9 @@ export function diffInDays(a: string, b: string): number {
   return Math.round((end.getTime() - start.getTime()) / MS_PER_DAY);
 }
 
-/** Tanggal hari ini "YYYY-MM-DD" (zona waktu lokal) */
-export function getTodayDateOnly(): string {
-  return formatDateOnly(new Date());
+/** Tanggal hari ini "YYYY-MM-DD" (zona waktu lokal), atau tanggal dari `date` */
+export function getTodayDateOnly(date: Date = new Date()): string {
+  return formatDateOnly(date);
 }
 
 /** "2026-12-28" ➔ "2026-12" */

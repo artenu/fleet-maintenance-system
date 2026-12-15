@@ -61,6 +61,21 @@ export function getNextAuditWheelSlot(
 }
 
 /**
+ * Posisi ban terpasang berikutnya dalam urutan inspeksi (slot kosong dilewati)
+ */
+export function getNextTirePosition(
+  currentPosition: WheelPosition,
+  chassisType: string | undefined,
+  truckTires: TireAsset[],
+): WheelPosition {
+  const mounted = new Set(truckTires.map((tire) => tire.currentPosition));
+  const sequence = getAuditSequence(chassisType);
+  const start = sequence.indexOf(currentPosition) + 1;
+  const ordered = [...sequence.slice(start), ...sequence.slice(0, start)];
+  return ordered.find((position) => mounted.has(position)) ?? currentPosition;
+}
+
+/**
  * Menjalankan rotasi ban (Swap posisi atau Ganti dari Gudang)
  */
 export function executeTireRotation(

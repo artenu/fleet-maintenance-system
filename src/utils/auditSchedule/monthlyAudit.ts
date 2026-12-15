@@ -260,3 +260,9 @@ export function getPlannableDays(
     return { date, label: getPlannableDayLabel(date, today) };
   });
 }
+
+/** Jumlah unit yang auditnya belum selesai dan sudah lewat batas */
+export function countLateAudits(rows: Map<string, MonthlyAuditRow>): number {
+  return [...rows.values()].filter((row) => !row.isDone && row.daysDelay > 0)
+    .length;
+}

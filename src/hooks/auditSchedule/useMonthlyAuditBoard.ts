@@ -1,8 +1,14 @@
 // src/hooks/auditSchedule/useMonthlyAuditBoard.ts
 import { useMemo, useState } from "react";
 import { mockPastMonthlyAuditHistory } from "@/data/mockAuditHistory";
-import type { MonthlyAuditRow } from "@/types/TireAuditScheduleView";
+import { useMonthlyAuditsQuery } from "@/hooks/queries";
+import { USE_API_DATA } from "@/lib/api-client";
+import type {
+  AuditDispensationInput,
+  MonthlyAuditRow,
+} from "@/types/TireAuditScheduleView";
 import type { TruckFleetTireItem } from "@/types/TireManagement/tires";
+import { toMonthlyAuditRow } from "@/utils/apiAdapters";
 import {
   addDays,
   buildMonthlyAuditRow,
@@ -20,8 +26,11 @@ const DEFAULT_DISPENSATION_DAYS = 7;
 
 interface UseMonthlyAuditBoardProps {
   truckList: TruckFleetTireItem[];
-  onPlanAudit: (truckId: string, plannedDate: string | null) => void;
-  onRescheduleTruck: (truckId: string, reason: string, newDate: string) => void;
+  onPlanAudit: (row: MonthlyAuditRow, plannedDate: string | null) => void;
+  onRescheduleTruck: (
+    row: MonthlyAuditRow,
+    input: AuditDispensationInput,
+  ) => void;
 }
 
 /** Urutan "Belum selesai": lewat batas ➔ ada jadwal (terdekat) ➔ belum dijadwalkan */
@@ -79,11 +88,19 @@ export function useMonthlyAuditBoard({
 
   const isCurrentMonth = monthKey === currentMonthKey;
 
+  const apiAudits = useMonthlyAuditsQuery(monthKey, USE_API_DATA);
+
   const rows = useMemo(() => {
+    if (USE_API_DATA) {
+      const trucks = new Map(truckList.map((truck) => [truck.id, truck]));
+      return (apiAudits.data ?? []).map((audit) =>
+        toMonthlyAuditRow(audit, trucks),
+      );
+    }
     return truckList.map((truck) =>
       buildMonthlyAuditRow(truck, monthKey, mockPastMonthlyAuditHistory, today),
     );
-  }, [truckList, monthKey, today]);
+  }, [truckList, monthKey, today, apiAudits.data]);
 
   const pendingRows = useMemo(() => {
     return rows
@@ -148,7 +165,10 @@ export function useMonthlyAuditBoard({
   };
 
   const confirmPlan = (truckId: string, plannedDate: string | null) => {
-    onPlanAudit(truckId, plannedDate);
+    const row = rows.find((r) => r.truck.id === truckId);
+    if (row) {
+      onPlanAudit(row, plannedDate);
+    }
     setPlanningTruckId(null);
   };
 
@@ -171,17 +191,19 @@ export function useMonthlyAuditBoard({
     if (!dispensationRow || !dispensationDueDate || extendDays < 1) {
       return;
     }
-    onRescheduleTruck(
-      dispensationRow.truck.id,
-      dispensationReason.trim(),
-      dispensationDueDate,
-    );
+    onRescheduleTruck(dispensationRow, {
+      reason: dispensationReason.trim(),
+      newDueDate: dispensationDueDate,
+      extendDays,
+    });
     setDispensationRow(null);
   };
 
   return {
     today,
     monthKey,
+    isLoading: USE_API_DATA && apiAudits.isLoading,
+    loadError: USE_API_DATA ? apiAudits.error : null,
     isCurrentMonth,
     canGoNext: monthKey < currentMonthKey,
     goToMonth,

@@ -10,7 +10,9 @@ import {
   SidebarTireMenu,
   SidebarSchedulingMenu,
   SidebarInventoryMenu,
-  SidebarWorkshopMenu,
+  SidebarPurchasingMenu,
+  SidebarMasterDataMenu,
+  SidebarSettingsMenu,
 } from "./sidebar/index";
 
 // Re-export types agar App.tsx tetap kompatibel
@@ -114,8 +116,26 @@ export default function Sidebar({
             onToggleCollapse={onToggleCollapse}
           />
 
-          {/* Modul 5: Bengkel & Perawatan Pool */}
-          <SidebarWorkshopMenu
+          {/* Modul 5: Purchasing (Admin Sistem & Finance) */}
+          <SidebarPurchasingMenu
+            activeView={activeView}
+            onSelectView={onSelectView}
+            isCollapsed={isCollapsed}
+            onToggleCollapse={onToggleCollapse}
+          />
+
+          {/* Modul 6: Master Data (Gudang & Finance; Direktur melihat) */}
+          <SidebarMasterDataMenu
+            activeView={activeView}
+            onSelectView={onSelectView}
+            isCollapsed={isCollapsed}
+            onToggleCollapse={onToggleCollapse}
+          />
+
+          {/* Modul 7: Pengaturan (Admin Sistem & Direktur) */}
+          <SidebarSettingsMenu
+            activeView={activeView}
+            onSelectView={onSelectView}
             isCollapsed={isCollapsed}
             onToggleCollapse={onToggleCollapse}
           />

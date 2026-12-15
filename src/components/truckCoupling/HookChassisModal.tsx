@@ -13,7 +13,7 @@ function HookChassisModalContent({
   onSelectedChassisIdChange,
   availableChassis,
   onConfirmHook,
-}: Omit<HookChassisModalProps, "isOpen" | "selectedTruckId">) {
+}: Omit<HookChassisModalProps, "isOpen" | "selectedTruckId" | "truckUnitCode">) {
   const [lengthFilter, setLengthFilter] = useState<ChassisLengthFilter>("ALL");
 
   const filteredChassis = useMemo(() => {
@@ -174,6 +174,7 @@ export default function HookChassisModal({
   isOpen,
   onClose,
   selectedTruckId,
+  truckUnitCode,
   selectedChassisId,
   onSelectedChassisIdChange,
   overrideWheelConfig,
@@ -185,7 +186,7 @@ export default function HookChassisModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`Pasang Sasis ke Truk ${selectedTruckId}`}
+      title={`Pasang Sasis ke Truk ${truckUnitCode}`}
       description="Pilih panjang sasis dan unit sasis standby di pool untuk dikaitkan"
       size="md">
       <HookChassisModalContent

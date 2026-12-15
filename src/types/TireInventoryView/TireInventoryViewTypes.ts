@@ -7,6 +7,7 @@ import type {
   TireDisposalPayload,
   TireLifecycleRecord,
 } from "@/types/TireLifecycleView";
+import type { Notify } from "@/types/SparepartView";
 import type { SortDirection } from "@/types/components/common/commonTypes";
 
 /**
@@ -16,6 +17,9 @@ export interface TireInventoryViewProps {
   truckList: TruckFleetTireItem[];
   warehouseTires: TireAsset[];
   onReceiveNewTire?: () => void;
+  /** Data BE: tampilkan tab Perlu dibeli & PO ban dan Ajukan jual */
+  isApi?: boolean;
+  notify: Notify;
   initialRetreadFilter?: RetreadFilterType;
   lifecycleRecords?: TireLifecycleRecord[];
   onDisposeTire?: (payload: TireDisposalPayload) => void;
@@ -75,6 +79,8 @@ export interface TireInventoryTableProps {
   onSelectLifecycle?: (record: TireLifecycleRecord) => void;
   onOpenDisposal?: (record: TireLifecycleRecord) => void;
   onReturnFromRetread?: (tireId: string) => void;
+  /** Ban AFKIR: ajukan dijual ke Finance (hanya data BE) */
+  onRequestSale?: (tire: TireAsset) => void;
 }
 
 /**
@@ -137,6 +143,8 @@ export interface TireInventoryTableRowProps {
   onSelectLifecycle?: (record: TireLifecycleRecord) => void;
   onOpenDisposal?: (record: TireLifecycleRecord) => void;
   onReturnFromRetread?: (tireId: string) => void;
+  /** Ban AFKIR: ajukan dijual ke Finance (hanya data BE) */
+  onRequestSale?: (tire: TireAsset) => void;
 }
 
 export interface TireInventoryTableBodyProps {
@@ -148,4 +156,6 @@ export interface TireInventoryTableBodyProps {
   onSelectLifecycle?: (record: TireLifecycleRecord) => void;
   onOpenDisposal?: (record: TireLifecycleRecord) => void;
   onReturnFromRetread?: (tireId: string) => void;
+  /** Ban AFKIR: ajukan dijual ke Finance (hanya data BE) */
+  onRequestSale?: (tire: TireAsset) => void;
 }

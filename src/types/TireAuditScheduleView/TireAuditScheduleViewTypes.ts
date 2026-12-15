@@ -6,16 +6,17 @@ import type { TruckFleetTireItem } from "@/types/TireManagement/tires";
  */
 export interface TireAuditScheduleViewProps {
   truckList: TruckFleetTireItem[];
-  onPlanAudit: (truckId: string, plannedDate: string | null) => void;
-  onRescheduleTruck: (truckId: string, reason: string, newDate: string) => void;
+  onPlanAudit: (row: MonthlyAuditRow, plannedDate: string | null) => void;
+  onRescheduleTruck: (
+    row: MonthlyAuditRow,
+    input: AuditDispensationInput,
+  ) => void;
   onNavigateTireInspection?: (unitCode: string) => void;
   onNavigateSurveyorInspection?: (unitCode: string) => void;
 }
 
 export type AuditComplianceTier =
-  | "TERKONTROL_BAIK"
-  | "CUKUP_TERKONTROL"
-  | "KURANG_TERKONTROL";
+  "TERKONTROL_BAIK" | "CUKUP_TERKONTROL" | "KURANG_TERKONTROL";
 
 /**
  * Riwayat audit bulanan gabungan (Ban + Form Surveyor BAP) per unit per bulan (`monthly_audits`)
@@ -57,11 +58,7 @@ export interface RescheduleAuditModalProps {
  * selalu dihitung dari tanggal via getAuditStatus()
  */
 export type AuditStatus =
-  | "PENDING"
-  | "COMPLETED"
-  | "DUE_SOON"
-  | "RESCHEDULED"
-  | "OVERDUE";
+  "PENDING" | "COMPLETED" | "DUE_SOON" | "RESCHEDULED" | "OVERDUE";
 
 export interface AuditSchedule {
   period: string;
@@ -92,11 +89,7 @@ export interface AuditStepProgress {
 }
 
 export type MonthlyAuditNextAction =
-  | "DISPENSE"
-  | "PLAN"
-  | "INSPECT_TIRES"
-  | "FILL_BAP"
-  | "NONE";
+  "DISPENSE" | "PLAN" | "INSPECT_TIRES" | "FILL_BAP" | "NONE";
 
 export interface MonthlyAuditRow {
   truck: TruckFleetTireItem;
@@ -114,6 +107,14 @@ export interface MonthlyAuditRow {
   isOnTime: boolean;
   surveyorName: string;
   vehicleInspectionId: string | null;
+  auditId?: string; // id `monthly_audits` (hanya data API)
+}
+
+/** Dispensasi: batas baru (mock) atau jumlah hari perpanjangan (API) */
+export interface AuditDispensationInput {
+  reason: string;
+  newDueDate: string;
+  extendDays: number;
 }
 
 export interface MonthlyAuditPermissions {
@@ -127,12 +128,7 @@ export interface MonthlyAuditPermissions {
  * ON_TIME ✓ · DISPENSED D · LATE ! · MISSED ✕ · CURRENT (bulan berjalan) · NO_DATA (belum terdaftar)
  */
 export type AuditMonthStatus =
-  | "ON_TIME"
-  | "DISPENSED"
-  | "LATE"
-  | "MISSED"
-  | "CURRENT"
-  | "NO_DATA";
+  "ON_TIME" | "DISPENSED" | "LATE" | "MISSED" | "CURRENT" | "NO_DATA";
 
 export interface AuditMonthEntry {
   monthKey: string;
@@ -141,11 +137,7 @@ export interface AuditMonthEntry {
 }
 
 export type CurrentAuditState =
-  | "DONE"
-  | "IN_PROGRESS"
-  | "DISPENSED"
-  | "NOT_STARTED"
-  | "OVERDUE";
+  "DONE" | "IN_PROGRESS" | "DISPENSED" | "NOT_STARTED" | "OVERDUE";
 
 export interface UnitAuditCompliance {
   truck: TruckFleetTireItem;

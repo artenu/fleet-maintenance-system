@@ -1,5 +1,6 @@
 // src/types/TireLifecycleView/TireLifecycleViewTypes.ts
 import type {
+  BrandTier,
   TireAsset,
   RetreadStatus,
   RetreadCycleKey,
@@ -77,6 +78,7 @@ export interface TireLifecycleRecord {
   tireId: string;
   serialNumber: string;
   brand: string;
+  brandTier?: BrandTier; // dari master merk (API)
   size: string;
   productionYear: number;
   purchaseDate: string;
@@ -122,6 +124,8 @@ export interface TireDisposalPayload {
   reason: string;
   buyerName?: string;
   salePrice?: number;
+  /** Kuitansi / bukti transfer, wajib untuk SOLD */
+  proofFiles?: File[];
 }
 
 export interface TireLifecycleMetrics {

@@ -89,6 +89,14 @@ export interface TireAsset {
   installOdometer: number; // Odometer truk saat ban ini pertama dipasang
   lastInspectionPercent: number; // Fisik (%) dari surveyor terakhir
   lastInspectionDate: string | null;
+  /** Fisik belum diukur: hasil vulkanisir perlu inspeksi ulang; UNKNOWN = AFKIR tanpa ukuran */
+  conditionState?: "NEEDS_INSPECTION" | "UNKNOWN";
+  /** PO vulkanisir yang masih berjalan; isAtVendor = PO sudah disetujui */
+  retreadOrder?: {
+    poNumber: string;
+    supplierName: string;
+    isAtVendor: boolean;
+  } | null;
   isMechanicOverridden?: boolean; // True jika ada toleransi +5.000 KM mekanik
   overrideReason?: string;
   overrideApprovedBy?: string;
@@ -149,6 +157,7 @@ export interface TireAsset {
   disposalReason?: string; // Alasan / keterangan pemusnahan atau penjualan
   salePrice?: number; // Harga jual jika status akhir SOLD (RBAC Admin/Finance)
   buyerName?: string; // Nama pembeli / pengepul jika status akhir SOLD
+  saleRequestedAt?: string | null; // Ban AFKIR sudah diajukan untuk dijual ke Finance
   installDate?: string | null; // Tanggal pasang / ganti ban pada unit
   warehouseEntryDate?: string | null; // Tanggal masuk gudang (acuan exp 5 tahun)
   expiryDate?: string | null; // Tanggal kedaluwarsa ban (1 thn pakai baru / 5 thn gudang)
@@ -186,6 +195,7 @@ export interface ChassisTrailerAsset {
   lengthCategory: "20FT" | "40FT"; // Panjang sasis
   wheelCount: 14 | 18; // Edge case: Sasis 40ft bisa 14 ban atau 18 ban
   attachedHeadId: string | null; // ID Tractor Head yang sedang menggandeng
+  attachedHeadCode?: string | null; // Kode unit penarik untuk tampilan (id API = UUID)
   status: "ATTACHED" | "STANDALONE_POOL" | "UNDER_REPAIR";
   tires?: TireAsset[]; // Ban sasis (C1-C12) ikut melekat ke sasis saat Drop & Hook
 }

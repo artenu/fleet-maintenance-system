@@ -7,6 +7,7 @@ import type {
   UseTireRotationFormProps,
 } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
 import {
+  RETREAD_REASON,
   ROTATION_REASON_OPTIONS,
   SOURCE_DESTINATION_OPTIONS,
   BASE_WHEEL_POSITIONS,
@@ -101,9 +102,13 @@ export function useTireRotationForm({
         return `PELANGGARAN: Posisi ${sourceSlot.position} adalah Gandar Kemudi (Steer). Ban ${targetTire.serialNumber} berstatus ${targetTire.retreadStatus} dilarang dipasang ke Steer (Hanya diizinkan R0 atau R1)!`;
       }
     } else {
+      if (mode === "REPLACE_FROM_WAREHOUSE" && !selectedWarehouseTire) {
+        return "Tidak ada ban siap pakai di gudang.";
+      }
       const isSourceSteer =
         sourceSlot.position === "H1" || sourceSlot.position === "H2";
       if (
+        mode === "REPLACE_FROM_WAREHOUSE" &&
         isSourceSteer &&
         selectedWarehouseTire &&
         selectedWarehouseTire.retreadStatus !== "R0" &&
@@ -151,7 +156,7 @@ export function useTireRotationForm({
       if (isSourceSteer && targetTire && targetTire.retreadStatus === "R1") {
         return `PERINGATAN STEER (R1): Ban ${targetTire.serialNumber} sudah vulkanisir 1x (R1) dan akan dipindahkan ke gandar kemudi depan (${sourceSlot.position}). Pastikan kondisi karkas aman atau prioritaskan Ban Baru (R0).`;
       }
-    } else {
+    } else if (mode === "REPLACE_FROM_WAREHOUSE") {
       const isSourceSteer =
         sourceSlot.position === "H1" || sourceSlot.position === "H2";
       if (
@@ -173,6 +178,13 @@ export function useTireRotationForm({
     selectedWarehouseTire,
   ]);
 
+  const handleChangeSourceDestination = (dest: SourceTireDestination) => {
+    setSourceDestination(dest);
+    if (dest === "VULKANISIR") {
+      setReason(RETREAD_REASON);
+    }
+  };
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (violationError) {
@@ -188,7 +200,7 @@ export function useTireRotationForm({
       warehouseTireToInstall:
         mode === "REPLACE_FROM_WAREHOUSE" ? selectedWarehouseTire : undefined,
       sourceTireDestination:
-        mode === "REPLACE_FROM_WAREHOUSE" ? sourceDestination : undefined,
+        mode === "SWAP_POSITION" ? undefined : sourceDestination,
       reason,
       mechanicPic,
       odometer: currentOdometer,
@@ -209,7 +221,7 @@ export function useTireRotationForm({
     setWarehouseTireId,
     selectedWarehouseTire,
     sourceDestination,
-    setSourceDestination,
+    setSourceDestination: handleChangeSourceDestination,
     reason,
     setReason,
     mechanicPic,

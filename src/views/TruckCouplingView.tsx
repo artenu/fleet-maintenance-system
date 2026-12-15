@@ -15,6 +15,7 @@ import { Link2 } from "lucide-react";
 export default function TruckCouplingView({
   truckList,
   chassisList,
+  isSaving = false,
   onCouple,
   onUncouple,
 }: TruckCouplingViewProps) {
@@ -49,7 +50,7 @@ export default function TruckCouplingView({
       <Grid cols={2} smCols={4} gap="sm">
         <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
           <span className="text-[10px] font-bold text-slate-400 uppercase block">
-            Total Sasis di Pool
+            Total Sasis
           </span>
           <span className="text-xl font-black text-slate-900">
             {chassisList.length} Unit
@@ -89,6 +90,7 @@ export default function TruckCouplingView({
         truckList={truckList}
         chassisList={chassisList}
         availableChassisCount={availableChassis.length}
+        isSaving={isSaving}
         onOpenHookModal={handleOpenHookModal}
         onUncouple={onUncouple}
       />
@@ -101,6 +103,9 @@ export default function TruckCouplingView({
         isOpen={isHookModalOpen}
         onClose={() => setIsHookModalOpen(false)}
         selectedTruckId={selectedTruckId}
+        truckUnitCode={
+          truckList.find((truck) => truck.id === selectedTruckId)?.unitCode ?? ""
+        }
         selectedChassisId={selectedChassisId}
         onSelectedChassisIdChange={setSelectedChassisId}
         overrideWheelConfig={overrideWheelConfig}

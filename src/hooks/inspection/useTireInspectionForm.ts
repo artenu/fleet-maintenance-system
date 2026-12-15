@@ -22,6 +22,7 @@ import {
   getTotalPunctureCount,
   addYearsToDateString,
 } from "@/utils/tireManagement/tireCalculations";
+import { USE_API_DATA } from "@/lib/api-client";
 import { TIRE_THRESHOLDS } from "@/constants/truck/tireRules";
 
 // Re-export untuk backward-compatibility
@@ -47,6 +48,29 @@ function buildInitialPunctureByCycle(tire: TireAsset): TirePunctureByCycle {
   };
 }
 
+interface InitialFindings {
+  damages: string[];
+  notes: string;
+  photos: string[];
+  recommendation?: ActionRecommendation;
+}
+
+/**
+ * Temuan awal form. Data API: setiap inspeksi adalah catatan baru, jadi cacat,
+ * catatan, dan foto inspeksi sebelumnya tidak ikut disalin.
+ */
+function getInitialFindings(tire: TireAsset): InitialFindings {
+  if (USE_API_DATA) {
+    return { damages: [], notes: "", photos: [] };
+  }
+  return {
+    damages: tire.visualDamages ?? [],
+    notes: tire.inspectionNotes ?? "",
+    photos: getTirePhotos(tire),
+    recommendation: tire.actionRecommendation,
+  };
+}
+
 /**
  * Custom hook untuk mengelola state, perhitungan validasi teknis, multi-foto, & riwayat tambal ban lapangan
  */
@@ -61,6 +85,8 @@ export function useTireInspectionForm({
   const isSteer = axleType === "steer";
   const initialPercent =
     tire.lastInspectionPercent || INSPECTION_THRESHOLDS.DEFAULT_INITIAL_PERCENT;
+
+  const [initialFindings] = useState(() => getInitialFindings(tire));
 
   // State Formulir Inspeksi Lapangan
   const [serialNumber, setSerialNumber] = useState<string>(tire.serialNumber);
@@ -82,21 +108,21 @@ export function useTireInspectionForm({
   const [physicalPercent, setPhysicalPercent] =
     useState<number>(initialPercent);
   const [visualDamages, setVisualDamages] = useState<string[]>(
-    tire.visualDamages || [],
+    initialFindings.damages,
   );
   const [punctureByCycle, setPunctureByCycle] = useState<TirePunctureByCycle>(
     () => buildInitialPunctureByCycle(tire),
   );
   const [actionRecommendation, setActionRecommendation] =
     useState<ActionRecommendation>(
-      tire.actionRecommendation ||
+      initialFindings.recommendation ||
         (initialPercent < INSPECTION_THRESHOLDS.CRITICAL_PHYSICAL_PERCENT
           ? "REPLACE_SERVICE"
           : "KEEP"),
     );
-  const [notes, setNotes] = useState<string>(tire.inspectionNotes || "");
-  const [photoPreviews, setPhotoPreviews] = useState<string[]>(() =>
-    getTirePhotos(tire),
+  const [notes, setNotes] = useState<string>(initialFindings.notes);
+  const [photoPreviews, setPhotoPreviews] = useState<string[]>(
+    initialFindings.photos,
   );
 
   const currentUser = useCurrentUser();

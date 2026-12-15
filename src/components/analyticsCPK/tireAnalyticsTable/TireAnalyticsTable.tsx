@@ -89,7 +89,7 @@ export default function TireAnalyticsTable({
         itemLabel="merk"
       />
 
-      <TireAnalyticsInsightBanner canViewFinancials={canViewFinancials} />
+      <TireAnalyticsInsightBanner />
     </Card>
   );
 }
