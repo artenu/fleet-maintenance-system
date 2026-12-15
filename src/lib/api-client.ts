@@ -33,7 +33,8 @@ export const API_BASE_URL =
 
 export const API_ORIGIN = (() => {
   try {
-    return new URL(API_BASE_URL).origin;
+    // Base relatif ("/api/v1") berarti API satu alamat dengan aplikasi
+    return new URL(API_BASE_URL, window.location.origin).origin;
   } catch {
     return "http://localhost:3001";
   }
@@ -49,7 +50,18 @@ export function resolveApiUrl(pathOrUrl: string): string {
   return new URL(pathOrUrl, API_ORIGIN).href;
 }
 
-export const USE_API_MOCK = import.meta.env.VITE_USE_MOCK !== "false";
+/** Build production selalu memakai BE, kecuali flag mock diisi "true" dengan sengaja. */
+export const USE_API_MOCK = import.meta.env.PROD
+  ? import.meta.env.VITE_USE_MOCK === "true"
+  : import.meta.env.VITE_USE_MOCK !== "false";
+
+/**
+ * Halaman redesign (Jadwal Audit, Historical Unit, Log Mutasi, Historical Ban,
+ * Dashboard Armada) mengambil data dari BE. Default: data mock di dev, BE di production.
+ */
+export const USE_API_DATA = import.meta.env.PROD
+  ? import.meta.env.VITE_USE_API !== "false"
+  : import.meta.env.VITE_USE_API === "true";
 
 type AccessTokenGetter = () => string | null;
 type AccessTokenRefresher = () => Promise<string | null>;

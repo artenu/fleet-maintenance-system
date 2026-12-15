@@ -2,8 +2,8 @@
 import type {
   BrandTier,
   TruckFleetTireItem,
-  TireAsset,
 } from "@/types/TireManagement/tires";
+import type { TireLifecycleRecord } from "@/types/TireLifecycleView";
 import type { SortDirection } from "@/types/components/common/commonTypes";
 
 /**
@@ -13,13 +13,16 @@ export interface BrandAnalyticsItem {
   id: string;
   brandName: string;
   tier: BrandTier;
-  standardPrice: number;
-  averageKmRun: number;
-  cpkValue: number; // Cost-Per-Kilometer (Rp / KM)
-  testedSampleCount: number;
-  recommendedAxle: string;
-  efficiencyRating: "EXCELLENT" | "GOOD" | "AVERAGE";
+  averageCost: number | null; // Harga beli + vulkanisir rata-rata per ban (null = tidak tercatat / tanpa akses)
+  averageKmRun: number; // Rata-rata KM ban yang sudah jalan
+  cpkValue: number | null; // Cost-Per-Kilometer (Rp / KM)
+  tireCount: number;
+  usedCount: number; // Ban yang sudah menempuh jarak (dasar hitungan)
+  efficiencyRating: EfficiencyRating;
 }
+
+/** Dibanding rata-rata CPK armada; NO_DATA = KM masih sedikit atau harga kosong */
+export type EfficiencyRating = "EXCELLENT" | "GOOD" | "AVERAGE" | "NO_DATA";
 
 /**
  * Pilihan pengurutan pada tabel analitik CPK
@@ -31,11 +34,9 @@ export type AnalyticsSortBy = "CPK_ASC" | "KM_DESC" | "PRICE_ASC";
  */
 export interface AnalyticsMetrics {
   totalSample: number;
-  avgCpk: number;
-  bestValueBrandName: string;
-  bestValueCpk: number;
-  topMileageBrandName: string;
-  topMileageKm: number;
+  avgCpk: number | null;
+  bestValueBrandName: string | null;
+  bestValueCpk: number | null;
   highestCostTruck: TruckCostAnalyticsItem | null;
   longestServiceLifeTruck: TruckCostAnalyticsItem | null;
 }
@@ -54,19 +55,11 @@ export interface TireAnalyticsTableProps {
 }
 
 /**
- * Props untuk hook useTireAnalytics
- */
-export interface UseTireAnalyticsProps {
-  truckList?: TruckFleetTireItem[];
-  warehouseTires?: TireAsset[];
-}
-
-/**
  * Props utama untuk tampilan TireAnalyticsView
  */
 export interface TireAnalyticsViewProps {
-  truckList?: TruckFleetTireItem[];
-  warehouseTires?: TireAsset[];
+  truckList: TruckFleetTireItem[];
+  records: TireLifecycleRecord[];
 }
 
 /**
@@ -115,12 +108,13 @@ export type BrandAnalyticsSortKey =
   | "brand"
   | "tier"
   | "price"
+  | "tires"
   | "mileage"
   | "cpk"
   | "efficiency";
 
 export interface BrandAnalyticsTableColumn {
-  key: BrandAnalyticsSortKey | "recommendedAxle";
+  key: BrandAnalyticsSortKey;
   label: string;
   sortable: boolean;
   className?: string;
@@ -185,9 +179,5 @@ export interface TireAnalyticsTableRowProps {
 
 export interface TireAnalyticsTableBodyProps {
   rows: BrandAnalyticsItem[];
-  canViewFinancials: boolean;
-}
-
-export interface TireAnalyticsInsightBannerProps {
   canViewFinancials: boolean;
 }

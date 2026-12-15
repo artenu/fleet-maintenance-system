@@ -52,6 +52,7 @@ export type TireMaintenanceView =
   | "fleet-health"
   | "coupling"
   | "vehicle-inspection"
+  | "work-orders"
   | "digital-twin"
   | "add-truck"
   | "inventory"
@@ -60,7 +61,12 @@ export type TireMaintenanceView =
   | "tire-lifecycle"
   | "cpk-analytics"
   | "audit-schedule"
-  | "audit-history";
+  | "audit-history"
+  | "spareparts"
+  | "suppliers"
+  | "purchasing"
+  | "service-schedule"
+  | "users";
 
 export interface SidebarProps {
   activeView: TireMaintenanceView;

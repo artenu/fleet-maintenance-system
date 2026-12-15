@@ -1,4 +1,5 @@
 // src/components/digitalTwin/rotation/SourceTireInfoCard.tsx
+import { getConditionText } from "@/utils/tireManagement";
 import { Badge } from "@/components/common";
 import type { SourceTireInfoCardProps } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
 
@@ -20,7 +21,7 @@ export default function SourceTireInfoCard({
           </strong>
           <p className="text-slate-600">
             {sourceTire.brand} ({sourceTire.size}) • Fisik:{" "}
-            <strong>{sourceTire.lastInspectionPercent}%</strong>
+            <strong>{getConditionText(sourceTire)}</strong>
           </p>
         </div>
         <Badge variant={sourceTire.retreadStatus === "R0" ? "info" : "warning"}>

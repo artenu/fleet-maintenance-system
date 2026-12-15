@@ -19,6 +19,7 @@ export default function DigitalTwinView({
   warehouseTires = [],
   truckList = [],
   onSelectTruck,
+  isSaving = false,
   selectedSlot,
   onSelectSlot,
   onOpenInspection,
@@ -147,6 +148,7 @@ export default function DigitalTwinView({
         </div>
 
         <SelectedWheelDetailCard
+          isSaving={isSaving}
           selectedSlot={selectedSlot}
           hasNoTires={hasNoTires}
           onOpenInspection={onOpenInspection}
@@ -164,6 +166,7 @@ export default function DigitalTwinView({
         selectedSlot={selectedSlot}
         truckList={truckList}
         warehouseTires={warehouseTires}
+        isSaving={isSaving}
         isOverrideModalOpen={isOverrideModalOpen}
         onCloseOverrideModal={() => setIsOverrideModalOpen(false)}
         mechanicName={mechanicName}

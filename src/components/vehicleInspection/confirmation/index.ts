@@ -3,10 +3,7 @@ export { default as DriverPhotoUploadCard } from "./DriverPhotoUploadCard";
 export type { DriverPhotoUploadCardProps } from "./DriverPhotoUploadCard";
 
 export { default as FitForDispatchCard } from "./FitForDispatchCard";
-export type {
-  FitForDispatchCardProps,
-  InspectionMetricsData,
-} from "./FitForDispatchCard";
+export type { FitForDispatchCardProps } from "./FitForDispatchCard";
 
 export { default as BapSignaturesCard } from "./BapSignaturesCard";
 export type { BapSignaturesCardProps } from "./BapSignaturesCard";

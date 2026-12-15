@@ -1,19 +1,10 @@
 // src/components/vehicleInspection/confirmation/FitForDispatchCard.tsx
 import { ShieldCheck, CheckCircle2, AlertTriangle } from "lucide-react";
 import { Card, Badge, TextArea } from "@/components/common";
-
-export interface InspectionMetricsData {
-  totalDefectsCount: number;
-  damagedComponentsCount: number;
-  missingToolsCount: number;
-  damagedToolsCount: number;
-  hasBatteryIssues: boolean;
-  isFitForOperation: boolean;
-  hasDriverPhoto: boolean;
-}
+import type { BapMetrics } from "@/types/VehicleInspection";
 
 export interface FitForDispatchCardProps {
-  metrics: InspectionMetricsData;
+  metrics: BapMetrics;
   overallNotes: string;
   onChangeOverallNotes: (notes: string) => void;
 }
@@ -60,7 +51,9 @@ export default function FitForDispatchCard({
             <p className="text-xs text-slate-600">
               {metrics.isFitForOperation
                 ? "Seluruh perlengkapan, dokumen legalitas, 50 komponen fisik, dan aki unit dalam kondisi aman."
-                : `Ditemukan total ${metrics.totalDefectsCount} temuan/cacat yang perlu diperhatikan sebelum surat jalan dirilis.`}
+                : metrics.totalDefectsCount > 0
+                  ? `Ada ${metrics.totalDefectsCount} temuan yang perlu ditangani sebelum unit jalan.`
+                  : "Aki perlu ditangani sebelum unit jalan."}
             </p>
           </div>
         </div>
@@ -69,8 +62,8 @@ export default function FitForDispatchCard({
           variant={metrics.isFitForOperation ? "success" : "warning"}
           className="text-xs font-bold py-1 px-3">
           {metrics.isFitForOperation
-            ? "Siap Muat Pelabuhan"
-            : "Perlu Verifikasi Workshop"}
+            ? "Siap jalan"
+            : "Perlu tindakan mekanik"}
         </Badge>
       </div>
 
@@ -100,13 +93,13 @@ export default function FitForDispatchCard({
         </div>
         <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
           <span className="text-[10px] text-slate-500 block">
-            Status Gembok Aki
+            Aki & gembok
           </span>
           <span
             className={`text-sm font-black ${
               !metrics.hasBatteryIssues ? "text-emerald-700" : "text-rose-700"
             }`}>
-            {!metrics.hasBatteryIssues ? "Aman Terkunci" : "Ada Kendala"}
+            {!metrics.hasBatteryIssues ? "Aman" : "Ada kendala"}
           </span>
         </div>
       </div>

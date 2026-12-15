@@ -433,13 +433,13 @@ export const INITIAL_PHYSICAL_CHECK_ITEMS: PhysicalCheckItem[] = [
  */
 export const DEFAULT_BATTERY_CHECK: BatteryCheckData = {
   battery1: {
-    brand: "GS Astra / Yuasa",
+    brand: "",
     serialNumber: "",
     condition: "B",
     notes: "",
   },
   battery2: {
-    brand: "GS Astra / Yuasa",
+    brand: "",
     serialNumber: "",
     condition: "B",
     notes: "",

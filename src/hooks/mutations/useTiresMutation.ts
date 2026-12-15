@@ -1,70 +1,128 @@
 // src/hooks/mutations/useTiresMutation.ts
 // TanStack Mutation write hooks (POST/PATCH/DELETE) separated from queries in src/hooks/queries/
-import {
-  useMutation,
-  useQueryClient,
-  type QueryClient,
-  type UseMutationOptions,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ApiError } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
-import {
-  tireService,
-  type AfkirTirePayload,
-  type MountTirePayload,
-} from "@/services/tireService";
-import { type TireAsset } from "@/types/TireManagement/tires";
+import { attachmentService } from "@/services/attachmentService";
+import { tireService } from "@/services/tireService";
+import type {
+  CreateTireInspectionDto,
+  DisposeTireDto,
+  MechanicOverrideDto,
+  MountTireDto,
+  MoveTireDto,
+  ReplaceTireDto,
+  RequestTireSaleDto,
+  TireActionResultDto,
+  TireDto,
+  UnmountTireDto,
+} from "@/types/apiDtos";
 
-async function invalidateTireDomainQueries(
-  queryClient: QueryClient,
-): Promise<void> {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: queryKeys.tires.all }),
-    queryClient.invalidateQueries({ queryKey: queryKeys.vehicles.all }),
-    queryClient.invalidateQueries({ queryKey: queryKeys.fleetHealth.all }),
-  ]);
-}
-
-export interface MountTireVariables {
+export interface DisposeTireVariables {
   tireId: string;
-  payload: MountTirePayload;
+  payload: DisposeTireDto;
 }
 
-export function useMountTireMutation(
-  options?: UseMutationOptions<TireAsset, ApiError, MountTireVariables>,
-) {
-  const queryClient = useQueryClient();
+export interface RequestTireSaleVariables {
+  tireId: string;
+  payload: RequestTireSaleDto;
+}
 
-  return useMutation<TireAsset, ApiError, MountTireVariables>({
-    mutationFn: ({ tireId, payload }) => tireService.mount(tireId, payload),
-    ...options,
-    onSuccess: async (data, variables, onMutateResult, context) => {
-      await invalidateTireDomainQueries(queryClient);
-      if (options?.onSuccess) {
-        await options.onSuccess(data, variables, onMutateResult, context);
-      }
+/** Ajukan ban AFKIR untuk dijual; Finance mencatat penjualannya */
+export function useRequestTireSaleMutation() {
+  const queryClient = useQueryClient();
+  return useMutation<TireActionResultDto, ApiError, RequestTireSaleVariables>({
+    mutationFn: ({ tireId, payload }) =>
+      tireService.requestSale(tireId, payload),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.tires.all }),
+  });
+}
+
+/** Tetapkan status akhir ban afkir (SCRAPPED / SOLD) */
+export function useDisposeTireMutation() {
+  const queryClient = useQueryClient();
+  return useMutation<TireDto, ApiError, DisposeTireVariables>({
+    mutationFn: ({ tireId, payload }) => tireService.dispose(tireId, payload),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.tires.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.fleetHealth.all }),
+      ]);
     },
   });
 }
 
-export interface AfkirTireVariables {
+interface TireVariables<TPayload> {
   tireId: string;
-  payload: AfkirTirePayload;
+  payload: TPayload;
 }
 
-export function useAfkirTireMutation(
-  options?: UseMutationOptions<TireAsset, ApiError, AfkirTireVariables>,
+type WithPhotos<TPayload> = Omit<TPayload, "attachmentIds"> & {
+  photos: File[];
+};
+
+/** Aksi bengkel mengubah ban, kondisi armada, dan (untuk inspeksi) audit bulanan */
+function useTireWorkshopMutation<TPayload, TResult>(
+  mutationFn: (variables: TireVariables<TPayload>) => Promise<TResult>,
 ) {
   const queryClient = useQueryClient();
-
-  return useMutation<TireAsset, ApiError, AfkirTireVariables>({
-    mutationFn: ({ tireId, payload }) => tireService.afkir(tireId, payload),
-    ...options,
-    onSuccess: async (data, variables, onMutateResult, context) => {
-      await invalidateTireDomainQueries(queryClient);
-      if (options?.onSuccess) {
-        await options.onSuccess(data, variables, onMutateResult, context);
-      }
+  return useMutation<TResult, ApiError, TireVariables<TPayload>>({
+    mutationFn,
+    // Juga saat gagal: data bisa sudah diubah pengguna lain
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tires.all });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.fleetHealth.all,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.monthlyAudits.all,
+      });
     },
   });
 }
+
+export const useMountTireMutation = () =>
+  useTireWorkshopMutation<MountTireDto, TireActionResultDto>(
+    ({ tireId, payload }) => tireService.mount(tireId, payload),
+  );
+
+export const useUnmountTireMutation = () =>
+  useTireWorkshopMutation<UnmountTireDto, TireActionResultDto>(
+    ({ tireId, payload }) => tireService.unmount(tireId, payload),
+  );
+
+export const useMoveTireMutation = () =>
+  useTireWorkshopMutation<MoveTireDto, TireActionResultDto>(
+    ({ tireId, payload }) => tireService.move(tireId, payload),
+  );
+
+export const useReplaceTireMutation = () =>
+  useTireWorkshopMutation<ReplaceTireDto, TireActionResultDto>(
+    ({ tireId, payload }) => tireService.replace(tireId, payload),
+  );
+
+/** Toleransi +5.000 KM (foto wajib) */
+export const useOverrideTireMutation = () =>
+  useTireWorkshopMutation<WithPhotos<MechanicOverrideDto>, TireActionResultDto>(
+    async ({ tireId, payload: { photos, ...payload } }) =>
+      tireService.override(tireId, {
+        ...payload,
+        attachmentIds: await attachmentService.uploadAll(
+          photos,
+          "TIRE_OVERRIDE_PHOTO",
+        ),
+      }),
+  );
+
+export const useInspectTireMutation = () =>
+  useTireWorkshopMutation<WithPhotos<CreateTireInspectionDto>, null>(
+    async ({ tireId, payload: { photos, ...payload } }) =>
+      tireService.inspect(tireId, {
+        ...payload,
+        attachmentIds: await attachmentService.uploadAll(
+          photos,
+          "TIRE_INSPECTION_PHOTO",
+        ),
+      }),
+  );

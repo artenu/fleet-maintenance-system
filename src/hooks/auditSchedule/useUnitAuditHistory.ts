@@ -2,11 +2,18 @@
 import { useMemo, useState } from "react";
 import { mockPastMonthlyAuditHistory } from "@/data/mockAuditHistory";
 import { UNIT_HISTORY_MONTH_COUNT } from "@/constants/auditSchedule";
+import {
+  useAuditComplianceQuery,
+  useMonthlyAuditsQuery,
+} from "@/hooks/queries";
+import { USE_API_DATA } from "@/lib/api-client";
+import type { ComplianceItemDto, MonthlyAuditDto } from "@/types/apiDtos";
 import type {
   ComplianceTierFilter,
   UnitAuditCompliance,
 } from "@/types/TireAuditScheduleView";
 import type { TruckFleetTireItem } from "@/types/TireManagement/tires";
+import { toMonthlyAuditRow, toUnitCompliance } from "@/utils/apiAdapters";
 import {
   buildUnitAuditCompliance,
   compareComplianceWorstFirst,
@@ -38,6 +45,26 @@ function countByTier(items: UnitAuditCompliance[]) {
   };
 }
 
+/** Kepatuhan dari BE: strip bulan dari /compliance, bulan berjalan dari /monthly-audits */
+function buildApiCompliances(
+  truckList: TruckFleetTireItem[],
+  items: ComplianceItemDto[],
+  currentAudits: MonthlyAuditDto[],
+  currentMonthKey: string,
+  today: string,
+): UnitAuditCompliance[] {
+  const trucks = new Map(truckList.map((truck) => [truck.id, truck]));
+  const currentRows = new Map(
+    currentAudits.map((audit) => [
+      audit.vehicle.id,
+      toMonthlyAuditRow(audit, trucks),
+    ]),
+  );
+  return items.map((item) =>
+    toUnitCompliance(item, trucks, currentRows, currentMonthKey, today),
+  );
+}
+
 /** State halaman Historical Unit: tabel kepatuhan audit per truk (6 bulan) */
 export function useUnitAuditHistory(truckList: TruckFleetTireItem[]) {
   const today = getTodayDateOnly();
@@ -52,18 +79,36 @@ export function useUnitAuditHistory(truckList: TruckFleetTireItem[]) {
   const [tierFilter, setTierFilter] = useState<ComplianceTierFilter>("ALL");
   const [selectedTruckId, setSelectedTruckId] = useState<string | null>(null);
 
+  const currentMonthKey = toMonthKey(today);
+  const apiCompliance = useAuditComplianceQuery(monthCount, USE_API_DATA);
+  const apiCurrent = useMonthlyAuditsQuery(currentMonthKey, USE_API_DATA);
+
   const compliances = useMemo(() => {
-    return truckList
-      .map((truck) =>
-        buildUnitAuditCompliance(
-          truck,
-          monthKeys,
-          mockPastMonthlyAuditHistory,
+    const items = USE_API_DATA
+      ? buildApiCompliances(
+          truckList,
+          apiCompliance.data ?? [],
+          apiCurrent.data ?? [],
+          currentMonthKey,
           today,
-        ),
-      )
-      .sort(compareComplianceWorstFirst);
-  }, [truckList, monthKeys, today]);
+        )
+      : truckList.map((truck) =>
+          buildUnitAuditCompliance(
+            truck,
+            monthKeys,
+            mockPastMonthlyAuditHistory,
+            today,
+          ),
+        );
+    return items.sort(compareComplianceWorstFirst);
+  }, [
+    truckList,
+    monthKeys,
+    today,
+    currentMonthKey,
+    apiCompliance.data,
+    apiCurrent.data,
+  ]);
 
   const tierCounts = useMemo(() => countByTier(compliances), [compliances]);
 
@@ -81,6 +126,11 @@ export function useUnitAuditHistory(truckList: TruckFleetTireItem[]) {
   return {
     today,
     monthKeys,
+    isLoading:
+      USE_API_DATA && (apiCompliance.isLoading || apiCurrent.isLoading),
+    loadError: USE_API_DATA
+      ? (apiCompliance.error ?? apiCurrent.error ?? null)
+      : null,
     monthCount,
     setMonthCount,
     compliances,

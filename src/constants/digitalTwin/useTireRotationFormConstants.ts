@@ -2,6 +2,9 @@
 import type { WheelPosition } from "@/types/TireManagement/tires";
 import type { SourceTireDestination } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
 
+/** Alasan otomatis saat tujuan ban lama = vulkanisir */
+export const RETREAD_REASON = "Dilepas untuk vulkanisir";
+
 /**
  * Pilihan alasan rotasi / mutasi roda truk
  */
@@ -19,8 +22,8 @@ export const ROTATION_REASON_OPTIONS = [
     label: "Ban Bocor / Rusak Fisik",
   },
   {
-    value: "Kirim ke Rekanan Vulkanisir",
-    label: "Kirim ke Rekanan Vulkanisir",
+    value: RETREAD_REASON,
+    label: RETREAD_REASON,
   },
   {
     value: "Afkir & Pasang Ban Baru Gudang",
@@ -36,7 +39,7 @@ export const SOURCE_DESTINATION_OPTIONS: Array<{
   label: string;
 }> = [
   { id: "GUDANG", label: "Simpan di Gudang" },
-  { id: "VULKANISIR", label: "Vendor Vulkanisir" },
+  { id: "VULKANISIR", label: "Lepas untuk vulkanisir" },
   { id: "AFKIR", label: "Afkirkan (Scrap)" },
 ];
 

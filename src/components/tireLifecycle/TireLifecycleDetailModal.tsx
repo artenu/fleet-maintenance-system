@@ -1,4 +1,5 @@
 // src/components/tireLifecycle/TireLifecycleDetailModal.tsx
+import { getConditionText } from "@/utils/tireManagement";
 import {
   Calendar,
   Truck,
@@ -168,7 +169,7 @@ export default function TireLifecycleDetailModal({
               <div className="flex justify-between">
                 <span className="text-slate-500">Fisik / Tambalan:</span>
                 <strong className="text-slate-900">
-                  {record.lastPhysicalPercent}% • {record.totalPunctures}x Bocor
+                  {getConditionText(record.sourceTire)} • {record.totalPunctures}x Bocor
                 </strong>
               </div>
               <div className="flex justify-between">

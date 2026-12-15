@@ -12,6 +12,7 @@ export default function TireInventoryTableBody({
   onSelectLifecycle,
   onOpenDisposal,
   onReturnFromRetread,
+  onRequestSale,
 }: TireInventoryTableBodyProps) {
   return (
     <TableBody>
@@ -30,6 +31,7 @@ export default function TireInventoryTableBody({
             onSelectLifecycle={onSelectLifecycle}
             onOpenDisposal={onOpenDisposal}
             onReturnFromRetread={onReturnFromRetread}
+            onRequestSale={onRequestSale}
           />
         );
       })}

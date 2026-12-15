@@ -5,7 +5,10 @@ import type {
   FleetTruckRow,
   LatestVehicleInspection,
 } from "@/types/FleetHealthDashboardView/FleetHealthDashboardViewTypes";
-import type { MonthlyAuditHistoryRecord } from "@/types/TireAuditScheduleView";
+import type {
+  MonthlyAuditHistoryRecord,
+  MonthlyAuditRow,
+} from "@/types/TireAuditScheduleView";
 import type {
   ChassisTrailerAsset,
   TruckFleetTireItem,
@@ -17,6 +20,7 @@ export interface FleetRowSources {
   chassisList: ChassisTrailerAsset[];
   inspections: LatestVehicleInspection[];
   auditArchive: MonthlyAuditHistoryRecord[];
+  auditRows?: Map<string, MonthlyAuditRow>; // data BE: audit bulan ini per truk
   monthKey: string;
   today: string;
 }
@@ -34,12 +38,14 @@ export function buildFleetTruckRow(
     chassis,
     tires,
     bap,
-    audit: buildMonthlyAuditRow(
-      truck,
-      sources.monthKey,
-      sources.auditArchive,
-      sources.today,
-    ),
+    audit:
+      sources.auditRows?.get(truck.id) ??
+      buildMonthlyAuditRow(
+        truck,
+        sources.monthKey,
+        sources.auditArchive,
+        sources.today,
+      ),
     readiness: getTruckReadiness(truck, tires, bap),
   };
 }

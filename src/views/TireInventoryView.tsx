@@ -2,21 +2,22 @@
 import { useState } from "react";
 import { useTireInventory } from "@/hooks/inventory";
 import type { TireInventoryViewProps } from "@/types/TireInventoryView/TireInventoryViewTypes";
-import { Container, PageHeader, Grid } from "@/components/layout";
-import { StatCard, Button } from "@/components/common";
-import { TireInventoryTable } from "@/components/tireInventory";
+import { Container, PageHeader } from "@/components/layout";
+import { Button, Tabs, type TabItem } from "@/components/common";
+import { PurchaseNeedPanel, PurchaseOrdersPanel } from "@/components/sparepart";
+import {
+  TireInventoryStats,
+  TireInventoryTable,
+  TireSaleRequestModal,
+} from "@/components/tireInventory";
 import {
   TireLifecycleDetailModal,
   TireDisposalModal,
 } from "@/components/tireLifecycle";
-import {
-  Warehouse,
-  PlusCircle,
-  Layers,
-  Sparkles,
-  RefreshCw,
-  Flame,
-} from "lucide-react";
+import { usePurchaseGroup } from "@/hooks/sparepart";
+import type { StockTab } from "@/types/SparepartView";
+import type { TireAsset } from "@/types/TireManagement/tires";
+import { Warehouse, PlusCircle } from "lucide-react";
 
 export default function TireInventoryView({
   truckList,
@@ -26,6 +27,8 @@ export default function TireInventoryView({
   lifecycleRecords = [],
   onDisposeTire,
   onReturnFromRetread,
+  isApi = false,
+  notify,
 }: TireInventoryViewProps) {
   const {
     searchTerm,
@@ -46,6 +49,23 @@ export default function TireInventoryView({
   );
   const [disposalTargetId, setDisposalTargetId] = useState<string | null>(null);
 
+  const [saleTire, setSaleTire] = useState<TireAsset | null>(null);
+
+  // Data BE: ban baru masuk lewat PO, jadi pembelian ban ada di halaman ini (kecuali Area Afkir)
+  const isApiScrapArea = isApi && initialRetreadFilter === "AFKIR";
+  const canPurchase =
+    isApi && !isApiScrapArea && permissions.canViewPurchaseOrders;
+  const purchase = usePurchaseGroup("TIRE", { enabled: canPurchase });
+  const [tab, setTab] = useState<StockTab>("stock");
+  const tabs: TabItem<StockTab>[] = [
+    { id: "stock", label: `Stok ban (${metrics.totalWarehouseTires})` },
+    { id: "need", label: `Perlu dibeli (${purchase.needRows.length})` },
+    {
+      id: "orders",
+      label: `PO ban (${purchase.waitingCount} menunggu barang)`,
+    },
+  ];
+
   const selectedLifecycleRecord =
     lifecycleRecords.find((r) => r.tireId === selectedLifecycleId) || null;
   const disposalRecord =
@@ -62,10 +82,10 @@ export default function TireInventoryView({
         badge="Pool Cakung Standby"
         badgeColor="bg-blue-100 text-blue-700"
         actions={
-          permissions.canReceiveTires ? (
+          permissions.canReceiveTires && tab === "stock" && !isApiScrapArea ? (
             <Button
               variant="danger"
-              onClick={onReceiveNewTire}
+              onClick={canPurchase ? () => setTab("orders") : onReceiveNewTire}
               icon={PlusCircle}>
               Terima Ban Baru
             </Button>
@@ -73,67 +93,37 @@ export default function TireInventoryView({
         }
       />
 
-      {/* 2. Kartu KPI Inventaris Ban */}
-      <Grid cols={1} mdCols={2} lgCols={5} gap="md">
-        <StatCard
-          title="Total Ban Terpasang"
-          value={`${metrics.totalMountedTires} Unit`}
-          subValue="Di Armada"
-          subtitle={`Terdistribusi di ${truckList.length} unit truk`}
-          icon={Layers}
-          variant="default"
-        />
-        <StatCard
-          title="Stok Gudang (Standby)"
-          value={`${metrics.totalWarehouseTires} Unit`}
-          subValue="Siap Pakai"
-          subtitle="Tersedia di gudang pool"
-          icon={Warehouse}
-          variant="info"
-        />
-        <StatCard
-          title="Ban Baru (R0)"
-          value={`${metrics.r0Count} Unit`}
-          subValue="Casing Baru"
-          subtitle="Khusus gandar steer & armada baru"
-          icon={Sparkles}
-          variant="success"
-        />
-        <StatCard
-          title="Vulkanisir (R1 - R3)"
-          value={`${metrics.retreadCount} Unit`}
-          subValue={`${metrics.vulkanisirCount} Di Vendor`}
-          subtitle="Siap pakai gandar drive & trailer"
-          icon={RefreshCw}
-          variant="purple"
-        />
-        <StatCard
-          title="Area Afkir / Scrap"
-          value={`${metrics.afkirCount} Unit`}
-          subValue="Keluar Armada"
-          subtitle="Tercatat dari Digital Twin"
-          icon={Flame}
-          variant="danger"
-        />
-      </Grid>
+      {canPurchase && <Tabs items={tabs} activeId={tab} onChange={setTab} />}
 
-      {/* 3. Panel Filter & Tabel Stok Gudang */}
-      <TireInventoryTable
-        filteredTires={filteredTires}
-        totalWarehouseTires={metrics.totalWarehouseTires}
-        searchTerm={searchTerm}
-        onSearchTermChange={setSearchTerm}
-        retreadFilter={retreadFilter}
-        onRetreadFilterChange={setRetreadFilter}
-        selectedBrand={selectedBrand}
-        onSelectedBrandChange={setSelectedBrand}
-        brandList={brandList}
-        canViewFinancials={canViewFinancials}
-        lifecycleRecords={lifecycleRecords}
-        onSelectLifecycle={(rec) => setSelectedLifecycleId(rec.tireId)}
-        onOpenDisposal={(rec) => setDisposalTargetId(rec.tireId)}
-        onReturnFromRetread={onReturnFromRetread}
-      />
+      {/* 2. Stok: kartu KPI & tabel gudang */}
+      {tab === "stock" && (
+        <>
+          <TireInventoryStats metrics={metrics} truckCount={truckList.length} />
+          <TireInventoryTable
+            filteredTires={filteredTires}
+            totalWarehouseTires={metrics.totalWarehouseTires}
+            searchTerm={searchTerm}
+            onSearchTermChange={setSearchTerm}
+            retreadFilter={retreadFilter}
+            onRetreadFilterChange={setRetreadFilter}
+            selectedBrand={selectedBrand}
+            onSelectedBrandChange={setSelectedBrand}
+            brandList={brandList}
+            canViewFinancials={canViewFinancials}
+            lifecycleRecords={lifecycleRecords}
+            onSelectLifecycle={(rec) => setSelectedLifecycleId(rec.tireId)}
+            onOpenDisposal={(rec) => setDisposalTargetId(rec.tireId)}
+            onReturnFromRetread={onReturnFromRetread}
+            onRequestSale={
+              isApi && permissions.canRequestTireSale ? setSaleTire : undefined
+            }
+          />
+        </>
+      )}
+
+      {/* 3. Pembelian ban: usulan & PO (ban baru, vulkanisir, terima barang) */}
+      {tab === "need" && <PurchaseNeedPanel group="TIRE" notify={notify} />}
+      {tab === "orders" && <PurchaseOrdersPanel group="TIRE" notify={notify} />}
 
       {/* 4. Modal Paspor Timeline & Penetapan Status Akhir Terintegrasi */}
       <TireLifecycleDetailModal
@@ -151,6 +141,13 @@ export default function TireInventoryView({
           record={disposalRecord}
           canViewFinancials={canViewFinancials}
           onConfirmDisposal={onDisposeTire}
+        />
+      )}
+      {saleTire && (
+        <TireSaleRequestModal
+          tire={saleTire}
+          notify={notify}
+          onClose={() => setSaleTire(null)}
         />
       )}
     </Container>

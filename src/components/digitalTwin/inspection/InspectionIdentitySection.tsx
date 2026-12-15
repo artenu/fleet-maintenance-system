@@ -5,8 +5,14 @@ import {
   STANDARD_BRANDS,
   INSPECTION_RETREAD_STATUS_OPTIONS,
 } from "@/constants/digitalTwin";
+import { USE_API_DATA } from "@/lib/api-client";
 import type { RetreadStatus } from "@/types/TireManagement/tires";
 import type { InspectionIdentitySectionProps } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
+
+const getAfkirMessage = (totalPunctures: number): string =>
+  USE_API_DATA
+    ? `Sudah ${totalPunctures}x bocor. Simpan inspeksi, lalu minta Kepala melepas & mengafkirkan ban.`
+    : `Sudah ${totalPunctures}x bocor — tidak bisa retread, wajib status AFKIR!`;
 
 /**
  * Bagian 1: Identitas Aset Ban, Casing Vulkanisir & Tanggal Inspeksi
@@ -26,14 +32,19 @@ export default function InspectionIdentitySection({
   isAfkirMandatory = false,
   totalPunctures = 0,
 }: InspectionIdentitySectionProps) {
-  const retreadOptions = INSPECTION_RETREAD_STATUS_OPTIONS.map((opt) => {
+  // Data API: AFKIR ditetapkan lewat aksi lepas & afkir oleh Kepala
+  const statusOptions = INSPECTION_RETREAD_STATUS_OPTIONS.filter(
+    (opt) => !USE_API_DATA || opt.value !== "AFKIR",
+  );
+  const isRetreadLocked = isAfkirMandatory && !USE_API_DATA;
+  const retreadOptions = statusOptions.map((opt) => {
     const isRetreadOption =
       opt.value === "R1" || opt.value === "R2" || opt.value === "R3";
     return {
       ...opt,
-      disabled: Boolean(isAfkirMandatory && isRetreadOption),
+      disabled: isRetreadLocked && isRetreadOption,
       label:
-        isAfkirMandatory && isRetreadOption
+        isRetreadLocked && isRetreadOption
           ? `${opt.label} (Terkunci: ≥3x Bocor)`
           : opt.label,
     };
@@ -52,18 +63,23 @@ export default function InspectionIdentitySection({
           placeholder="Contoh: BS-991204"
           value={serialNumber}
           onChange={(e) => onChangeSerialNumber(e.target.value.toUpperCase())}
-          helperText="Cek fisik nomor pada dinding ban"
+          disabled={USE_API_DATA}
+          helperText="Cocokkan dengan nomor pada dinding ban"
           required
         />
 
         <div>
-          <Select
-            label="Merk Ban"
-            value={brand}
-            onChange={(e) => onChangeBrand(e.target.value)}
-            options={STANDARD_BRANDS.map((b) => ({ value: b, label: b }))}
-            required
-          />
+          {USE_API_DATA ? (
+            <FormInput label="Merk Ban" value={brand} disabled />
+          ) : (
+            <Select
+              label="Merk Ban"
+              value={brand}
+              onChange={(e) => onChangeBrand(e.target.value)}
+              options={STANDARD_BRANDS.map((b) => ({ value: b, label: b }))}
+              required
+            />
+          )}
           {brand === "Lainnya" && (
             <FormInput
               placeholder="Ketik merk ban..."
@@ -83,7 +99,7 @@ export default function InspectionIdentitySection({
           options={retreadOptions}
           error={
             isAfkirMandatory && retreadStatus !== "AFKIR"
-              ? `Sudah ${totalPunctures}x bocor — tidak bisa retread, wajib status AFKIR!`
+              ? getAfkirMessage(totalPunctures)
               : undefined
           }
           helperText={

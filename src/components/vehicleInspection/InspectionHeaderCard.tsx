@@ -4,7 +4,13 @@ import { Card, Badge } from "@/components/common";
 import { FormInput, NumberInput, Select } from "@/components/forms";
 import { DEFAULT_INSPECTION_LOCATIONS } from "@/constants/vehicleInspection";
 import type { VehicleInspectionHeader } from "@/types/VehicleInspection";
+import { formatInspector } from "@/utils/vehicleInspection";
 import type { ChassisType } from "@/types/TireManagement/tires";
+
+const CHASSIS_TYPE_LABEL: Record<ChassisType, string> = {
+  "3_AXLE": "3 Sumbu • 18 Ban",
+  "2_AXLE": "2 Sumbu • 14 Ban",
+};
 
 interface InspectionHeaderCardProps {
   header: VehicleInspectionHeader;
@@ -19,6 +25,8 @@ export default function InspectionHeaderCard({
   onSelectTruck,
   onChangeHeader,
 }: InspectionHeaderCardProps) {
+  const hasChassis = Boolean(header.chassisCode);
+  const inspector = formatInspector(header.inspectorName, header.inspectorNik);
   return (
     <Card className="space-y-4">
       {/* Title Bar & PIC Info */}
@@ -38,8 +46,7 @@ export default function InspectionHeaderCard({
         <div className="flex items-center gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs text-emerald-900 shadow-2xs">
           <UserCheck size={14} className="text-emerald-600 shrink-0" />
           <span>
-            Petugas Pemeriksa: <strong>{header.inspectorName}</strong> (
-            {header.inspectorNik})
+            Petugas Pemeriksa: <strong>{inspector}</strong>
           </span>
           <Badge variant="success" className="text-[9px]">
             Mekanik & Surveyor
@@ -86,41 +93,20 @@ export default function InspectionHeaderCard({
         {/* 4. Kode Sasis Trailer (Auto - Disabled) */}
         <FormInput
           label="Kode Sasis Trailer (Aktif)"
-          value={header.chassisCode}
+          value={header.chassisCode || "Tanpa sasis (bobtail)"}
           disabled
           helperText="Sinkron dari perangkaian sasis"
         />
 
-        {/* 5. Panjang Sasis (BISA DIUBAH / TIDAK DISABLED) */}
-        <Select
+        {/* 5 & 6. Spesifikasi sasis aktif (dari master sasis) */}
+        <FormInput
           label="Panjang Sasis"
-          value={header.chassisLengthCategory}
-          onChange={(e) =>
-            onChangeHeader({
-              chassisLengthCategory: e.target.value as "20FT" | "40FT",
-            })
-          }
-          options={[
-            { value: "40FT", label: "40 FT (Sasis Panjang Standar)" },
-            { value: "20FT", label: "20 FT (Sasis Pendek Engkel)" },
-          ]}
+          value={hasChassis ? header.chassisLengthCategory : "-"}
           disabled
         />
-
-        {/* 6. Konfigurasi Gandar Sasis (BISA DIUBAH / TIDAK DISABLED) */}
-        <Select
+        <FormInput
           label="Konfigurasi Gandar"
-          value={header.chassisType}
-          onChange={(e) =>
-            onChangeHeader({ chassisType: e.target.value as ChassisType })
-          }
-          options={[
-            { value: "3_AXLE", label: "3 Sumbu • 18 Ban (Standar 40ft)" },
-            {
-              value: "2_AXLE",
-              label: "2 Sumbu • 14 Ban (Standar 20ft / Edge Case)",
-            },
-          ]}
+          value={hasChassis ? CHASSIS_TYPE_LABEL[header.chassisType] : "-"}
           disabled
         />
 
@@ -129,8 +115,8 @@ export default function InspectionHeaderCard({
           label="Odometer Fisik Aktual (KM)"
           value={header.odometer}
           onChange={(val) => onChangeHeader({ odometer: val })}
-          placeholder="KM Dashboard Truk"
-          disabled
+          suffixText="KM"
+          helperText="Sesuaikan dengan angka di dashboard truk"
         />
 
         {/* 8. Nama Pengemudi (Auto dari Supir Batangan) */}
@@ -138,17 +124,16 @@ export default function InspectionHeaderCard({
           label="Nama Pengemudi (Supir)"
           value={header.driverName}
           onChange={(e) => onChangeHeader({ driverName: e.target.value })}
-          placeholder="Nama Supir"
-          disabled
+          placeholder="Nama supir yang membawa unit"
         />
 
         {/* 10. Jam / Waktu Inspeksi (Input Surveyor) */}
         <FormInput
           label="Waktu / Jam Inspeksi"
-          value={header.inspectionTime || ""}
+          type="time"
+          value={header.inspectionTime}
           onChange={(e) => onChangeHeader({ inspectionTime: e.target.value })}
-          placeholder="Contoh: 09:30 WIB"
-          helperText="Jam pelaksanaan inspeksi unit"
+          helperText="Jam pelaksanaan inspeksi unit (WIB)"
           required
         />
 
@@ -156,9 +141,9 @@ export default function InspectionHeaderCard({
         <div className="sm:col-span-2 md:col-span-4">
           <FormInput
             label="Petugas Pemeriksa (Mekanik = Surveyor)"
-            value={`${header.inspectorName} (${header.inspectorNik})`}
+            value={inspector}
             disabled
-            helperText="Role gabungan: Mekanik merangkap Surveyor yang mengesahkan BAP"
+            helperText="Diambil dari akun yang login"
           />
         </div>
       </div>

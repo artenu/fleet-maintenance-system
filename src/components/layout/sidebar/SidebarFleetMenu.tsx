@@ -1,9 +1,15 @@
 // src/components/layout/sidebar/SidebarFleetMenu.tsx
 import { useState } from "react";
-import { Truck, Link2, ClipboardCheck } from "lucide-react";
+import { Truck, Link2, ClipboardCheck, Wrench } from "lucide-react";
 import type { TireMaintenanceView } from "@/types/components/layout/layoutTypes";
 import SidebarNavAccordion from "./SidebarNavAccordion";
 import SidebarNavItem from "./SidebarNavItem";
+
+const FLEET_VIEWS = new Set<TireMaintenanceView>([
+  "coupling",
+  "vehicle-inspection",
+  "work-orders",
+]);
 
 interface SidebarFleetMenuProps {
   activeView: TireMaintenanceView;
@@ -19,8 +25,7 @@ export default function SidebarFleetMenu({
   onToggleCollapse,
 }: SidebarFleetMenuProps) {
   const [isOpen, setIsOpen] = useState<boolean>(true);
-  const isModuleActive =
-    activeView === "coupling" || activeView === "vehicle-inspection";
+  const isModuleActive = FLEET_VIEWS.has(activeView);
 
   return (
     <SidebarNavAccordion
@@ -45,11 +50,18 @@ export default function SidebarFleetMenu({
         onClick={() => onSelectView("coupling")}
       />
       <SidebarNavItem
-        label="Inspeksi Form Surveyor"
+        label="Inspeksi Unit (BAP)"
         icon={ClipboardCheck}
         isActive={activeView === "vehicle-inspection"}
         activeColor="blue"
         onClick={() => onSelectView("vehicle-inspection")}
+      />
+      <SidebarNavItem
+        label="SPK / Work Order"
+        icon={Wrench}
+        isActive={activeView === "work-orders"}
+        activeColor="blue"
+        onClick={() => onSelectView("work-orders")}
       />
     </SidebarNavAccordion>
   );

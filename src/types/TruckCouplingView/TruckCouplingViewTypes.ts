@@ -11,6 +11,7 @@ import type {
 export interface TruckCouplingViewProps {
   truckList: TruckFleetTireItem[];
   chassisList: ChassisTrailerAsset[];
+  isSaving?: boolean;
   onCouple: (truckId: string, chassis: ChassisTrailerAsset) => void;
   onUncouple: (truckId: string) => void;
 }
@@ -67,6 +68,7 @@ export interface HookChassisModalProps {
   isOpen: boolean;
   onClose: () => void;
   selectedTruckId: string;
+  truckUnitCode: string;
   selectedChassisId: string;
   onSelectedChassisIdChange: (id: string) => void;
   overrideWheelConfig: ChassisType;
@@ -82,6 +84,7 @@ export interface TruckCouplingListProps {
   truckList: TruckFleetTireItem[];
   chassisList: ChassisTrailerAsset[];
   availableChassisCount: number;
+  isSaving: boolean;
   onOpenHookModal: (truckId: string) => void;
   onUncouple: (truckId: string) => void;
 }

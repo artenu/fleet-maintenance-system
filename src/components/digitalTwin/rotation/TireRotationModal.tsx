@@ -1,5 +1,7 @@
 // src/components/digitalTwin/rotation/TireRotationModal.tsx
+import { getConditionText } from "@/utils/tireManagement";
 import { ArrowRightLeft, ShieldAlert, AlertTriangle } from "lucide-react";
+import { USE_API_DATA } from "@/lib/api-client";
 import type {
   WheelSlotEvaluation,
   TireAsset,
@@ -17,6 +19,7 @@ import { FormInput, Select } from "@/components/forms";
 import SourceTireInfoCard from "./SourceTireInfoCard";
 import RotationModeToggle from "./RotationModeToggle";
 import SwapPositionSection from "./SwapPositionSection";
+import SourceDestinationPicker from "./SourceDestinationPicker";
 import WarehouseReplaceSection from "./WarehouseReplaceSection";
 
 /**
@@ -67,7 +70,7 @@ function TireRotationFormContent({
 
   const warehouseTireOptions = warehouseTires.map((wh) => ({
     value: wh.id,
-    label: `${wh.serialNumber} • ${wh.brand} (${wh.retreadStatus}) - Fisik ${wh.lastInspectionPercent}%`,
+    label: `${wh.serialNumber} • ${wh.brand} (${wh.retreadStatus}) - Fisik ${getConditionText(wh)}`,
   }));
 
   return (
@@ -107,7 +110,7 @@ function TireRotationFormContent({
       )}
 
       {/* 4. Form Sesuai Mode Terpilih */}
-      {mode === "SWAP_POSITION" ? (
+      {mode === "SWAP_POSITION" && (
         <SwapPositionSection
           targetPosition={targetPosition}
           onChangeTargetPosition={(pos: WheelPosition) =>
@@ -117,7 +120,8 @@ function TireRotationFormContent({
           targetTire={targetTire}
           sourcePosition={sourceSlot.position}
         />
-      ) : (
+      )}
+      {mode === "REPLACE_FROM_WAREHOUSE" && (
         <WarehouseReplaceSection
           sourcePosition={sourceSlot.position}
           sourceTireSerialNumber={sourceTire.serialNumber}
@@ -127,6 +131,20 @@ function TireRotationFormContent({
           sourceDestination={sourceDestination}
           onChangeSourceDestination={setSourceDestination}
         />
+      )}
+
+      {mode === "REMOVE_ONLY" && (
+        <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-3.5 space-y-2">
+          <SourceDestinationPicker
+            tireSerialNumber={sourceTire.serialNumber}
+            value={sourceDestination}
+            onChange={setSourceDestination}
+          />
+          <p className="text-[11px] font-bold text-amber-800">
+            Slot {sourceSlot.position} akan kosong sampai ban pengganti
+            dipasang.
+          </p>
+        </div>
       )}
 
       {/* 5. Input Keterangan Mutasi & Mekanik PIC */}
@@ -143,6 +161,10 @@ function TireRotationFormContent({
           label="Nama Mekanik PIC"
           value={mechanicPic}
           onChange={(e) => setMechanicPic(e.target.value)}
+          disabled={USE_API_DATA}
+          helperText={
+            USE_API_DATA ? "Dicatat atas nama akun yang login" : undefined
+          }
           required
         />
       </div>
@@ -156,7 +178,7 @@ function TireRotationFormContent({
           variant="primary"
           type="submit"
           disabled={Boolean(violationError)}>
-          Eksekusi Rotasi Ban
+          {mode === "REMOVE_ONLY" ? "Lepas Ban" : "Eksekusi Rotasi Ban"}
         </Button>
       </div>
     </form>

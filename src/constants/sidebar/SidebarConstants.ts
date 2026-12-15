@@ -9,6 +9,10 @@ import {
   ShieldCheck,
   Flame,
   Package,
+  ShoppingCart,
+  Store,
+  Clock,
+  Users,
 } from "lucide-react";
 import type { TireMaintenanceView } from "@/types/components/layout/layoutTypes";
 
@@ -79,6 +83,11 @@ export const getSchedulingSubMenus = (
     badge: "2-in-1",
     badgeVariant: "info",
   },
+  {
+    id: "service-schedule",
+    label: "Servis Berkala (PM)",
+    icon: Clock,
+  },
 ];
 
 /**
@@ -103,13 +112,42 @@ export const getInventorySubMenus = (
     badgeVariant: "danger",
   },
   {
-    id: "inventory",
+    id: "spareparts",
     label: "Stok Sparepart",
     icon: Package,
-    badge: "Segera",
-    badgeVariant: "neutral",
-    comingSoonMessage:
-      "Modul Inventory Sparepart & Tools (MOM 21 #5) akan hadir pada sprint berikutnya!",
+  },
+];
+
+/**
+ * Generator submenu Purchasing (Admin Sistem & Finance; Direktur hanya melihat)
+ */
+export const getPurchasingSubMenus = (): TireSubMenuItemConfig[] => [
+  {
+    id: "purchasing",
+    label: "Pembelian",
+    icon: ShoppingCart,
+  },
+];
+
+/**
+ * Generator submenu Master Data (Gudang & Finance mengelola; Direktur hanya melihat)
+ */
+export const getMasterDataSubMenus = (): TireSubMenuItemConfig[] => [
+  {
+    id: "suppliers",
+    label: "Suppliers",
+    icon: Store,
+  },
+];
+
+/**
+ * Generator submenu Pengaturan (Admin Sistem; Direktur hanya melihat log)
+ */
+export const getSettingsSubMenus = (): TireSubMenuItemConfig[] => [
+  {
+    id: "users",
+    label: "Manajemen Pengguna",
+    icon: Users,
   },
 ];
 
@@ -129,4 +167,10 @@ export const VIEW_TITLES: Record<TireMaintenanceView, string> = {
   "audit-schedule": "Scheduling • Jadwal Audit Fisik & Penundaan Izin",
   "audit-history": "Scheduling • Historical Audit & Kontrol Kepatuhan Unit",
   "vehicle-inspection": "Pemeriksaan Fisik Unit & Sasis (Pre-Trip Walkaround)",
+  "work-orders": "Manajemen Armada • SPK / Work Order Bengkel",
+  spareparts: "Inventory Management • Stok Sparepart & Purchase Order",
+  suppliers: "Master Data • Suppliers",
+  purchasing: "Purchasing • Pembelian, Tagihan & Rekap",
+  users: "Pengaturan • Manajemen Pengguna & Log Aktivitas",
+  "service-schedule": "Inventory Management • Servis Berkala (PM) per Truk",
 };

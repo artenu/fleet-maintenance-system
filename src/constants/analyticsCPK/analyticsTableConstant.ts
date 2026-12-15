@@ -14,14 +14,19 @@ const EFFICIENCY_ORDER: Record<BrandAnalyticsItem["efficiencyRating"], number> =
     EXCELLENT: 3,
     GOOD: 2,
     AVERAGE: 1,
+    NO_DATA: 0,
   };
+
+/** Nilai kosong dianggap terbesar (di bawah saat urut naik) */
+const compareNullable = (a: number | null, b: number | null): number =>
+  (a ?? Number.MAX_SAFE_INTEGER) - (b ?? Number.MAX_SAFE_INTEGER);
 
 export const BRAND_ANALYTICS_TABLE_COLUMNS: BrandAnalyticsTableColumn[] = [
   { key: "brand", label: "Merk & Tipe Ban", sortable: true },
   { key: "tier", label: "Klasifikasi Tier", sortable: true },
   {
     key: "price",
-    label: "Harga Acuan Pengadaan",
+    label: "Biaya rata-rata / ban",
     sortable: true,
     financialOnly: true,
   },
@@ -32,15 +37,12 @@ export const BRAND_ANALYTICS_TABLE_COLUMNS: BrandAnalyticsTableColumn[] = [
     sortable: true,
     financialOnly: true,
   },
-  {
-    key: "recommendedAxle",
-    label: "Rekomendasi Alokasi Gandar",
-    sortable: false,
-  },
+  { key: "tires", label: "Jumlah Ban", sortable: true },
   {
     key: "efficiency",
-    label: "Rating Efisiensi",
+    label: "Dibanding armada",
     sortable: true,
+    financialOnly: true,
     className: "text-right",
   },
 ];
@@ -51,9 +53,10 @@ export const BRAND_ANALYTICS_SORT_COMPARATORS: Record<
 > = {
   brand: (a, b) => a.brandName.localeCompare(b.brandName),
   tier: (a, b) => a.tier.localeCompare(b.tier),
-  price: (a, b) => a.standardPrice - b.standardPrice,
+  price: (a, b) => compareNullable(a.averageCost, b.averageCost),
+  tires: (a, b) => a.tireCount - b.tireCount,
   mileage: (a, b) => a.averageKmRun - b.averageKmRun,
-  cpk: (a, b) => a.cpkValue - b.cpkValue,
+  cpk: (a, b) => compareNullable(a.cpkValue, b.cpkValue),
   efficiency: (a, b) =>
     EFFICIENCY_ORDER[a.efficiencyRating] - EFFICIENCY_ORDER[b.efficiencyRating],
 };

@@ -1,4 +1,5 @@
 // src/components/digitalTwin/WheelItem.tsx
+import { getConditionText } from "@/utils/tireManagement";
 import { HelpCircle } from "lucide-react";
 import type { WheelItemProps } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
 import { Badge } from "@/components/common";
@@ -82,7 +83,7 @@ export default function WheelItem({
           <div className="flex items-center justify-between text-[9px] mt-1 font-medium text-slate-600">
             <span>Sisa: {slot.remainingKm.toLocaleString("id-ID")} KM</span>
             <span className="font-bold">
-              {slot.tire.lastInspectionPercent}%
+              {getConditionText(slot.tire)}
             </span>
           </div>
           <p className="text-[8px] text-slate-500 font-medium truncate mt-0.5">

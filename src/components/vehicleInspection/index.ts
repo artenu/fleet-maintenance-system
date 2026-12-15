@@ -10,3 +10,5 @@ export * from "./overview";
 export * from "./batteryCheck";
 export * from "./confirmation";
 export * from "./physicalCheck";
+export * from "./history";
+export { default as BapFormPanel } from "./BapFormPanel";

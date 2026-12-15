@@ -83,7 +83,7 @@ export default function DriverPhotoUploadCard({
         <FileInput
           variant="dropzone"
           id="driver-photo-input"
-          accept="image/*"
+          accept="image/jpeg,image/png"
           capture="environment"
           icon={UploadCloud}
           dropzoneTitle="Klik untuk Ambil Foto Kamera / Unggah Bukti Supir"

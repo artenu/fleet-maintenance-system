@@ -225,7 +225,7 @@ export function useTireOperations({
           );
         } else if (dest === "VULKANISIR") {
           onLogActivity(
-            `Pengiriman ban ${payload.sourceTire.serialNumber} dari slot ${payload.sourcePosition} unit ${activeTruck.unitCode} ke Vendor Vulkanisir (${payload.reason}).`,
+            `Pelepasan ban ${payload.sourceTire.serialNumber} dari slot ${payload.sourcePosition} unit ${activeTruck.unitCode} untuk vulkanisir (${payload.reason}).`,
             "VULKANISIR",
           );
         } else {

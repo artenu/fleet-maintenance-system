@@ -22,7 +22,7 @@ export default function TireAnalyticsTableBody({
 
       {rows.length === 0 && (
         <TableEmptyRow
-          colSpan={canViewFinancials ? 7 : 5}
+          colSpan={canViewFinancials ? 7 : 4}
           message="Tidak ada data merk yang cocok dengan kata kunci pencarian."
         />
       )}

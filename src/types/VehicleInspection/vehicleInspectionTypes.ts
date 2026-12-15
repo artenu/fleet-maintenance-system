@@ -1,8 +1,10 @@
 // src/types/VehicleInspection/vehicleInspectionTypes.ts
 import type {
+  ChassisTrailerAsset,
   ChassisType,
   TruckFleetTireItem,
 } from "@/types/TireManagement/tires";
+import type { Notify } from "@/types/SparepartView";
 import type { PhysicalCheckItem } from "./physicalCheckTypes";
 
 /**
@@ -69,21 +71,6 @@ export interface VehicleInspectionHeader {
 }
 
 /**
- * Dokumen lengkap hasil inspeksi fisik unit truk (BAP Digital)
- */
-export interface VehicleInspectionRecord {
-  id: string;
-  header: VehicleInspectionHeader;
-  toolDocs: ToolDocItem[];
-  physicalChecks: PhysicalCheckItem[];
-  battery: BatteryCheckData;
-  driverPhotoUrl: string | null;
-  overallNotes: string;
-  status: "DRAFT" | "SUBMITTED" | "APPROVED";
-  submittedAt?: string;
-}
-
-/**
  * Tab navigasi form inspeksi fisik
  */
 export type InspectionTab =
@@ -109,20 +96,48 @@ export type PhysicalSectionFilter =
  * Props untuk hook useVehicleInspection
  */
 export interface UseVehicleInspectionProps {
-  initialUnitCode?: string;
-  onSaveRecord?: (record: VehicleInspectionRecord) => void;
+  initialUnitCode: string;
+  truckList: TruckFleetTireItem[];
+  chassisList: ChassisTrailerAsset[];
+  isApi: boolean;
+  notify: Notify;
+  onSubmitted?: (
+    unitCode: string,
+    bapNumber: string,
+    inspectionDate: string,
+  ) => void;
+}
+
+/** Seluruh isian form BAP untuk satu unit */
+export interface BapFormState {
+  header: VehicleInspectionHeader;
+  toolDocs: ToolDocItem[];
+  physicalChecks: PhysicalCheckItem[];
+  battery: BatteryCheckData;
+  driverPhotoUrl: string | null;
+  overallNotes: string;
+}
+
+export interface BapMetrics {
+  totalDefectsCount: number;
+  damagedComponentsCount: number;
+  missingToolsCount: number;
+  damagedToolsCount: number;
+  hasBatteryIssues: boolean;
+  isFitForOperation: boolean;
+  hasDriverPhoto: boolean;
 }
 
 export interface VehicleInspectionViewProps {
-  initialUnitCode?: string;
-  truckList?: TruckFleetTireItem[];
+  initialUnitCode: string;
+  truckList: TruckFleetTireItem[];
+  chassisList: ChassisTrailerAsset[];
+  isApi: boolean;
+  notify: Notify;
   onNavigateToTireInspection?: (truckId: string) => void;
   onNavigateToScheduling?: () => void;
-  onSuccessSubmit?: (
-    unitCode: string,
-    bapId: string,
-    inspectionDate: string,
-  ) => void;
+  /** Hanya mode mock: tandai audit selesai di state lokal */
+  onSubmitted?: UseVehicleInspectionProps["onSubmitted"];
 }
 
 export interface MonthlyAuditProgressBannerProps {
@@ -149,6 +164,7 @@ export interface InspectionStepNavigationProps {
 }
 
 export interface BapSubmittedBannerProps {
-  recordId: string;
+  bapNumber: string;
   onPrint: () => void;
+  onNext: () => void;
 }

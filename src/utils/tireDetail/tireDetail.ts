@@ -1,5 +1,6 @@
 // src/utils/tireDetail/tireDetail.ts
 // Fungsi murni untuk menampilkan event & status ban dengan bahasa sederhana
+import { getRetreadStage } from "@/utils/tireManagement/tireCondition";
 import {
   EVENT_KIND_BY_TYPE,
   EXPIRY_WARNING_DAYS,
@@ -99,7 +100,7 @@ export function getTireLocationText(record: TireLifecycleRecord): string {
     case "WAREHOUSE":
       return "Gudang pool";
     case "RETREAD":
-      return "Rekanan vulkanisir";
+      return getRetreadStage(record.sourceTire).label;
     case "PENDING_DISPOSAL":
       return "Area afkir";
     case "DISPOSED_SCRAPPED":
@@ -224,6 +225,12 @@ function getPunctureAlert(record: TireLifecycleRecord): TireAlert | null {
 }
 
 function getConditionAlert(record: TireLifecycleRecord): TireAlert | null {
+  if (record.sourceTire.conditionState === "NEEDS_INSPECTION") {
+    return {
+      level: "warning",
+      text: "Perlu inspeksi ulang setelah vulkanisir",
+    };
+  }
   if (record.currentLocationStatus !== "MOUNTED") {
     return null;
   }

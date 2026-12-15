@@ -7,6 +7,7 @@ import MutationCard from "./MutationCard";
 interface MutationFeedProps {
   entries: MutationEntry[];
   today: string;
+  onSelectTire: (tireId: string) => void;
 }
 
 /** "Hari ini · Senin, 28 Des", "Kemarin · ...", lainnya "Sabtu, 26 Des" (+tahun jika beda) */
@@ -35,7 +36,11 @@ function groupByDay(entries: MutationEntry[]): Array<[string, MutationEntry[]]> 
 }
 
 /** Feed aktivitas per hari dengan garis timeline di kiri */
-export default function MutationFeed({ entries, today }: MutationFeedProps) {
+export default function MutationFeed({
+  entries,
+  today,
+  onSelectTire,
+}: MutationFeedProps) {
   return (
     <div className="flex flex-col gap-3">
       {groupByDay(entries).map(([date, items]) => (
@@ -55,7 +60,7 @@ export default function MutationFeed({ entries, today }: MutationFeedProps) {
                 <span className="mt-1 w-0.5 flex-1 bg-slate-200" />
               </div>
               <div className="flex-1">
-                <MutationCard entry={entry} />
+                <MutationCard entry={entry} onSelectTire={onSelectTire} />
               </div>
             </div>
           ))}

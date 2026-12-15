@@ -1,4 +1,5 @@
 // src/components/tireDetail/TireLatestStatus.tsx
+import { getConditionText } from "@/utils/tireManagement";
 import { FactCard } from "@/components/common";
 import type { TireLifecycleRecord } from "@/types/TireLifecycleView";
 import { MAX_PUNCTURES } from "@/constants/tireDetail";
@@ -111,17 +112,19 @@ export default function TireLatestStatus({
         <LocationCard record={record} />
         <FactCard
           label="Kondisi fisik"
-          value={`${record.lastPhysicalPercent}%`}
+          value={getConditionText(record.sourceTire)}
           sub={
             record.lastInspectionDate
               ? `Inspeksi terakhir ${formatWeekdayDayMonth(record.lastInspectionDate)}`
               : "Belum pernah diinspeksi"
           }
         >
-          <ConditionBar
-            percent={record.lastPhysicalPercent}
-            className="w-full"
-          />
+          {!record.sourceTire.conditionState && (
+            <ConditionBar
+              percent={record.lastPhysicalPercent}
+              className="w-full"
+            />
+          )}
         </FactCard>
         <FactCard
           label="Jarak tempuh"

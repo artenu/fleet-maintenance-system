@@ -15,6 +15,7 @@ export interface MutationEntry {
 }
 
 export interface MutationDetailPart {
+  tireId: string;
   serial: string;
   text: string;
 }
@@ -151,6 +152,7 @@ function detailForRow(row: MutationRow): string {
 /** Baris isi: nomor seri tebal + keterangan (2 bagian jika tukar posisi) */
 export function getMutationDetail(entry: MutationEntry): MutationDetailPart[] {
   return entry.rows.map((row) => ({
+    tireId: row.record.tireId,
     serial: row.record.serialNumber,
     text: detailForRow(row),
   }));

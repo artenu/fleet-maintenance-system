@@ -13,6 +13,7 @@ export default function DigitalTwinModals({
   selectedSlot,
   truckList,
   warehouseTires,
+  isSaving,
   isOverrideModalOpen,
   onCloseOverrideModal,
   mechanicName,
@@ -37,6 +38,7 @@ export default function DigitalTwinModals({
   return (
     <>
       <MechanicOverrideModal
+        isSaving={isSaving}
         isOpen={isOverrideModalOpen}
         onClose={onCloseOverrideModal}
         mechanicName={mechanicName}
