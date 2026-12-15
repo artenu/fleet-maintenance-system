@@ -1,4 +1,5 @@
 // src/components/digitalTwin/wheelDetail/WheelTireSpecsList.tsx
+import { getConditionText } from "@/utils/tireManagement";
 import { formatThousand } from "@/utils/formatters";
 import {
   calculateTireExpiryInfo,
@@ -112,7 +113,7 @@ export default function WheelTireSpecsList({
       <div className="flex justify-between">
         <span className="text-slate-500">Fisik Tapak:</span>
         <strong className="text-slate-900 font-bold">
-          {tire.lastInspectionPercent}%
+          {getConditionText(tire)}
           {tire.treadDepthMm && (
             <span className="text-slate-400 font-normal ml-1">
               ({tire.treadDepthMm} mm)

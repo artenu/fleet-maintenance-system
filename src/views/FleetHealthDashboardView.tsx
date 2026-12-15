@@ -52,6 +52,8 @@ export default function FleetHealthDashboardView({
   chassisList,
   warehouseTires,
   lifecycleRecords,
+  inspections,
+  auditRows,
   onOpenDigitalTwin,
   onOpenBap,
   onNavigateScheduling,
@@ -62,6 +64,8 @@ export default function FleetHealthDashboardView({
     chassisList,
     warehouseTires,
     lifecycleRecords,
+    inspections,
+    auditRows,
   });
 
   const handleAction = (action: DashboardAction) => {

@@ -118,7 +118,7 @@ export function useDigitalTwin({
   };
 
   // Handler Konfirmasi Toleransi Mekanik (Wajib Bukti Foto)
-  const handleConfirmOverride = (e: FormEvent) => {
+  const handleConfirmOverride = async (e: FormEvent) => {
     e.preventDefault();
     if (!selectedSlot) {
       return;
@@ -131,12 +131,15 @@ export function useDigitalTwin({
       return;
     }
 
-    onApplyMechanicOverride(
+    const isApplied = await onApplyMechanicOverride(
       selectedSlot.position,
       mechanicName,
       overrideReason,
       overridePhotoUrl,
     );
+    if (isApplied === false) {
+      return;
+    }
     setOverridePhotoUrl(null);
     setOverrideError(null);
     setIsOverrideModalOpen(false);

@@ -10,14 +10,27 @@ import {
   type MutationEntry,
 } from "@/utils/tireDetail";
 
-/** Satu kejadian: label jenis + judul, nomor seri, keterangan, diagram posisi */
-export default function MutationCard({ entry }: { entry: MutationEntry }) {
+interface MutationCardProps {
+  entry: MutationEntry;
+  onSelectTire: (tireId: string) => void;
+}
+
+/**
+ * Satu kejadian: label jenis + judul, nomor seri, keterangan, diagram posisi.
+ * Klik kartu membuka riwayat ban; pada tukar posisi, tiap nomor seri membuka bannya sendiri.
+ */
+export default function MutationCard({
+  entry,
+  onSelectTire,
+}: MutationCardProps) {
   const style = TIRE_EVENT_KIND_STYLES[entry.kind];
   const marks = getMutationMarks(entry);
   const details = getMutationDetail(entry);
 
   return (
-    <Card className="flex items-center gap-6 px-[18px]! py-4!">
+    <Card
+      onClick={() => onSelectTire(details[0].tireId)}
+      className="flex cursor-pointer items-center gap-6 px-[18px]! py-4! transition hover:border-slate-400">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-center gap-2.5">
           <span
@@ -32,7 +45,16 @@ export default function MutationCard({ entry }: { entry: MutationEntry }) {
           {details.map((part, index) => (
             <span key={part.serial + index}>
               {index > 0 && ", "}
-              <strong className="text-slate-900">{part.serial}</strong>
+              <button
+                type="button"
+                aria-label={`Lihat riwayat ban ${part.serial}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onSelectTire(part.tireId);
+                }}
+                className="cursor-pointer font-bold text-blue-700 hover:underline">
+                {part.serial}
+              </button>
               {part.text}
             </span>
           ))}

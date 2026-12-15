@@ -16,6 +16,7 @@ import {
 import { Container } from "@/components/layout";
 import {
   Button,
+  DataStatus,
   FilterChips,
   SearchInput,
   Select,
@@ -83,6 +84,8 @@ export default function UnitAuditHistoryView({
           Unduh Excel
         </Button>
       </header>
+
+      <DataStatus isLoading={history.isLoading} error={history.loadError} />
 
       <div className="flex items-center gap-3">
         <SearchInput

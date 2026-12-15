@@ -1,34 +1,67 @@
 // src/hooks/queries/useTiresQuery.ts
 // TanStack Query read hooks (GET) separated from mutations in src/hooks/mutations/
-import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { type ApiError } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
-import { tireService, type TireListParams } from "@/services/tireService";
-import { type PaginatedResult } from "@/types/api";
-import { type TireAsset } from "@/types/TireManagement/tires";
+import { tireService } from "@/services/tireService";
+import type {
+  TireBrandDto,
+  TireDto,
+  TireEventDto,
+  TireInspectionDto,
+} from "@/types/apiDtos";
+import type { TireLifecycleLocationStatus } from "@/types/TireLifecycleView";
 
-export function useTiresList(
-  filters?: TireListParams,
-  options?: Omit<
-    UseQueryOptions<PaginatedResult<TireAsset>, ApiError>,
-    "queryKey" | "queryFn"
-  >,
-) {
-  return useQuery<PaginatedResult<TireAsset>, ApiError>({
-    queryKey: queryKeys.tires.list(filters),
-    queryFn: () => tireService.list(filters),
-    ...options,
+interface ApiQueryOptions {
+  enabled?: boolean;
+}
+
+/** Semua ban (dipakai Log Mutasi, Historical Ban, Dashboard) */
+export function useAllTiresQuery({ enabled = true }: ApiQueryOptions = {}) {
+  return useQuery<TireDto[], ApiError>({
+    queryKey: queryKeys.tires.allRecords(),
+    queryFn: () => tireService.listAll(),
+    enabled,
   });
 }
 
-export function useTireDetail(
-  tireId: string,
-  options?: Omit<UseQueryOptions<TireAsset, ApiError>, "queryKey" | "queryFn">,
+/** Semua event ban (timeline per ban & feed mutasi) */
+export function useAllTireEventsQuery({
+  enabled = true,
+}: ApiQueryOptions = {}) {
+  return useQuery<TireEventDto[], ApiError>({
+    queryKey: queryKeys.tires.allEvents(),
+    queryFn: () => tireService.listAllEvents(),
+    enabled,
+  });
+}
+
+/** Ban dengan satu status: RETREAD (PO vulkanisir), PENDING_DISPOSAL (dijual) */
+export function useTiresByStatusQuery(
+  status: TireLifecycleLocationStatus,
+  { enabled = true }: ApiQueryOptions = {},
 ) {
-  return useQuery<TireAsset, ApiError>({
-    queryKey: queryKeys.tires.detail(tireId),
-    queryFn: () => tireService.getById(tireId),
-    enabled: Boolean(tireId),
-    ...options,
+  return useQuery<TireDto[], ApiError>({
+    queryKey: queryKeys.tires.byStatus(status),
+    queryFn: () => tireService.listByStatus(status),
+    enabled,
+  });
+}
+
+export function useTireBrandsQuery({ enabled = true }: ApiQueryOptions = {}) {
+  return useQuery<TireBrandDto[], ApiError>({
+    queryKey: queryKeys.tires.brands(),
+    queryFn: tireService.brands,
+    staleTime: Infinity,
+    enabled,
+  });
+}
+
+/** Inspeksi terakhir ban yang dipilih di Digital Twin (foto, cacat, catatan) */
+export function useLatestTireInspectionQuery(tireId: string | null) {
+  return useQuery<TireInspectionDto | null, ApiError>({
+    queryKey: queryKeys.tires.latestInspection(tireId ?? ""),
+    queryFn: () => tireService.latestInspection(tireId ?? ""),
+    enabled: tireId !== null,
   });
 }

@@ -13,6 +13,7 @@ import { usePermissions } from "@/hooks/auth";
  * Kartu panel samping untuk melihat detail inspeksi dan aksi pada roda terpilih
  */
 export default function SelectedWheelDetailCard({
+  isSaving = false,
   selectedSlot,
   hasNoTires = false,
   onOpenInspection,
@@ -84,8 +85,7 @@ export default function SelectedWheelDetailCard({
                 <div className="flex items-center justify-center gap-1.5 rounded-lg border border-amber-300/70 bg-white/70 px-2.5 py-1.5 text-[11px] font-semibold text-amber-800">
                   <Lock size={12} />
                   <span>
-                    Pemasangan ban hanya dapat dilakukan oleh Kepala Mekanik /
-                    Admin
+                    Pemasangan ban hanya dapat dilakukan oleh divisi mekanik
                   </span>
                 </div>
               )}
@@ -93,6 +93,7 @@ export default function SelectedWheelDetailCard({
           )}
           {/* Baris tombol aksi: Hanya muncul jika ada ban (sudah di-handle WheelActionButtons) */}
           <WheelActionButtons
+            isSaving={isSaving}
             slot={selectedSlot}
             onOpenInspection={onOpenInspection}
             onOpenRotation={onOpenRotation}

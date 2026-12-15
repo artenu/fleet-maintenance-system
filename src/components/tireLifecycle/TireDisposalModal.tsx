@@ -8,6 +8,7 @@ import {
   NumberInput,
   TextArea,
 } from "@/components/forms";
+import { EvidenceFilesInput } from "@/components/sparepart";
 import { usePermissions } from "@/hooks/auth";
 import type {
   TireDisposalModalProps,
@@ -36,6 +37,8 @@ function TireDisposalFormContent({
   );
   const [buyerName, setBuyerName] = useState<string>("");
   const [salePrice, setSalePrice] = useState<number>(350000);
+  const [proofFiles, setProofFiles] = useState<File[]>([]);
+  const isProofMissing = disposition === "SOLD" && proofFiles.length === 0;
 
   const isChosenDispositionAllowed =
     (disposition === "SCRAPPED" && canDisposeScrapped) ||
@@ -46,7 +49,7 @@ function TireDisposalFormContent({
     if (!isChosenDispositionAllowed || !reason.trim()) {
       return;
     }
-    if (disposition === "SOLD" && !buyerName.trim()) {
+    if (isProofMissing || (disposition === "SOLD" && !buyerName.trim())) {
       return;
     }
 
@@ -59,6 +62,7 @@ function TireDisposalFormContent({
       buyerName: disposition === "SOLD" ? buyerName.trim() : undefined,
       salePrice:
         disposition === "SOLD" && canViewFinancials ? salePrice : undefined,
+      proofFiles: disposition === "SOLD" ? proofFiles : undefined,
     });
     onClose();
   };
@@ -158,6 +162,14 @@ function TireDisposalFormContent({
             onChange={setSalePrice}
             required
           />
+          <div className="sm:col-span-2">
+            <EvidenceFilesInput
+              label="Bukti penjualan"
+              description="Kuitansi atau bukti transfer dari pembeli. Wajib."
+              files={proofFiles}
+              onChange={setProofFiles}
+            />
+          </div>
         </div>
       )}
 
@@ -196,7 +208,7 @@ function TireDisposalFormContent({
           variant={disposition === "SOLD" ? "secondary" : "danger"}
           size="sm"
           type="submit"
-          disabled={!isChosenDispositionAllowed}>
+          disabled={!isChosenDispositionAllowed || isProofMissing}>
           {disposition === "SOLD"
             ? "Simpan Status Akhir: Dijual"
             : "Simpan Status Akhir: Diafkirkan / Dimusnahkan"}

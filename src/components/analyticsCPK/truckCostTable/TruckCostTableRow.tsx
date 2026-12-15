@@ -22,7 +22,7 @@ function getEvaluationBadgeConfig(truck: TruckCostAnalyticsItem): {
   if (truck.totalTires === 0) {
     return { variant: "warning", label: "Unit Standby" };
   }
-  return { variant: "success", label: "Normal Efisien" };
+  return { variant: "success", label: "Normal" };
 }
 
 /**

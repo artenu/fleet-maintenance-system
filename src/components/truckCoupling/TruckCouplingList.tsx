@@ -20,6 +20,7 @@ export default function TruckCouplingList({
   truckList,
   chassisList,
   availableChassisCount,
+  isSaving,
   onOpenHookModal,
   onUncouple,
 }: TruckCouplingListProps) {
@@ -118,7 +119,7 @@ export default function TruckCouplingList({
                         variant="outline"
                         size="sm"
                         icon={Link2}
-                        disabled={availableChassisCount === 0}
+                        disabled={isSaving || availableChassisCount === 0}
                         onClick={() => onOpenHookModal(truck.id)}
                         className="border-blue-300 text-blue-700 hover:bg-blue-50 font-bold">
                         Ganti Sasis
@@ -127,6 +128,7 @@ export default function TruckCouplingList({
                         variant="danger"
                         size="sm"
                         icon={Unlink}
+                        disabled={isSaving}
                         onClick={() => onUncouple(truck.id)}
                         className="border border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold">
                         Lepas Sasis
@@ -137,7 +139,7 @@ export default function TruckCouplingList({
                       variant="primary"
                       size="sm"
                       icon={Link2}
-                      disabled={availableChassisCount === 0}
+                      disabled={isSaving || availableChassisCount === 0}
                       onClick={() => onOpenHookModal(truck.id)}
                       className="bg-blue-600 hover:bg-blue-700 shadow-blue-500/20 font-bold">
                       Kaitkan Sasis (Hook)

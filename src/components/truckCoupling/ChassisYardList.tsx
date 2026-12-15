@@ -13,7 +13,7 @@ export default function ChassisYardList({ chassisList }: ChassisYardListProps) {
     <Card className="space-y-4">
       <h2 className="text-sm font-black text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
         <ContainerIcon size={18} className="text-blue-600" />
-        <span>Daftar Sasis Mandiri di Pool (Chassis Yard)</span>
+        <span>Daftar Semua Sasis</span>
       </h2>
 
       <Grid cols={1} smCols={2} mdCols={3} gap="sm">
@@ -55,7 +55,7 @@ export default function ChassisYardList({ chassisList }: ChassisYardListProps) {
                 </p>
                 {isAttached && chassis.attachedHeadId ? (
                   <p className="text-emerald-700 font-semibold">
-                    Unit Penarik: <strong>{chassis.attachedHeadId}</strong>
+                    Unit Penarik: <strong>{chassis.attachedHeadCode ?? chassis.attachedHeadId}</strong>
                   </p>
                 ) : (
                   <p className="text-slate-500">

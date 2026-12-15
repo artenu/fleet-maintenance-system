@@ -24,7 +24,12 @@ import {
 
 type UseFleetDashboardProps = Pick<
   FleetHealthDashboardViewProps,
-  "truckList" | "chassisList" | "warehouseTires" | "lifecycleRecords"
+  | "truckList"
+  | "chassisList"
+  | "warehouseTires"
+  | "lifecycleRecords"
+  | "inspections"
+  | "auditRows"
 >;
 
 /** "07:30" — waktu data dihitung */
@@ -50,6 +55,8 @@ export function useFleetDashboard({
   chassisList,
   warehouseTires,
   lifecycleRecords,
+  inspections = mockLatestVehicleInspections,
+  auditRows,
 }: UseFleetDashboardProps) {
   const today = getTodayDateOnly();
   const monthKey = toMonthKey(today);
@@ -60,15 +67,16 @@ export function useFleetDashboard({
   const rows = useMemo(() => {
     const sources = {
       chassisList,
-      inspections: mockLatestVehicleInspections,
+      inspections,
       auditArchive: mockPastMonthlyAuditHistory,
+      auditRows,
       monthKey,
       today,
     };
     return truckList
       .map((truck) => buildFleetTruckRow(truck, sources))
       .sort(compareFleetRows);
-  }, [truckList, chassisList, monthKey, today]);
+  }, [truckList, chassisList, inspections, auditRows, monthKey, today]);
 
   const expiring = useMemo(
     () => getExpiringTires(truckList, warehouseTires),

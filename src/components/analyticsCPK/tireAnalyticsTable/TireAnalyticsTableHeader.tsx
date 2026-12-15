@@ -22,7 +22,7 @@ export default function TireAnalyticsTableHeader({
     <TableHeader>
       <tr>
         {visibleColumns.map((col) => {
-          if (!col.sortable || col.key === "recommendedAxle") {
+          if (!col.sortable) {
             return (
               <TableHead key={col.key} className={col.className}>
                 {col.label}

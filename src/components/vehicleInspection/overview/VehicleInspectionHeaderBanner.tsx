@@ -3,6 +3,7 @@ import { FileCheck2, Printer } from "lucide-react";
 import { Badge, Button } from "@/components/common";
 import { DateInput } from "@/components/forms";
 import type { VehicleInspectionHeaderBannerProps } from "@/types/VehicleInspection";
+import { getTodayDateOnly } from "@/utils/dateLabels";
 
 /**
  * Header halaman BAP Walkaround lengkap dengan pemilih tanggal & tombol cetak A4
@@ -26,7 +27,7 @@ export default function VehicleInspectionHeaderBanner({
             </h2>
             {isSubmitted && (
               <Badge variant="success" className="text-[10px] font-bold">
-                BAP Terbit
+                BAP terkirim
               </Badge>
             )}
           </div>
@@ -43,7 +44,7 @@ export default function VehicleInspectionHeaderBanner({
             label="Tanggal Inspeksi Truk"
             value={inspectionDate}
             onChange={(e) => onChangeInspectionDate(e.target.value)}
-            helperText="Waktu pelaksanaan inspeksi oleh surveyor"
+            max={getTodayDateOnly()}
             className="py-1.5 text-xs"
             required
           />

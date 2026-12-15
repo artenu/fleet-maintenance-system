@@ -1,2 +1,18 @@
 export { useAuthMeQuery } from "./useAuthQuery";
-export { useTireDetail, useTiresList } from "./useTiresQuery";
+export { useFleetDashboardQuery } from "./useDashboardQuery";
+export {
+  useAuditComplianceQuery,
+  useMonthlyAuditsQuery,
+} from "./useMonthlyAuditsQuery";
+export {
+  useAllTireEventsQuery,
+  useAllTiresQuery,
+  useLatestTireInspectionQuery,
+  useTireBrandsQuery,
+  useTiresByStatusQuery,
+} from "./useTiresQuery";
+export * from "./useSparepartQuery";
+export * from "./useUsersQuery";
+export * from "./useVehicleInspectionsQuery";
+export * from "./useChassisQuery";
+export * from "./useWorkOrdersQuery";

@@ -1,270 +1,190 @@
 // src/hooks/inspection/useVehicleInspection.ts
-import { useState, useMemo, type ChangeEvent } from "react";
+// State form BAP per unit. Data truk, sasis, supir & odometer dari armada; simpan lewat useBapPersistence (API).
+import { useMemo, useState, type ChangeEvent } from "react";
 import { useCurrentUser } from "@/hooks/auth";
-import { formatActorBadge } from "@/types/auth/auth";
-import { mockTruckTireList } from "@/data/mockTires";
-import { mockChassisPoolList } from "@/data/mockChassisPool";
-import {
-  INITIAL_TOOL_DOC_ITEMS,
-  INITIAL_PHYSICAL_CHECK_ITEMS,
-  DEFAULT_BATTERY_CHECK,
-  DEFAULT_INSPECTION_LOCATIONS,
-} from "@/constants/vehicleInspection";
+import type { VehicleInspectionDto } from "@/types/apiDtos";
 import type {
-  ToolDocItem,
-  ToolDocStatus,
-  PhysicalCheckItem,
-  ComponentConditionStatus,
+  BapFormState,
   BatteryCheckData,
-  VehicleInspectionHeader,
-  VehicleInspectionRecord,
+  ComponentConditionStatus,
   InspectionTab,
+  PhysicalCheckItem,
   PhysicalSectionFilter,
+  ToolDocItem,
   UseVehicleInspectionProps,
+  VehicleInspectionHeader,
 } from "@/types/VehicleInspection";
+import {
+  buildBapHeader,
+  createBapForm,
+  getBapFormError,
+  getBapMetrics,
+  toBapForm,
+  toBapPayload,
+} from "@/utils/vehicleInspection";
+import { useBapPersistence } from "./useBapPersistence";
+
+const PHOTO_TYPES = new Set(["image/jpeg", "image/png"]);
+
+/** Ubah satu item checklist berdasarkan id */
+function patchItem<T extends { id: string }>(
+  items: T[],
+  id: string,
+  patch: Partial<T>,
+): T[] {
+  return items.map((item) => (item.id === id ? { ...item, ...patch } : item));
+}
 
 export function useVehicleInspection({
-  initialUnitCode = "TRK-001",
-  onSaveRecord,
-}: UseVehicleInspectionProps = {}) {
+  initialUnitCode,
+  truckList,
+  chassisList,
+  isApi,
+  notify,
+  onSubmitted,
+}: UseVehicleInspectionProps) {
   const currentUser = useCurrentUser();
-  // Tab Aktif
   const [activeTab, setActiveTab] = useState<InspectionTab>("HEADER");
   const [physicalSection, setPhysicalSection] =
     useState<PhysicalSectionFilter>("ALL");
-  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [submittedNumber, setSubmittedNumber] = useState<string | null>(null);
 
-  // Ambil data unit awal & sasis aktifnya langsung dari database
-  const initialTruck =
-    mockTruckTireList.find((t) => t.unitCode === initialUnitCode) ||
-    mockTruckTireList[0];
-  const initialChassis = mockChassisPoolList.find(
-    (c) => c.attachedHeadId === initialTruck.id,
-  );
-
-  // 1. STATE HEADER INFORMASI UNIT & SURVEYOR (Auto-Auth NIK)
-  const [header, setHeader] = useState<VehicleInspectionHeader>({
-    unitCode: initialUnitCode,
-    plateNumber: initialTruck.plateNumber,
-    chassisCode: initialChassis?.chassisCode || "",
-    chassisLengthCategory: initialTruck.capacity || "",
-    chassisType: initialTruck.chassisType || "",
-    odometer: initialTruck.currentOdometer || 0,
-    driverName: initialTruck.driver || "",
-    mechanicName: formatActorBadge(currentUser),
-    inspectorName: currentUser.name,
-    inspectorNik: currentUser.nik,
-    inspectionDate: new Date().toISOString().split("T")[0],
-    inspectionTime: new Date().toLocaleTimeString("id-ID", {
-      hour: "2-digit",
-      minute: "2-digit",
-    }),
-    location: DEFAULT_INSPECTION_LOCATIONS[0],
-  });
-
-  // 2. STATE SEKSI 1: TOOLS & DOKUMEN (12 Item)
-  const [toolDocs, setToolDocs] = useState<ToolDocItem[]>(
-    INITIAL_TOOL_DOC_ITEMS,
-  );
-
-  // 3. STATE SEKSI 2: PEMERIKSAAN FISIK BODY (50 Item)
-  const [physicalChecks, setPhysicalChecks] = useState<PhysicalCheckItem[]>(
-    INITIAL_PHYSICAL_CHECK_ITEMS,
-  );
-
-  // 4. STATE SEKSI 3: AKI / BATTERY (Aki 1, Aki 2 & Gembok Case)
-  const [battery, setBattery] = useState<BatteryCheckData>(
-    DEFAULT_BATTERY_CHECK,
-  );
-
-  // 5. STATE SEKSI 4: SOP FOTO SUPIR & CATATAN KESELURUHAN
-  const [driverPhotoUrl, setDriverPhotoUrl] = useState<string | null>(null);
-  const [overallNotes, setOverallNotes] = useState<string>("");
-  const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
-  const [submittedRecord, setSubmittedRecord] =
-    useState<VehicleInspectionRecord | null>(null);
-
-  // ================= HANDLERS HEADER =================
-  const updateHeader = (patch: Partial<VehicleInspectionHeader>) => {
-    setHeader((prev) => ({ ...prev, ...patch }));
+  const createHeader = (unitCode: string): VehicleInspectionHeader => {
+    const truck =
+      truckList.find((item) => item.unitCode === unitCode) ?? truckList[0];
+    const chassis = chassisList.find(
+      (item) => item.attachedHeadId === truck?.id,
+    );
+    return buildBapHeader(truck, chassis, currentUser);
   };
 
-  // 👇 TARUH DI SINI: Handler Pilih Unit dari Database
-  const handleSelectTruckFromDatabase = (selectedUnitCode: string) => {
-    const truck = mockTruckTireList.find(
-      (t) => t.unitCode === selectedUnitCode,
-    );
-    if (!truck) {
-      return;
-    }
+  const [form, setForm] = useState<BapFormState>(() =>
+    createBapForm(createHeader(initialUnitCode)),
+  );
+  const { header } = form;
+  const truck = truckList.find((item) => item.unitCode === header.unitCode);
+  const chassis = chassisList.find((item) => item.attachedHeadId === truck?.id);
+  const bap = useBapPersistence({ vehicleId: truck?.id, isApi, notify });
 
-    // Cari sasis yang sedang aktif digandeng oleh unit ini di pool
-    const activeChassis = mockChassisPoolList.find(
-      (c) => c.attachedHeadId === truck.id,
-    );
+  const patchForm = (patch: Partial<BapFormState>) => {
+    setForm((prev) => ({ ...prev, ...patch }));
+  };
 
-    setHeader((prev) => ({
+  /** Form kosong untuk satu unit (ganti unit, reset, atau BAP berikutnya) */
+  const startForm = (unitCode: string) => {
+    setForm(createBapForm(createHeader(unitCode)));
+    setSubmittedNumber(null);
+    bap.closeDraft();
+    setActiveTab("HEADER");
+  };
+
+  const resumeDraft = (draft: VehicleInspectionDto) => {
+    const { photo } = bap.openDraft(draft);
+    setForm(
+      toBapForm(draft, createHeader(draft.vehicle.code), photo?.url ?? null),
+    );
+    setSubmittedNumber(null);
+    setActiveTab("HEADER");
+  };
+
+  const updateToolDoc = (id: string, patch: Partial<ToolDocItem>) => {
+    setForm((prev) => ({
       ...prev,
-      unitCode: truck.unitCode,
-      plateNumber: truck.plateNumber,
-      driverName: truck.driver,
-      odometer: truck.currentOdometer,
-      chassisCode: activeChassis
-        ? activeChassis.chassisCode
-        : `CHS-${truck.unitCode}`,
-      chassisLengthCategory: activeChassis
-        ? activeChassis.lengthCategory
-        : truck.capacity,
-      chassisType: activeChassis ? activeChassis.type : truck.chassisType,
-      mechanicName: formatActorBadge(currentUser),
-      inspectorName: currentUser.name,
-      inspectorNik: currentUser.nik,
-      inspectionDate: new Date().toISOString().split("T")[0],
-      inspectionTime: new Date().toLocaleTimeString("id-ID", {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
+      toolDocs: patchItem(prev.toolDocs, id, patch),
     }));
   };
 
-  // ================= HANDLERS SEKSI 1: TOOLS & DOKUMEN =================
-  const updateToolDocStatus = (id: string, status: ToolDocStatus) => {
-    setToolDocs((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, status } : item)),
-    );
-  };
-
-  const updateToolDocExpiry = (id: string, expiryDate: string) => {
-    setToolDocs((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, expiryDate } : item)),
-    );
-  };
-
-  const updateToolDocNotes = (id: string, notes: string) => {
-    setToolDocs((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, notes } : item)),
-    );
-  };
-
-  // ================= HANDLERS SEKSI 2: FISIK BODY (50 ITEM) =================
-  const updatePhysicalCheckStatus = (
+  const updatePhysicalCheck = (
     id: string,
-    status: ComponentConditionStatus,
+    patch: Partial<PhysicalCheckItem>,
   ) => {
-    setPhysicalChecks((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, status } : item)),
-    );
+    setForm((prev) => ({
+      ...prev,
+      physicalChecks: patchItem(prev.physicalChecks, id, patch),
+    }));
   };
 
-  const updatePhysicalCheckNotes = (id: string, notes: string) => {
-    setPhysicalChecks((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, notes } : item)),
-    );
-  };
-
-  // Fitur 1-Klik: Setel Semua Fisik Baik (All Good)
   const setAllPhysicalChecksGood = () => {
-    setPhysicalChecks((prev) =>
-      prev.map((item) => ({ ...item, status: "B", notes: "" })),
-    );
+    setForm((prev) => ({
+      ...prev,
+      physicalChecks: prev.physicalChecks.map((item) => ({
+        ...item,
+        status: "B" as const,
+        notes: "",
+      })),
+    }));
   };
 
-  // ================= HANDLERS SEKSI 3: AKI =================
-  const updateBattery = (patch: Partial<BatteryCheckData>) => {
-    setBattery((prev) => ({ ...prev, ...patch }));
-  };
-
-  // ================= HANDLERS SEKSI 4: SOP FOTO SUPIR =================
-  const handleDriverPhotoCapture = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setDriverPhotoUrl(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+  const handleDriverPhotoCapture = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) {
+      return;
     }
+    if (!PHOTO_TYPES.has(file.type)) {
+      notify("warning", "Foto tidak didukung", "Pakai foto JPG atau PNG.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => patchForm({ driverPhotoUrl: reader.result as string });
+    reader.readAsDataURL(file);
   };
 
-  const removeDriverPhoto = () => {
-    setDriverPhotoUrl(null);
-  };
+  const physicalChecks = useMemo(() => {
+    const keyword = searchQuery.trim().toLowerCase();
+    return form.physicalChecks.filter(
+      (item) =>
+        (physicalSection === "ALL" || item.section === physicalSection) &&
+        item.name.toLowerCase().includes(keyword),
+    );
+  }, [form.physicalChecks, physicalSection, searchQuery]);
 
-  // ================= FILTER & SEARCH FISIK =================
-  const filteredPhysicalChecks = useMemo(() => {
-    return physicalChecks.filter((item) => {
-      const matchesSection =
-        physicalSection === "ALL" ? true : item.section === physicalSection;
-      const matchesSearch = item.name
-        .toLowerCase()
-        .includes(searchQuery.toLowerCase());
-      return matchesSection && matchesSearch;
+  /** Simpan isian ke draft BE; null = belum valid atau ditolak */
+  const persist = async () => {
+    const problem = getBapFormError(form, new Date());
+    if (problem || !truck) {
+      notify("warning", "BAP belum bisa disimpan", problem ?? "Pilih unit dulu.");
+      return null;
+    }
+    const saved = await bap.saveDraft({
+      payload: toBapPayload(form, truck.id, chassis?.id),
+      photoUrl: form.driverPhotoUrl,
     });
-  }, [physicalChecks, physicalSection, searchQuery]);
+    if (saved) {
+      patchForm({ driverPhotoUrl: saved.photo?.url ?? null });
+    }
+    return saved;
+  };
 
-  // ================= METRIK & AGREGASI CACAT =================
-  const metrics = useMemo(() => {
-    const damagedComponents = physicalChecks.filter(
-      (c) => c.status === "RM" || c.status === "RB" || c.status === "H",
-    );
-    const missingTools = toolDocs.filter(
-      (t) => t.status === "H" || t.status === "T",
-    );
-    const damagedTools = toolDocs.filter((t) => t.status === "R");
-    const batteryIssues =
-      battery.battery1.condition !== "B" ||
-      battery.battery2.condition !== "B" ||
-      !battery.caseLockedWithChain;
-
-    const isFitForOperation =
-      damagedComponents.length === 0 &&
-      missingTools.length === 0 &&
-      !batteryIssues;
-
-    return {
-      totalDefectsCount:
-        damagedComponents.length + missingTools.length + damagedTools.length,
-      damagedComponentsCount: damagedComponents.length,
-      missingToolsCount: missingTools.length,
-      damagedToolsCount: damagedTools.length,
-      hasBatteryIssues: batteryIssues,
-      isFitForOperation,
-      // SOP Wajib: Harus ada foto pengemudi sebelum bisa disahkan
-      hasDriverPhoto: Boolean(driverPhotoUrl),
-    };
-  }, [physicalChecks, toolDocs, battery, driverPhotoUrl]);
-
-  // ================= FINAL SUBMIT =================
-  const handleSubmitInspection = () => {
-    const record: VehicleInspectionRecord = {
-      id: `BAP-${header.unitCode}-${Date.now().toString().slice(-6)}`,
-      header,
-      toolDocs,
-      physicalChecks,
-      battery,
-      driverPhotoUrl,
-      overallNotes,
-      status: "SUBMITTED",
-      submittedAt: new Date().toISOString(),
-    };
-
-    setSubmittedRecord(record);
-    setIsSubmitted(true);
-
-    if (onSaveRecord) {
-      onSaveRecord(record);
+  const handleSaveDraft = async () => {
+    const saved = await persist();
+    if (saved) {
+      notify("success", `Draft ${saved.number} tersimpan`);
     }
   };
 
-  const handleResetForm = () => {
-    setToolDocs(INITIAL_TOOL_DOC_ITEMS);
-    setPhysicalChecks(INITIAL_PHYSICAL_CHECK_ITEMS);
-    setBattery(DEFAULT_BATTERY_CHECK);
-    setDriverPhotoUrl(null);
-    setOverallNotes("");
-    setIsSubmitted(false);
-    setSubmittedRecord(null);
-    setActiveTab("HEADER");
+  const finishSubmit = (bapNumber: string) => {
+    setSubmittedNumber(bapNumber);
+    onSubmitted?.(header.unitCode, bapNumber, header.inspectionDate);
+  };
+
+  const handleSubmitInspection = async () => {
+    if (!isApi) {
+      finishSubmit(`BAP-${header.unitCode}-${Date.now().toString().slice(-6)}`);
+      return;
+    }
+    const saved = await persist();
+    const submitted = saved && (await bap.submitDraft(saved));
+    if (submitted) {
+      bap.closeDraft();
+      finishSubmit(submitted.inspectionNumber);
+      notify(
+        "success",
+        `${submitted.inspectionNumber} terkirim`,
+        "Menunggu persetujuan Kepala Mekanik.",
+      );
+    }
   };
 
   return {
@@ -274,34 +194,41 @@ export function useVehicleInspection({
     setPhysicalSection,
     searchQuery,
     setSearchQuery,
-    header,
-    updateHeader,
-    handleSelectTruckFromDatabase,
-    truckOptions: mockTruckTireList.map((t) => ({
-      value: t.unitCode,
-      label: `${t.unitCode} • ${t.plateNumber} (${t.brand})`,
-      subLabel: `Supir: ${t.driver} • ${t.capacity}`,
+    form,
+    truck,
+    truckOptions: truckList.map((item) => ({
+      value: item.unitCode,
+      label: `${item.unitCode} • ${item.plateNumber} (${item.brand})`,
+      subLabel: `Supir: ${item.driver} • ${item.capacity}`,
     })),
-    toolDocs,
-    updateToolDocStatus,
-    updateToolDocExpiry,
-    updateToolDocNotes,
-    physicalChecks: filteredPhysicalChecks,
-    allPhysicalChecks: physicalChecks,
-    updatePhysicalCheckStatus,
-    updatePhysicalCheckNotes,
+    updateHeader: (patch: Partial<VehicleInspectionHeader>) =>
+      setForm((prev) => ({ ...prev, header: { ...prev.header, ...patch } })),
+    selectTruck: startForm,
+    updateToolDocStatus: (id: string, status: ToolDocItem["status"]) =>
+      updateToolDoc(id, { status }),
+    updateToolDocExpiry: (id: string, expiryDate: string) =>
+      updateToolDoc(id, { expiryDate }),
+    updateToolDocNotes: (id: string, notes: string) =>
+      updateToolDoc(id, { notes }),
+    physicalChecks,
+    updatePhysicalCheckStatus: (id: string, status: ComponentConditionStatus) =>
+      updatePhysicalCheck(id, { status }),
+    updatePhysicalCheckNotes: (id: string, notes: string) =>
+      updatePhysicalCheck(id, { notes }),
     setAllPhysicalChecksGood,
-    battery,
-    updateBattery,
-    driverPhotoUrl,
+    updateBattery: (patch: Partial<BatteryCheckData>) =>
+      setForm((prev) => ({ ...prev, battery: { ...prev.battery, ...patch } })),
     handleDriverPhotoCapture,
-    removeDriverPhoto,
-    overallNotes,
-    setOverallNotes,
-    metrics,
-    isSubmitted,
-    submittedRecord,
+    removeDriverPhoto: () => patchForm({ driverPhotoUrl: null }),
+    setOverallNotes: (overallNotes: string) => patchForm({ overallNotes }),
+    metrics: getBapMetrics(form),
+    submittedNumber,
+    isSaving: bap.isSaving,
+    draftNumber: bap.draft?.number ?? null,
+    resumableDraft: submittedNumber ? null : bap.resumableDraft,
+    resumeDraft,
+    handleSaveDraft,
     handleSubmitInspection,
-    handleResetForm,
+    handleResetForm: () => startForm(header.unitCode),
   };
 }

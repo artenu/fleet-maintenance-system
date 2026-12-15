@@ -18,6 +18,7 @@ import type { SearchableOption } from "@/types/components/forms/formsTypes";
  * Prop interface untuk komponen DigitalTwinView
  */
 export interface DigitalTwinViewProps {
+  isSaving?: boolean; // Aksi ban sedang disimpan ke BE
   activeTruck: TruckFleetTireItem;
   chassisList?: ChassisTrailerAsset[];
   truckList?: TruckFleetTireItem[];
@@ -28,12 +29,7 @@ export interface DigitalTwinViewProps {
   onOpenInspection: () => void;
   onOpenRotation: () => void;
   onEmergencySwapSpare: (position: WheelPosition) => void;
-  onApplyMechanicOverride: (
-    position: WheelPosition,
-    mechanicName: string,
-    reason: string,
-    overridePhotoUrl?: string,
-  ) => void;
+  onApplyMechanicOverride: MechanicOverrideHandler;
   onSaveTruckTires?: (updatedTruck: TruckFleetTireItem) => void;
   onInstallTire?: (position: WheelPosition, newTire: TireAsset) => void;
   onMoveTireBetweenSlots?: (
@@ -48,6 +44,23 @@ export interface DigitalTwinViewProps {
   onRemoveTireToAfkir?: (position: WheelPosition, reason?: string) => void;
 }
 
+/** Simpan hasil inspeksi; `false` = gagal, form tetap terbuka agar isian tidak hilang */
+export type SaveInspectionHandler =
+  | ((updatedTire: TireAsset, newOdometer: number) => void)
+  | ((updatedTire: TireAsset, newOdometer: number) => Promise<boolean>);
+
+type MechanicOverrideArgs = [
+  position: WheelPosition,
+  mechanicName: string,
+  reason: string,
+  overridePhotoUrl?: string,
+];
+
+/** Simpan toleransi +5.000 KM; `false` = ditolak BE, modal tetap terbuka */
+export type MechanicOverrideHandler =
+  | ((...args: MechanicOverrideArgs) => void)
+  | ((...args: MechanicOverrideArgs) => Promise<boolean>);
+
 /**
  * Prop interface untuk komponen TireInspectionModal
  */
@@ -57,8 +70,8 @@ export interface TireInspectionModalProps {
   slot: WheelSlotEvaluation | null;
   truckUnitCode: string;
   currentOdometer: number;
-  onSaveInspection: (updatedTire: TireAsset, newOdometer: number) => void;
-  onSaveAndNext?: (updatedTire: TireAsset, newOdometer: number) => void;
+  onSaveInspection: SaveInspectionHandler;
+  onSaveAndNext?: SaveInspectionHandler;
 }
 
 /**
@@ -69,8 +82,8 @@ export interface TireInspectionFormContentProps {
   slot: WheelSlotEvaluation & { tire: TireAsset };
   truckUnitCode: string;
   currentOdometer: number;
-  onSaveInspection: (updatedTire: TireAsset, newOdometer: number) => void;
-  onSaveAndNext?: (updatedTire: TireAsset, newOdometer: number) => void;
+  onSaveInspection: SaveInspectionHandler;
+  onSaveAndNext?: SaveInspectionHandler;
 }
 
 /**
@@ -101,12 +114,7 @@ export interface DigitalTwinViewProps {
   onOpenInspection: () => void;
   onOpenRotation: () => void;
   onEmergencySwapSpare: (position: WheelPosition) => void;
-  onApplyMechanicOverride: (
-    position: WheelPosition,
-    mechanicName: string,
-    reason: string,
-    overridePhotoUrl?: string,
-  ) => void;
+  onApplyMechanicOverride: MechanicOverrideHandler;
   onInstallTire?: (position: WheelPosition, newTire: TireAsset) => void; // 👈 Tambahkan ini
 }
 
@@ -121,12 +129,7 @@ export interface UseDigitalTwinProps {
   isBobTail: boolean;
   chassisType: ChassisType;
   onEmergencySwapSpare: (position: WheelPosition) => void;
-  onApplyMechanicOverride: (
-    position: WheelPosition,
-    mechanicName: string,
-    reason: string,
-    overridePhotoUrl?: string,
-  ) => void;
+  onApplyMechanicOverride: MechanicOverrideHandler;
   onRemoveTireToAfkir?: (position: WheelPosition, reason?: string) => void;
 }
 
@@ -166,6 +169,7 @@ export interface TruckTireSetupBannerProps {
 }
 
 export interface DigitalTwinModalsProps {
+  isSaving?: boolean; // Aksi ban sedang disimpan ke BE
   activeTruck: TruckFleetTireItem;
   selectedSlot: WheelSlotEvaluation | null;
   truckList: TruckFleetTireItem[];
@@ -202,7 +206,10 @@ export interface DigitalTwinModalsProps {
 /**
  * Mode rotasi ban
  */
-export type RotationMode = "SWAP_POSITION" | "REPLACE_FROM_WAREHOUSE";
+export type RotationMode =
+  | "SWAP_POSITION"
+  | "REPLACE_FROM_WAREHOUSE"
+  | "REMOVE_ONLY"; // Lepas tanpa pengganti (hanya data API)
 
 /**
  * Tujuan ban lama saat diganti dari gudang
@@ -390,6 +397,7 @@ export interface DigitalTwinMetricsProps {
  * Props untuk komponen SelectedWheelDetailCard
  */
 export interface SelectedWheelDetailCardProps {
+  isSaving?: boolean; // Aksi ban sedang disimpan ke BE
   selectedSlot: WheelSlotEvaluation | null;
   hasNoTires?: boolean;
   onOpenInspection: () => void;
@@ -405,6 +413,7 @@ export interface SelectedWheelDetailCardProps {
  * Props untuk modal toleransi mekanik (+5.000 KM)
  */
 export interface MechanicOverrideModalProps {
+  isSaving?: boolean; // Aksi ban sedang disimpan ke BE
   isOpen: boolean;
   onClose: () => void;
   mechanicName: string;
@@ -543,6 +552,15 @@ export interface WarehouseReplaceSectionProps {
 }
 
 /**
+ * Props untuk pilihan tujuan ban lama (gudang / vulkanisir / afkir)
+ */
+export interface SourceDestinationPickerProps {
+  tireSerialNumber: string;
+  value: SourceTireDestination;
+  onChange: (dest: SourceTireDestination) => void;
+}
+
+/**
  * Props untuk subkomponen WheelSlotHeader
  */
 export interface WheelSlotHeaderProps {
@@ -572,6 +590,7 @@ export interface WheelPhotoEvidenceProps {
  * Props untuk subkomponen WheelActionButtons
  */
 export interface WheelActionButtonsProps {
+  isSaving?: boolean; // Aksi ban sedang disimpan ke BE
   slot: WheelSlotEvaluation;
   onOpenInspection: () => void;
   onOpenRotation: () => void;

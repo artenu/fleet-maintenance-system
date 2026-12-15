@@ -1,17 +1,23 @@
 // src/components/tireInventory/TireInventoryTableRow.tsx
 import {
   CheckCircle2,
+  ClipboardCheck,
   Clock,
   Eye,
   Flame,
   Gavel,
+  HandCoins,
   RefreshCw,
   Warehouse,
 } from "lucide-react";
 import { Button, TableCell, TableRow } from "@/components/common";
 import { getTireCasingBadge } from "@/constants/tireInventory";
 import type { TireInventoryTableRowProps } from "@/types/TireInventoryView";
-import { calculateTireExpiryInfo } from "@/utils/tireManagement/tireCalculations";
+import {
+  calculateTireExpiryInfo,
+  getConditionText,
+  getRetreadStage,
+} from "@/utils/tireManagement";
 
 export default function TireInventoryTableRow({
   tire,
@@ -22,11 +28,13 @@ export default function TireInventoryTableRow({
   onSelectLifecycle,
   onOpenDisposal,
   onReturnFromRetread,
+  onRequestSale,
 }: TireInventoryTableRowProps) {
   const isAfkir =
     tire.currentPosition === "AFKIR" || tire.retreadStatus === "AFKIR";
   const isVulkanisir = tire.currentPosition === "VULKANISIR";
   const canClickRow = Boolean(lifecycleMatch && onSelectLifecycle);
+  const retreadStage = getRetreadStage(tire);
   const expiryInfo = calculateTireExpiryInfo(tire);
 
   return (
@@ -51,8 +59,14 @@ export default function TireInventoryTableRow({
       <TableCell>{getTireCasingBadge(tire.retreadStatus)}</TableCell>
       <TableCell className="font-black text-slate-800">
         <div className="flex items-center gap-1.5">
-          <CheckCircle2 size={13} className="text-emerald-600" />
-          <span>{tire.lastInspectionPercent}%</span>
+          {tire.conditionState ? (
+            <ClipboardCheck size={13} className="text-amber-600" />
+          ) : (
+            <CheckCircle2 size={13} className="text-emerald-600" />
+          )}
+          <span className={tire.conditionState ? "text-amber-700" : ""}>
+            {getConditionText(tire)}
+          </span>
         </div>
       </TableCell>
       <TableCell>
@@ -67,12 +81,22 @@ export default function TireInventoryTableRow({
                 {tire.disposalReason}
               </span>
             )}
+            {tire.saleRequestedAt && (
+              <span className="block text-[11px] font-bold text-amber-700">
+                Sudah diajukan jual, menunggu Finance
+              </span>
+            )}
           </div>
         ) : isVulkanisir ? (
-          <span className="inline-flex items-center gap-1 font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200 text-[11px]">
-            <RefreshCw size={12} />
-            Proses Vulkanisir
-          </span>
+          <div className="space-y-0.5">
+            <span className="inline-flex items-center gap-1 font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200 text-[11px]">
+              <RefreshCw size={12} />
+              {retreadStage.label}
+            </span>
+            <span className="block text-[11px] text-slate-500">
+              {retreadStage.detail}
+            </span>
+          </div>
         ) : (
           <span className="inline-flex items-center gap-1 font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 text-[11px]">
             <Warehouse size={12} />
@@ -122,6 +146,19 @@ export default function TireInventoryTableRow({
               }}
               className="text-[11px] border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
               Selesai Retread
+            </Button>
+          )}
+          {isAfkir && onRequestSale && !tire.saleRequestedAt && (
+            <Button
+              size="sm"
+              variant="outline"
+              icon={HandCoins}
+              onClick={(e) => {
+                e.stopPropagation();
+                onRequestSale(tire);
+              }}
+              className="text-[11px] whitespace-nowrap">
+              Ajukan jual
             </Button>
           )}
           {isAfkir && lifecycleMatch && onOpenDisposal && canDisposeTire && (

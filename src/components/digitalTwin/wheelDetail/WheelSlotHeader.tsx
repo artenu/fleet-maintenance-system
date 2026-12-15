@@ -49,7 +49,12 @@ export default function WheelSlotHeader({
                 Toleransi Mekanik +5.000 KM Aktif
               </strong>
               <p className="text-[10px] text-amber-800 mt-0.5">
-                Disetujui oleh: <strong>{slot.tire.overrideApprovedBy}</strong>.
+                {slot.tire.overrideApprovedBy && (
+                  <>
+                    Disetujui oleh:{" "}
+                    <strong>{slot.tire.overrideApprovedBy}</strong>.{" "}
+                  </>
+                )}
                 Alasan: {slot.tire.overrideReason}
               </p>
             </div>

@@ -18,10 +18,13 @@ import {
   Layers,
 } from "lucide-react";
 
+const formatCpk = (cpk: number | null): string =>
+  cpk === null ? "-" : `Rp ${cpk.toLocaleString("id-ID")}`;
+
 export default function TireAnalyticsView({
   truckList,
-  warehouseTires,
-}: TireAnalyticsViewProps = {}) {
+  records,
+}: TireAnalyticsViewProps) {
   const { canViewFinancials } = usePermissions();
   const {
     searchTerm,
@@ -30,8 +33,6 @@ export default function TireAnalyticsView({
     truckSearchTerm,
     truckSortBy,
     truckRankings,
-    highestCostTruck,
-    longestServiceLifeTruck,
     analyticsList,
     activeTab,
     metrics,
@@ -41,7 +42,7 @@ export default function TireAnalyticsView({
     setTruckSearchTerm,
     setTruckSortBy,
     setActiveTab,
-  } = useTireAnalytics({ truckList, warehouseTires });
+  } = useTireAnalytics({ truckList, records });
 
   return (
     <Container className="space-y-6 pb-12 animate-in fade-in duration-200">
@@ -50,7 +51,7 @@ export default function TireAnalyticsView({
         icon={TrendingUp}
         iconBgColor="bg-emerald-600 text-white shadow-emerald-500/20"
         title="Analitik Biaya & Durabilitas Merk (CPK)"
-        subtitle="Cost-Per-Kilometer (CPK) = Harga Pengadaan dibagi Total KM Tempuh. Metrik evaluasi ROI ban untuk manajemen armada"
+        subtitle="CPK = (harga beli + ongkos vulkanisir) dibagi total KM tempuh, dihitung dari data ban yang tercatat"
         badge="Analitik ROI Ban"
         badgeColor="bg-emerald-100 text-emerald-700"
       />
@@ -58,21 +59,27 @@ export default function TireAnalyticsView({
       <Grid cols={1} mdCols={2} lgCols={4} gap="md">
         <StatCard
           title="Rata-rata CPK Armada"
-          value={canViewFinancials ? `Rp ${metrics.avgCpk}` : "Terproteksi"}
+          value={
+            canViewFinancials ? formatCpk(metrics.avgCpk) : "Terproteksi"
+          }
           subValue={
             canViewFinancials ? "Per Kilometer" : "Khusus Admin/Finance"
           }
-          subtitle={`Berdasarkan ${metrics.totalSample} sampel ban`}
+          subtitle={`Dari ${metrics.totalSample} ban yang sudah jalan`}
           icon={DollarSign}
           variant="default"
         />
         <StatCard
           title="CPK Paling Efisien"
           value={
-            canViewFinancials ? `Rp ${metrics.bestValueCpk}` : "Terproteksi"
+            canViewFinancials ? formatCpk(metrics.bestValueCpk) : "Terproteksi"
           }
-          subValue="Best Value Brand"
-          subtitle={metrics.bestValueBrandName}
+          subValue="Merk paling hemat"
+          subtitle={
+            canViewFinancials
+              ? (metrics.bestValueBrandName ?? "KM ban belum cukup untuk dinilai")
+              : "Khusus Admin/Finance"
+          }
           icon={Award}
           variant="success"
         />
@@ -143,8 +150,8 @@ export default function TireAnalyticsView({
       ) : (
         <TruckCostAnalyticsTable
           truckRankings={truckRankings}
-          highestCostTruck={highestCostTruck}
-          longestServiceLifeTruck={longestServiceLifeTruck}
+          highestCostTruck={metrics.highestCostTruck}
+          longestServiceLifeTruck={metrics.longestServiceLifeTruck}
           searchTerm={truckSearchTerm}
           onSearchTermChange={setTruckSearchTerm}
           sortBy={truckSortBy}

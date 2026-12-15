@@ -2,12 +2,14 @@
 import { Camera, Trash2, AlertCircle } from "lucide-react";
 import { Modal, Button } from "@/components/common";
 import { FormInput, TextArea, FileInput } from "@/components/forms";
+import { USE_API_DATA } from "@/lib/api-client";
 import type { MechanicOverrideModalProps } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
 
 /**
  * Modal form pemberian toleransi tambahan (+5.000 KM) oleh kepala mekanik (Wajib Bukti Foto)
  */
 export default function MechanicOverrideModal({
+  isSaving = false,
   isOpen,
   onClose,
   mechanicName,
@@ -33,6 +35,10 @@ export default function MechanicOverrideModal({
           placeholder="Contoh: Budi Santoso (Mekanik Senior)"
           value={mechanicName}
           onChange={(e) => onChangeMechanicName(e.target.value)}
+          disabled={USE_API_DATA}
+          helperText={
+            USE_API_DATA ? "Dicatat atas nama akun yang login" : undefined
+          }
           required
         />
 
@@ -97,7 +103,8 @@ export default function MechanicOverrideModal({
             variant="primary"
             size="sm"
             type="submit"
-            disabled={!overridePhotoUrl}
+            disabled={!overridePhotoUrl || isSaving}
+            isLoading={isSaving}
             className="bg-amber-600 hover:bg-amber-700">
             Setujui Toleransi +5.000 KM
           </Button>

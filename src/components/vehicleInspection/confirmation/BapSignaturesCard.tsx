@@ -1,12 +1,13 @@
 // src/components/vehicleInspection/confirmation/BapSignaturesCard.tsx
 import { UserCheck } from "lucide-react";
 import { Card, Badge } from "@/components/common";
-import { DEFAULT_POOL_LEADER_NAME } from "@/constants/vehicleInspection";
 import type { VehicleInspectionHeader } from "@/types/VehicleInspection";
+import { formatInspector } from "@/utils/vehicleInspection";
 
 export interface BapSignaturesCardProps {
   header: VehicleInspectionHeader;
-  poolLeaderName?: string;
+  /** Kepala Mekanik aktif; kosong = belum ditentukan */
+  headMechanicName: string;
 }
 
 /**
@@ -14,7 +15,7 @@ export interface BapSignaturesCardProps {
  */
 export default function BapSignaturesCard({
   header,
-  poolLeaderName = DEFAULT_POOL_LEADER_NAME,
+  headMechanicName,
 }: BapSignaturesCardProps) {
   return (
     <Card className="space-y-3">
@@ -22,9 +23,6 @@ export default function BapSignaturesCard({
         <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider">
           Kolom Pengesahan Berita Acara Pemeriksaan (BAP)
         </h4>
-        <span className="text-[10px] text-slate-400 italic">
-          *Saat ini Mekanik merangkap sebagai Petugas Surveyor PIC
-        </span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-center text-xs">
@@ -37,7 +35,7 @@ export default function BapSignaturesCard({
             [Tanda Tangan Supir]
           </div>
           <span className="font-bold text-slate-900 border-t border-slate-200 pt-1 text-[11px]">
-            {header.driverName}
+            {header.driverName || "-"}
           </span>
         </div>
 
@@ -48,24 +46,24 @@ export default function BapSignaturesCard({
           </span>
           <div className="my-auto">
             <Badge variant="success" className="text-[9px]">
-              NIK Terverifikasi Auto-Auth
+              Akun login terverifikasi
             </Badge>
           </div>
           <span className="font-bold text-slate-900 border-t border-emerald-200 pt-1 text-[11px]">
-            {header.inspectorName} ({header.inspectorNik})
+            {formatInspector(header.inspectorName, header.inspectorNik)}
           </span>
         </div>
 
         {/* 3. Ka. Pool / Kepala Bengkel */}
         <div className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex flex-col justify-between h-28">
           <span className="text-[10px] text-slate-500 uppercase font-bold">
-            3. Ka. Pool / Kepala Bengkel
+            3. Kepala Mekanik
           </span>
           <div className="my-auto font-mono text-[11px] text-slate-400 italic">
-            [Persetujuan Workshop]
+            [Disetujui di tab Riwayat BAP]
           </div>
           <span className="font-bold text-slate-900 border-t border-slate-200 pt-1 text-[11px]">
-            {poolLeaderName}
+            {headMechanicName || "Belum ditentukan"}
           </span>
         </div>
       </div>

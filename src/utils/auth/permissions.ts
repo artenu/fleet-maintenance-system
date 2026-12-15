@@ -1,86 +1,82 @@
 // src/utils/auth/permissions.ts
-// Single Source of Truth untuk RBAC Frontend sesuai api_contract_fms.md v0.7.0 (§3–§6)
+// Single Source of Truth untuk RBAC Frontend, sama dengan aturan role di BE (api_contract_fms.md).
+// Tiap divisi punya Kepala (memutuskan) dan Staf (mencatat); Direktur hanya melihat.
 import { type UserRole } from "@/types/auth/auth";
 
-export interface RolePermissions {
-  canViewFinancials: boolean;
-  canCoupleChassis: boolean;
-  canOperateWorkshopTires: boolean;
-  canOverrideTire: boolean;
-  canInspectTires: boolean;
-  canSubmitBap: boolean;
-  canApproveBap: boolean;
-  canRescheduleAudit: boolean;
-  canReceiveTires: boolean;
-  canCompleteRetread: boolean;
-  canAfkirWarehouseTire: boolean;
-  canDisposeScrapped: boolean;
-  canDisposeSold: boolean;
-  canDisposeTire: boolean;
-  canRegisterMasterFleet: boolean;
+const ADMIN: UserRole[] = ["ADMIN"];
+const FINANCE_HEAD: UserRole[] = ["ADMIN", "FINANCE_HEAD"];
+const FINANCE: UserRole[] = [...FINANCE_HEAD, "FINANCE"];
+const MECHANIC_HEAD: UserRole[] = ["ADMIN", "HEAD_MECHANIC"];
+const MECHANIC: UserRole[] = [...MECHANIC_HEAD, "MECHANIC"];
+const WAREHOUSE_HEAD: UserRole[] = ["ADMIN", "WAREHOUSE_HEAD"];
+const WAREHOUSE: UserRole[] = [...WAREHOUSE_HEAD, "WAREHOUSE_ADMIN"];
+const WRITE_OFF: UserRole[] = [...MECHANIC_HEAD, "WAREHOUSE_HEAD"];
+const MANAGEMENT: UserRole[] = ["VIEWER"];
+
+const PERMISSION_ROLES = {
+  /** Lihat harga ban & sparepart */
+  canViewFinancials: [...FINANCE, ...MANAGEMENT],
+  canCoupleChassis: MECHANIC,
+  canOperateWorkshopTires: MECHANIC,
+  canOverrideTire: MECHANIC_HEAD,
+  canInspectTires: MECHANIC,
+  canSubmitBap: MECHANIC,
+  canApproveBap: MECHANIC_HEAD,
+  /** Buka, ubah, selesaikan, batalkan SPK bengkel */
+  canManageWorkOrders: MECHANIC,
+  canRescheduleAudit: MECHANIC_HEAD,
+  canReceiveTires: WAREHOUSE,
+  canCompleteRetread: MECHANIC,
+  /** AFKIR: keputusan Kepala Mekanik / Kepala Gudang */
+  canAfkirTire: WRITE_OFF,
+  canDisposeScrapped: WRITE_OFF,
+  canDisposeSold: FINANCE,
+  /** Ajukan ban AFKIR untuk dijual (harga & bukti oleh Finance) */
+  canRequestTireSale: [...MECHANIC, "WAREHOUSE_HEAD", "WAREHOUSE_ADMIN"],
+  canDisposeTire: [...WRITE_OFF, ...FINANCE],
+  canRegisterMasterFleet: ADMIN,
+  /** Stok sparepart: barang keluar, draft PO, terima barang (DO) */
+  canManageSparepartStock: WAREHOUSE,
+  /** Ajukan PO & stok opname: Kepala Gudang (staf hanya selama Kepala kosong) */
+  canDecideWarehouse: WAREHOUSE_HEAD,
+  /** Menu Suppliers: gudang & Finance mengelola, Direktur melihat */
+  canViewSuppliers: [...WAREHOUSE, ...FINANCE, ...MANAGEMENT],
+  /** Tambah supplier, ubah kontak & jenis layanan (data pembayaran: canManagePurchasing) */
+  canManageSuppliers: [...WAREHOUSE, ...FINANCE],
+  /** Lihat halaman Pembelian: PO dengan harga, tagihan, rekap */
+  canViewPurchasing: [...FINANCE, ...MANAGEMENT],
+  /** Catat harga, tagihan, pembayaran, penjualan ban */
+  canManagePurchasing: FINANCE,
+  /** Setujui / tolak / tutup PO, lepas tagihan ditahan, batalkan pembayaran */
+  canDecidePurchasing: FINANCE_HEAD,
+  /** Lihat daftar PO */
+  canViewPurchaseOrders: [
+    ...FINANCE,
+    ...WAREHOUSE,
+    ...MECHANIC,
+    ...MANAGEMENT,
+  ],
+  /** Isi servis terakhir (sebelum aplikasi dipakai) & ubah interval */
+  canRecordServiceHistory: MECHANIC_HEAD,
+  canManageUsers: ADMIN,
+  canViewActivityLog: [...ADMIN, ...MANAGEMENT],
+} satisfies Record<string, UserRole[]>;
+
+export type PermissionKey = keyof typeof PERMISSION_ROLES;
+export type RolePermissions = Record<PermissionKey, boolean>;
+
+/** Apakah role boleh melakukan satu aksi */
+export function hasPermission(
+  role: UserRole | null | undefined,
+  key: PermissionKey,
+): boolean {
+  const allowed: UserRole[] = PERMISSION_ROLES[key];
+  return Boolean(role && allowed.includes(role));
 }
 
-const ADMIN_ONLY: ReadonlySet<UserRole> = new Set(["ADMIN"]);
-const FINANCIAL_ROLES: ReadonlySet<UserRole> = new Set(["ADMIN", "FINANCE"]);
-const HEAD_MECHANIC_OR_ADMIN: ReadonlySet<UserRole> = new Set([
-  "ADMIN",
-  "HEAD_MECHANIC",
-]);
-const INSPECTION_AND_BAP_ROLES: ReadonlySet<UserRole> = new Set([
-  "ADMIN",
-  "HEAD_MECHANIC",
-  "SURVEYOR",
-]);
-const RECEIVE_TIRE_ROLES: ReadonlySet<UserRole> = new Set([
-  "ADMIN",
-  "WAREHOUSE_ADMIN",
-  "FINANCE",
-]);
-const WAREHOUSE_AFKIR_ROLES: ReadonlySet<UserRole> = new Set([
-  "ADMIN",
-  "HEAD_MECHANIC",
-  "WAREHOUSE_ADMIN",
-]);
-
 export function getRolePermissions(role?: UserRole | null): RolePermissions {
-  if (!role) {
-    return {
-      canViewFinancials: false,
-      canCoupleChassis: false,
-      canOperateWorkshopTires: false,
-      canOverrideTire: false,
-      canInspectTires: false,
-      canSubmitBap: false,
-      canApproveBap: false,
-      canRescheduleAudit: false,
-      canReceiveTires: false,
-      canCompleteRetread: false,
-      canAfkirWarehouseTire: false,
-      canDisposeScrapped: false,
-      canDisposeSold: false,
-      canDisposeTire: false,
-      canRegisterMasterFleet: false,
-    };
-  }
-
-  const canDisposeScrapped = WAREHOUSE_AFKIR_ROLES.has(role);
-  const canDisposeSold = FINANCIAL_ROLES.has(role);
-
-  return {
-    canViewFinancials: FINANCIAL_ROLES.has(role),
-    canCoupleChassis: HEAD_MECHANIC_OR_ADMIN.has(role),
-    canOperateWorkshopTires: HEAD_MECHANIC_OR_ADMIN.has(role),
-    canOverrideTire: HEAD_MECHANIC_OR_ADMIN.has(role),
-    canInspectTires: INSPECTION_AND_BAP_ROLES.has(role),
-    canSubmitBap: INSPECTION_AND_BAP_ROLES.has(role),
-    canApproveBap: HEAD_MECHANIC_OR_ADMIN.has(role),
-    canRescheduleAudit: HEAD_MECHANIC_OR_ADMIN.has(role),
-    canReceiveTires: RECEIVE_TIRE_ROLES.has(role),
-    canCompleteRetread: HEAD_MECHANIC_OR_ADMIN.has(role),
-    canAfkirWarehouseTire: WAREHOUSE_AFKIR_ROLES.has(role),
-    canDisposeScrapped,
-    canDisposeSold,
-    canDisposeTire: canDisposeScrapped || canDisposeSold,
-    canRegisterMasterFleet: ADMIN_ONLY.has(role),
-  };
+  const entries = (Object.keys(PERMISSION_ROLES) as PermissionKey[]).map(
+    (key) => [key, hasPermission(role, key)] as const,
+  );
+  return Object.fromEntries(entries) as RolePermissions;
 }

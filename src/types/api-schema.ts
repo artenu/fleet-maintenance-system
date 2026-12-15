@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Log aktivitas: siapa melakukan apa dan kapan (Admin & manajemen, hanya baca) */
+        get: operations["AuditLogsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/attachments": {
         parameters: {
             query?: never;
@@ -16,7 +33,7 @@ export interface paths {
         put?: never;
         /**
          * Unggah 1 file (staged). Pakai id-nya di aksi terkait (attachmentIds); tidak dipakai dalam 24 jam → dihapus
-         * @description Foto: JPG/PNG. BAP_DOCUMENT: JPG/PNG/PDF. Tipe dicek dari isi file. Maks. MAX_UPLOAD_MB (default 25 MB) → 413.
+         * @description Foto: JPG/PNG. BAP_DOCUMENT, DELIVERY_ORDER_DOCUMENT, SUPPLIER_INVOICE_DOCUMENT, PAYMENT_PROOF, TIRE_SALE_PROOF: JPG/PNG/PDF. Tipe dicek dari isi file. Maks. MAX_UPLOAD_MB (default 25 MB) → 413.
          */
         post: operations["AttachmentsController_upload"];
         delete?: never;
@@ -95,6 +112,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/division-heads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kepala aktif per divisi (semua pengguna) */
+        get: operations["UsersController_divisionHeads"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{id}": {
         parameters: {
             query?: never;
@@ -109,7 +143,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Ubah nama, role, NIK, atau lokasi pool */
+        /** Ubah nama, email login, role, NIK, atau lokasi pool */
         patch: operations["UsersController_update"];
         trace?: never;
     };
@@ -434,7 +468,7 @@ export interface paths {
         /** Daftar ban (filter status siklus hidup, casing, merk, truk, sasis; cari nomor seri) */
         get: operations["TiresController_list"];
         put?: never;
-        /** Terima ban baru ke gudang (harga hanya Admin/Finance) */
+        /** Daftarkan ban lama secara manual (data awal, Admin). Ban baru masuk lewat PO: POST /goods-receipts */
         post: operations["TiresController_create"];
         delete?: never;
         options?: never;
@@ -593,6 +627,23 @@ export interface paths {
         put?: never;
         /** Tandai ban di gudang/vulkanisir sebagai AFKIR (menunggu status akhir) */
         post: operations["TiresController_afkir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tires/{id}/sale-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajukan ban AFKIR di gudang untuk dijual; harga, pembeli & bukti dicatat Finance lewat dispose SOLD */
+        post: operations["TiresController_requestSale"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1007,6 +1058,710 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/service-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pekerjaan servis berkala: barang yang dipakai, jumlah, interval */
+        get: operations["ServicePlansController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-plans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Ubah interval, jumlah, atau barang yang dipakai */
+        patch: operations["ServicePlansController_update"];
+        trace?: never;
+    };
+    "/api/v1/service-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status servis semua truk aktif (+ sasis yang digandeng), paling mendesak dulu */
+        get: operations["ServiceStatusController_fleet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vehicles/{id}/service-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Servis jatuh tempo per pekerjaan: truk + sasis yang sedang digandeng */
+        get: operations["ServiceStatusController_forVehicle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chassis/{id}/service-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Servis jatuh tempo per pekerjaan satu sasis */
+        get: operations["ServiceStatusController_forChassis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Catat servis terakhir tanpa mengurangi stok (data sebelum go-live / servis di luar) */
+        post: operations["ServiceStatusController_createRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar PO dengan tanggal kirim diminta & status terlambat
+         * @description Harga dan total hanya untuk Finance.
+         */
+        get: operations["PurchaseOrdersController_list"];
+        put?: never;
+        /** Gudang: buat draft PO (tanpa harga) */
+        post: operations["PurchaseOrdersController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail PO + penerimaan barang (DO); Finance: harga, daftar harga & tagihan */
+        get: operations["PurchaseOrdersController_findOne"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Gudang: ubah draft / PO yang ditolak (kembali menjadi draft) */
+        patch: operations["PurchaseOrdersController_update"];
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gudang: ajukan draft ke Finance untuk disetujui */
+        post: operations["PurchaseOrdersController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Batalkan PO. Gudang: draft / diajukan / ditolak. Finance: diajukan / disetujui (belum ada barang) */
+        post: operations["PurchaseOrdersController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finance: isi harga setiap baris, termin bayar, lalu setujui */
+        post: operations["PurchaseOrdersController_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finance: tolak dengan alasan; gudang bisa merevisi */
+        post: operations["PurchaseOrdersController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finance: tandai dokumen PO sudah dikirim ke supplier */
+        post: operations["PurchaseOrdersController_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finance: tutup PO yang diterima sebagian (sisanya tidak datang) */
+        post: operations["PurchaseOrdersController_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goods-receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GoodsReceiptsController_list"];
+        put?: never;
+        /**
+         * Gudang: barang datang dengan DO; stok bertambah di sini
+         * @description Jumlah maks. sisa PO (422). Wajib foto DO bertanda tangan. PO harus sudah disetujui (409).
+         */
+        post: operations["GoodsReceiptsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tagihan supplier, jatuh tempo terdekat dulu */
+        get: operations["SupplierInvoicesController_list"];
+        put?: never;
+        /**
+         * Catat tagihan + Faktur Pajak; dicocokkan dengan harga PO × barang diterima
+         * @description Jika total tidak cocok (selisih > Rp 1), tagihan berstatus ON_HOLD dan belum bisa dibayar.
+         */
+        post: operations["SupplierInvoicesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-invoices/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SupplierInvoicesController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SupplierInvoicesController_findOne"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-invoices/{id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Setujui tagihan yang ditahan (selisih sudah dijelaskan) */
+        post: operations["SupplierInvoicesController_release"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-invoices/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Batalkan tagihan salah (supplier kirim revisi) */
+        post: operations["SupplierInvoicesController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-invoices/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Catat pembayaran: metode, jumlah, bukti bayar wajib */
+        post: operations["SupplierInvoicesController_pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-payments/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Batalkan pembayaran salah input; tagihan terbuka lagi */
+        post: operations["SupplierPaymentsController_void"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Perlu dibeli: (minimum − stok) + servis jatuh tempo − sudah dipesan, dibulatkan ke kemasan */
+        get: operations["PurchasingReportsController_suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/recap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rekap pembelian per bulan & kategori (nilai barang diterima) */
+        get: operations["PurchasingReportsController_recap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kategori sparepart & consumable */
+        get: operations["InventoryCategoriesController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar sparepart & consumable dengan stoknya */
+        get: operations["InventoryItemsController_list"];
+        put?: never;
+        /** Tambah barang (kode SP-xxxx dibuat otomatis, stok mulai dari 0) */
+        post: operations["InventoryItemsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory-items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["InventoryItemsController_findOne"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Ubah data barang (stok hanya lewat mutasi) */
+        patch: operations["InventoryItemsController_update"];
+        trace?: never;
+    };
+    "/api/v1/inventory-items/{id}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Riwayat harga barang (terbaru dulu) */
+        get: operations["InventoryItemsController_listPrices"];
+        put?: never;
+        /** Tambah harga baru; harga lama tetap tersimpan */
+        post: operations["InventoryItemsController_createPrice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory-items/{id}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Barang keluar untuk satu truk atau satu sasis
+         * @description Ditolak (409) jika stok tidak cukup atau pekerjaan servis tidak cocok dengan unit/barang.
+         */
+        post: operations["InventoryItemsController_issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory-items/{id}/adjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stok opname / stok awal: isi jumlah fisik */
+        post: operations["InventoryItemsController_adjust"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory-movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kartu stok / riwayat part per barang, truk, atau sasis */
+        get: operations["InventoryMovementsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory-movements/{id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Batalkan mutasi salah input (stok & catatan servis kembali) */
+        post: operations["InventoryMovementsController_reverse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service-work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Catat servis: beberapa pekerjaan sekaligus, barang keluar dari gudang
+         * @description Semua atau tidak sama sekali: ditolak (409) jika satu barang stoknya kurang atau pekerjaan tidak cocok dengan unit.
+         */
+        post: operations["ServiceWorkController_record"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SuppliersController_list"];
+        put?: never;
+        /** Tambah supplier (Gudang & Finance). Termin, NPWP, rekening hanya Admin & Finance; nama mirip ditolak 409 */
+        post: operations["SuppliersController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["SuppliersController_update"];
+        trace?: never;
+    };
+    "/api/v1/work-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar SPK (yang masih terbuka di atas) */
+        get: operations["WorkOrdersController_list"];
+        put?: never;
+        /**
+         * Buka SPK untuk satu truk atau satu sasis
+         * @description Unit berstatus MAINTENANCE selama SPK terbuka. Satu unit hanya boleh punya satu SPK terbuka (409).
+         */
+        post: operations["WorkOrdersController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkOrdersController_findOne"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Ubah keluhan, mekanik, atau part (SPK terbuka) */
+        patch: operations["WorkOrdersController_update"];
+        trace?: never;
+    };
+    "/api/v1/work-orders/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Selesaikan SPK: stok part terpotong, interval servis dihitung ulang, unit kembali ACTIVE
+         * @description Stok salah satu part kurang → 409 dan tidak ada yang berubah.
+         */
+        post: operations["WorkOrdersController_complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Batalkan SPK terbuka; status unit kembali seperti sebelum dibuka */
+        post: operations["WorkOrdersController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{id}/labor-cost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Catat biaya jasa / bengkel luar (Finance) */
+        post: operations["WorkOrdersController_setLaborCost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard/fleet": {
         parameters: {
             query?: never;
@@ -1029,12 +1784,39 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** @enum {string} */
-        AttachmentCategory: "TIRE_PHOTO" | "TIRE_INSPECTION_PHOTO" | "TIRE_OVERRIDE_PHOTO" | "BAP_DRIVER_PHOTO" | "BAP_DOCUMENT";
+        AuditLogModule: "TIRE" | "FLEET" | "AUDIT" | "INVENTORY" | "PURCHASING" | "USER" | "SESSION" | "FILE";
+        AuditLogResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            actorUserId: string | null;
+            /** @example Fika */
+            actorName: string | null;
+            /**
+             * @description Role saat kejadian; log lama bisa berisi SURVEYOR
+             * @example FINANCE_HEAD
+             */
+            actorRole: string | null;
+            /** @example purchase_order.approve */
+            action: string;
+            /** @example purchase_order */
+            targetType: string | null;
+            targetId: string | null;
+            /** @example PO-202612-0001 */
+            targetLabel: string | null;
+            metadata: {
+                [key: string]: unknown;
+            };
+        };
+        /** @enum {string} */
+        AttachmentCategory: "TIRE_PHOTO" | "TIRE_INSPECTION_PHOTO" | "TIRE_OVERRIDE_PHOTO" | "BAP_DRIVER_PHOTO" | "DELIVERY_ORDER_DOCUMENT" | "SUPPLIER_INVOICE_DOCUMENT" | "PAYMENT_PROOF" | "TIRE_SALE_PROOF" | "BAP_DOCUMENT";
         /**
          * @description null = belum dipakai (staged)
          * @enum {string}
          */
-        AttachmentEntityType: "TIRE" | "TIRE_INSPECTION" | "TIRE_EVENT" | "VEHICLE_INSPECTION";
+        AttachmentEntityType: "TIRE" | "TIRE_INSPECTION" | "TIRE_EVENT" | "VEHICLE_INSPECTION" | "GOODS_RECEIPT" | "SUPPLIER_INVOICE" | "SUPPLIER_PAYMENT";
         AttachmentResponseDto: {
             /** Format: uuid */
             id: string;
@@ -1061,9 +1843,14 @@ export interface components {
             createdAt: string;
         };
         /** @enum {string} */
-        UserRole: "ADMIN" | "HEAD_MECHANIC" | "SURVEYOR" | "WAREHOUSE_ADMIN" | "FINANCE" | "VIEWER";
+        UserRole: "ADMIN" | "FINANCE_HEAD" | "FINANCE" | "HEAD_MECHANIC" | "MECHANIC" | "WAREHOUSE_HEAD" | "WAREHOUSE_ADMIN" | "VIEWER";
         /** @enum {string} */
         UserStatus: "ACTIVE" | "INACTIVE";
+        DivisionHeadDto: {
+            role: components["schemas"]["UserRole"];
+            /** @example Heny */
+            name: string;
+        };
         CreateUserDto: {
             /** @example Budi Santoso */
             name: string;
@@ -1080,6 +1867,8 @@ export interface components {
         UpdateUserDto: {
             /** @example Budi Santoso */
             name?: string;
+            /** @example budi.santoso@aln.co.id */
+            email?: string;
             role?: components["schemas"]["UserRole"];
             /** @example SRV-2026-042 */
             nik?: string;
@@ -1107,6 +1896,11 @@ export interface components {
             poolLocation: string | null;
             /** Format: date-time */
             lastLoginAt: string | null;
+            /**
+             * Format: date-time
+             * @description Aktivitas terakhir di log
+             */
+            lastActivityAt: string | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -1352,6 +2146,15 @@ export interface components {
         };
         /** @enum {string} */
         RetreadStatus: "R0" | "R1" | "R2" | "R3" | "AFKIR";
+        TireStatusCountsDto: {
+            total: number;
+            MOUNTED: number;
+            WAREHOUSE: number;
+            RETREAD: number;
+            PENDING_DISPOSAL: number;
+            DISPOSED_SCRAPPED: number;
+            DISPOSED_SOLD: number;
+        };
         /** @enum {string} */
         BrandTier: "TIER_1" | "TIER_2" | "TIER_3";
         TireBrandRefDto: {
@@ -1416,6 +2219,16 @@ export interface components {
         };
         /** @enum {string} */
         TireDisposition: "SCRAPPED" | "SOLD";
+        RetreadOrderRefDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example PO-202612-0007 */
+            poNumber: string;
+            /** @example PT Boxer */
+            supplierName: string;
+            /** @description true = PO sudah disetujui, ban di vendor; false = PO belum disetujui, ban masih di pool */
+            isAtVendor: boolean;
+        };
         /** @enum {string} */
         TireEventType: "PURCHASED" | "RECEIVED_TO_WAREHOUSE" | "INSTALLED" | "REMOVED" | "ROTATED" | "TRANSFERRED" | "SPARE_SWAP" | "INSPECTED" | "PUNCTURE_REPAIRED" | "SENT_TO_RETREAD" | "RETREADED" | "OVERRIDE_APPROVED" | "MARKED_AFKIR" | "DISPOSED_SCRAPPED" | "DISPOSED_SOLD";
         TireLastEventDto: {
@@ -1475,6 +2288,15 @@ export interface components {
             /** @description null untuk role selain Admin/Finance */
             salePrice: string | null;
             buyerName: string | null;
+            /**
+             * Format: date-time
+             * @description Ban AFKIR diajukan gudang / mekanik untuk dijual
+             */
+            saleRequestedAt: string | null;
+            saleRequestedByName: string | null;
+            saleRequestNote: string | null;
+            /** @description PO vulkanisir yang masih berjalan untuk ban ini */
+            retreadOrder: components["schemas"]["RetreadOrderRefDto"] | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -1676,6 +2498,10 @@ export interface components {
              */
             date?: string;
         };
+        RequestTireSaleDto: {
+            /** @example Casing masih utuh, laku sebagai ban bekas */
+            note?: string;
+        };
         DisposeTireDto: {
             /** @description SCRAPPED = dimusnahkan, SOLD = dijual */
             disposition: components["schemas"]["TireDisposition"];
@@ -1696,6 +2522,8 @@ export interface components {
              * @example CV Karet Bekas Jaya
              */
             buyerName?: string;
+            /** @description Wajib jika SOLD: ≥1 bukti penjualan (kwitansi / bukti transfer) kategori TIRE_SALE_PROOF (hasil POST /attachments) */
+            attachmentIds?: string[];
         };
         MechanicOverrideDto: {
             /**
@@ -1728,14 +2556,42 @@ export interface components {
             /** @description Foto kategori TIRE_PHOTO (hasil POST /attachments) */
             attachmentIds: string[];
         };
+        /** @enum {string} */
+        ActionRecommendation: "KEEP" | "INFLATE" | "ROTATE" | "REPLACE_SERVICE";
+        TireInspectionResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tireId: string;
+            /** Format: uuid */
+            monthlyAuditId: string | null;
+            position: components["schemas"]["WheelPosition"] | null;
+            /** @example 2026-12-01 */
+            inspectionDate: string;
+            odometerKm: number | null;
+            physicalPercent: number;
+            treadDepthMm: number | null;
+            pressurePsi: number | null;
+            retreadStatusObserved: components["schemas"]["RetreadStatus"] | null;
+            visualDamages: string[];
+            punctureByCycle: Record<string, never>;
+            healthStatus: components["schemas"]["TireHealthStatus"] | null;
+            ruleViolations: string[];
+            ruleWarnings: string[];
+            actionRecommendation: components["schemas"]["ActionRecommendation"] | null;
+            notes: string | null;
+            inspectorName: string | null;
+            /** @description Foto bukti lapangan */
+            photos: components["schemas"]["AttachmentResponseDto"][];
+            /** Format: date-time */
+            createdAt: string;
+        };
         PunctureByCycleDto: {
             R0?: number;
             R1?: number;
             R2?: number;
             R3?: number;
         };
-        /** @enum {string} */
-        ActionRecommendation: "KEEP" | "INFLATE" | "ROTATE" | "REPLACE_SERVICE";
         CreateTireInspectionDto: {
             /**
              * @description Default: hari ini; tidak boleh di masa depan
@@ -2158,6 +3014,1340 @@ export interface components {
             /** @description Lampiran baru (hasil POST /attachments): BAP_DRIVER_PHOTO (SOP, wajib ≥1 sebelum submit) / BAP_DOCUMENT. Ditambahkan ke lampiran yang sudah ada */
             attachmentIds?: string[];
         };
+        /** @enum {string} */
+        ServiceTarget: "TRACTOR_HEAD" | "CHASSIS";
+        /** @enum {string} */
+        InventoryUnit: "LITER" | "KG" | "PCS" | "BOTTLE" | "SET";
+        ServicePlanItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example OIL-ENGINE-15W40 */
+            itemCode: string;
+            name: string;
+            unit: components["schemas"]["InventoryUnit"];
+            /** @example 209 */
+            stockQuantity: number;
+        };
+        ServicePlanResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example TH-ENGINE-OIL */
+            code: string;
+            /** @example Ganti oli mesin */
+            name: string;
+            target: components["schemas"]["ServiceTarget"];
+            /**
+             * @description null = semua unit
+             * @example FG 260 TH
+             */
+            vehicleModel: string | null;
+            item: components["schemas"]["ServicePlanItemDto"];
+            /** @example 15 */
+            standardQuantity: number;
+            intervalKm: number | null;
+            intervalMonths: number | null;
+            notes: string | null;
+            isActive: boolean;
+        };
+        UpdateServicePlanDto: {
+            name?: string;
+            /**
+             * Format: uuid
+             * @description Ganti barang yang dipakai pekerjaan ini
+             */
+            itemId?: string;
+            /**
+             * @description Dalam satuan barang
+             * @example 15
+             */
+            standardQuantity?: number;
+            /**
+             * @description null = tidak dibatasi KM
+             * @example 10000
+             */
+            intervalKm?: number | null;
+            /**
+             * @description null = tidak dibatasi waktu
+             * @example 12
+             */
+            intervalMonths?: number | null;
+            notes?: string;
+            isActive?: boolean;
+        };
+        ServiceRigVehicleDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example TRK-001 */
+            unitCode: string;
+            /** @example B 9001 ALN */
+            plateNumber: string;
+            /** @example FG 260 TH */
+            model: string | null;
+        };
+        ServiceRigChassisDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example CHS-001 */
+            chassisCode: string;
+        };
+        /**
+         * @description Status paling mendesak di truk + sasisnya
+         * @enum {string}
+         */
+        ServiceDueStatus: "OVERDUE" | "DUE_SOON" | "OK" | "NO_RECORD";
+        ServiceSummaryDto: {
+            overdueCount: number;
+            dueSoonCount: number;
+            /** @description Pekerjaan tanpa catatan servis terakhir */
+            noRecordCount: number;
+        };
+        ServiceLastDoneDto: {
+            /** @example 2026-11-20 */
+            date: string;
+            odometerKm: number | null;
+        };
+        ServiceDueDto: {
+            plan: components["schemas"]["ServicePlanResponseDto"];
+            /**
+             * Format: uuid
+             * @description Truk atau sasis, sesuai plan.target
+             */
+            unitId: string;
+            /** @example TRK-001 */
+            unitCode: string;
+            /** @description DUE_SOON: sisa ≤ 1.000 KM atau ≤ 30 hari. NO_RECORD: belum ada catatan servis / KM */
+            status: components["schemas"]["ServiceDueStatus"];
+            lastDone: components["schemas"]["ServiceLastDoneDto"] | null;
+            currentKm: number | null;
+            nextDueKm: number | null;
+            /** @example 2027-11-20 */
+            nextDueDate: string | null;
+            /** @description Negatif = sudah lewat */
+            kmRemaining: number | null;
+            daysRemaining: number | null;
+            /** @description Stok gudang cukup untuk satu kali servis */
+            stockSufficient: boolean;
+        };
+        FleetServiceStatusDto: {
+            vehicle: components["schemas"]["ServiceRigVehicleDto"];
+            /** @description Sasis yang sedang digandeng; pekerjaannya ikut di items */
+            chassis: components["schemas"]["ServiceRigChassisDto"] | null;
+            currentKm: number | null;
+            /** @description Status paling mendesak di truk + sasisnya */
+            status: components["schemas"]["ServiceDueStatus"];
+            summary: components["schemas"]["ServiceSummaryDto"];
+            /** @description Paling mendesak dulu */
+            items: components["schemas"]["ServiceDueDto"][];
+        };
+        UnitServiceStatusDto: {
+            summary: components["schemas"]["ServiceSummaryDto"];
+            /** @description Paling mendesak dulu */
+            items: components["schemas"]["ServiceDueDto"][];
+        };
+        CreateServiceRecordDto: {
+            /** Format: uuid */
+            servicePlanId: string;
+            /**
+             * Format: uuid
+             * @description Wajib untuk pekerjaan TRACTOR_HEAD
+             */
+            vehicleId?: string;
+            /**
+             * Format: uuid
+             * @description Wajib untuk pekerjaan CHASSIS
+             */
+            chassisId?: string;
+            /**
+             * @description Tidak boleh di masa depan
+             * @example 2026-11-20
+             */
+            doneDate: string;
+            /**
+             * @description KM saat servis. Default: odometer tercatat pada tanggal itu (sasis: KM tarik virtual)
+             * @example 145400
+             */
+            odometerKm?: number;
+            notes?: string;
+        };
+        ServiceRecordResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            servicePlanId: string;
+            /** Format: uuid */
+            vehicleId: string | null;
+            /** Format: uuid */
+            chassisId: string | null;
+            /** @example 2026-11-20 */
+            doneDate: string;
+            odometerKm: number | null;
+            notes: string | null;
+        };
+        /** @enum {string} */
+        PurchaseOrderStatus: "DRAFT" | "SUBMITTED" | "APPROVED" | "PARTIALLY_RECEIVED" | "RECEIVED" | "REJECTED" | "CANCELLED" | "CLOSED";
+        PurchaseSupplierDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example DGMI */
+            name: string;
+            contactName: string | null;
+            phone: string | null;
+            address: string | null;
+            /** @description 0 = tunai / COD */
+            paymentTermDays: number | null;
+        };
+        PurchaseOrderTotalsDto: {
+            /** @example 402000.00 */
+            subtotal: string;
+            /** @example 120600.00 */
+            discountTotal: string;
+            /** @example 30954.00 */
+            taxTotal: string;
+            /** @example 312354.00 */
+            grandTotal: string;
+            /**
+             * @description Nilai barang yang sudah diterima (harga PO × diterima)
+             * @example 156177.00
+             */
+            receivedValue: string;
+            /** @description Total tagihan yang sudah dicatat (selain batal) */
+            invoicedAmount: string;
+            /** @description Nilai diterima yang belum ditagih */
+            uninvoicedAmount: string;
+        };
+        /**
+         * @description PART: stok bertambah; TIRE: isi nomor seri tiap ban saat diterima; SERVICE: pilih ban yang kembali
+         * @enum {string}
+         */
+        InventoryItemKind: "PART" | "TIRE" | "SERVICE";
+        PurchaseItemSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example OIL-ENGINE-15W40 */
+            itemCode: string;
+            name: string;
+            partNumber: string | null;
+            unit: components["schemas"]["InventoryUnit"];
+            /** @description PART: stok bertambah; TIRE: isi nomor seri tiap ban saat diterima; SERVICE: pilih ban yang kembali */
+            kind: components["schemas"]["InventoryItemKind"];
+            /** @example Drum */
+            packName: string | null;
+            /** @example 209 */
+            packSize: number | null;
+        };
+        /**
+         * @description PER_BATCH: listPrice & diskon berlaku untuk seluruh baris
+         * @enum {string}
+         */
+        PriceBasis: "PER_UNIT" | "PER_BATCH";
+        PriceSuggestionDto: {
+            /** @example 201000.00 */
+            listPrice: string;
+            /** @example 0.00 */
+            discountAmount: string;
+            /** @example 30 */
+            discountPercent: number;
+            /** @example 11 */
+            taxPercent: number;
+            /** @example 156177.00 */
+            netPrice: string;
+            /** @example 2026-10-22 */
+            validFrom: string;
+            supplierName: string | null;
+        };
+        PurchaseLineTireDto: {
+            /**
+             * Format: uuid
+             * @description ID ban
+             */
+            id: string;
+            /** @example BX-4001 */
+            serialNumber: string;
+            /** @example 11.00R20 */
+            size: string | null;
+            retreadStatus: components["schemas"]["RetreadStatus"];
+            /**
+             * @description Tanggal ban kembali dari vendor; null = masih di vendor
+             * @example 2026-12-20
+             */
+            returnedAt: string | null;
+            /** @description Diisi bila vendor menolak ban ini (kembali sebagai AFKIR) */
+            rejectReason: string | null;
+        };
+        PurchaseOrderLineDto: {
+            /** Format: uuid */
+            id: string;
+            item: components["schemas"]["PurchaseItemSummaryDto"];
+            /** @example 209 */
+            quantity: number;
+            /** @example 0 */
+            receivedQuantity: number;
+            /**
+             * @description SERVICE: ban yang ditolak vendor (tidak ditagih)
+             * @example 0
+             */
+            rejectedQuantity: number;
+            /** @example 209 */
+            remainingQuantity: number;
+            notes: string | null;
+            /** @description PER_BATCH: listPrice & diskon berlaku untuk seluruh baris */
+            priceBasis: components["schemas"]["PriceBasis"];
+            /** @description Hanya Admin & Finance */
+            listPrice: string | null;
+            /** @description Hanya Admin & Finance */
+            discountAmount: string | null;
+            /** @description Hanya Admin & Finance */
+            discountPercent: number | null;
+            /** @description Hanya Admin & Finance */
+            taxPercent: number | null;
+            /** @description Hanya Admin & Finance */
+            netUnitPrice: string | null;
+            /** @description Hanya Admin & Finance */
+            lineTotal: string | null;
+            /** @description Harga berlaku di daftar harga (pengisi otomatis); hanya Admin & Finance */
+            priceListPrice: components["schemas"]["PriceSuggestionDto"] | null;
+            /** @description SERVICE (vulkanisir): ban yang dikirim ke vendor */
+            tires: components["schemas"]["PurchaseLineTireDto"][];
+        };
+        ReceivedTireDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example BX-4001 */
+            serialNumber: string;
+            /** @description SERVICE: alasan vendor menolak ban ini; null = berhasil */
+            rejectReason: string | null;
+        };
+        GoodsReceiptLineDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            purchaseOrderItemId: string;
+            item: components["schemas"]["PurchaseItemSummaryDto"];
+            /** @example 15 */
+            quantity: number;
+            notes: string | null;
+            /** @description TIRE: ban baru yang terdaftar dari penerimaan ini; SERVICE: ban yang kembali dari vulkanisir */
+            tires: components["schemas"]["ReceivedTireDto"][];
+        };
+        GoodsReceiptResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example GR-202612-0001 */
+            receiptNumber: string;
+            /** Format: uuid */
+            purchaseOrderId: string;
+            /** @example PO-202612-0001 */
+            poNumber: string;
+            /** @example DGMI */
+            supplierName: string;
+            /** @example SJ/DGMI/12/0045 */
+            deliveryOrderNumber: string;
+            /** @example 2026-12-16 */
+            receivedDate: string;
+            receivedByName: string | null;
+            notes: string | null;
+            items: components["schemas"]["GoodsReceiptLineDto"][];
+            /** @description Foto / scan DO yang ditandatangani */
+            attachments: components["schemas"]["AttachmentResponseDto"][];
+        };
+        /** @enum {string} */
+        SupplierInvoiceStatus: "UNPAID" | "PARTIALLY_PAID" | "PAID" | "ON_HOLD" | "CANCELLED";
+        PurchaseOrderInvoiceSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            invoiceNumber: string;
+            totalAmount: string;
+            paidAmount: string;
+            status: components["schemas"]["SupplierInvoiceStatus"];
+            /** @example 2027-01-15 */
+            dueDate: string;
+        };
+        PurchaseOrderResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example PO-202612-0001 */
+            poNumber: string;
+            status: components["schemas"]["PurchaseOrderStatus"];
+            supplier: components["schemas"]["PurchaseSupplierDto"];
+            /** @example 2026-12-18 */
+            requestedDeliveryDate: string;
+            /** @description Tanggal kirim sudah lewat dan barang belum lengkap */
+            isLate: boolean;
+            /** @description Sisa hari ke tanggal kirim (negatif = terlambat); null jika tidak menunggu barang */
+            daysToDelivery: number | null;
+            deliveryAddress: string | null;
+            /** @description 0 = tunai / COD */
+            paymentTermDays: number | null;
+            notes: string | null;
+            /** @example 2 */
+            lineCount: number;
+            /** @description Hanya Admin & Finance, setelah disetujui */
+            totals: components["schemas"]["PurchaseOrderTotalsDto"] | null;
+            createdByName: string | null;
+            /** @description Role pembuat saat PO dibuat */
+            createdByRole: components["schemas"]["UserRole"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            submittedAt: string | null;
+            /** Format: date-time */
+            decidedAt: string | null;
+            decidedByName: string | null;
+            /**
+             * Format: date-time
+             * @description Tetap ada walau PO kemudian dibatalkan / ditutup
+             */
+            approvedAt: string | null;
+            /** @description Penyetuju (dicetak di dokumen PO) */
+            approvedByName: string | null;
+            /** @description Role penyetuju saat menyetujui */
+            approvedByRole: components["schemas"]["UserRole"] | null;
+            /** @description Alasan ditolak / dibatalkan / ditutup */
+            statusReason: string | null;
+            /** Format: date-time */
+            sentAt: string | null;
+            items: components["schemas"]["PurchaseOrderLineDto"][];
+            /** @description Hanya di detail PO */
+            receipts: components["schemas"]["GoodsReceiptResponseDto"][];
+            /** @description Hanya Admin & Finance, hanya di detail PO */
+            invoices: components["schemas"]["PurchaseOrderInvoiceSummaryDto"][];
+        };
+        PurchaseOrderLineInputDto: {
+            /** Format: uuid */
+            itemId: string;
+            /**
+             * @description Dalam satuan stok barang
+             * @example 209
+             */
+            quantity: number;
+            /** @description Wajib untuk jasa (SERVICE, mis. vulkanisir): ban yang dikirim ke vendor, harus berlokasi RETREAD. quantity = jumlah ban */
+            tireIds?: string[];
+            notes?: string;
+        };
+        CreatePurchaseOrderDto: {
+            /** Format: uuid */
+            supplierId: string;
+            /**
+             * @description Tanggal kirim yang diminta ke supplier; tidak boleh lewat
+             * @example 2026-12-18
+             */
+            requestedDeliveryDate: string;
+            /** @example Gudang Pool Cakung */
+            deliveryAddress?: string;
+            notes?: string;
+            items: components["schemas"]["PurchaseOrderLineInputDto"][];
+        };
+        UpdatePurchaseOrderDto: {
+            /** Format: uuid */
+            supplierId?: string;
+            /** @example 2026-12-18 */
+            requestedDeliveryDate?: string;
+            deliveryAddress?: string;
+            notes?: string;
+            items?: components["schemas"]["PurchaseOrderLineInputDto"][];
+        };
+        PurchaseOrderReasonDto: {
+            /** @example Harga DGMI naik, minta penawaran ulang */
+            reason: string;
+        };
+        PurchaseOrderLinePriceDto: {
+            /** Format: uuid */
+            purchaseOrderItemId: string;
+            /** @description Default PER_UNIT. PER_BATCH = satu harga untuk seluruh baris (hanya jasa vulkanisir); biaya per ban = total / jumlah ban */
+            priceBasis?: components["schemas"]["PriceBasis"];
+            /**
+             * @description Harga sebelum diskon & PPN: per satuan stok, atau seluruh baris jika PER_BATCH
+             * @example 3650000.00
+             */
+            listPrice: string;
+            /**
+             * @description Diskon rupiah per satuan
+             * @example 3650000.00
+             */
+            discountAmount?: string;
+            /**
+             * @default 0
+             * @example 30
+             */
+            discountPercent: number;
+            /**
+             * @description PPN, dihitung dari harga setelah diskon
+             * @default 0
+             * @example 11
+             */
+            taxPercent: number;
+            /** @description Simpan sebagai harga baru di daftar harga (berlaku hari ini, supplier PO ini) */
+            saveToPriceList?: boolean;
+        };
+        ApprovePurchaseOrderDto: {
+            /**
+             * @description Termin bayar (hari setelah tagihan); 0 = tunai / COD
+             * @example 30
+             */
+            paymentTermDays: number;
+            /**
+             * @description Ubah tanggal kirim diminta bila perlu
+             * @example 2026-12-18
+             */
+            requestedDeliveryDate?: string;
+            /** @description Harga untuk setiap baris PO */
+            items: components["schemas"]["PurchaseOrderLinePriceDto"][];
+            notes?: string;
+        };
+        ReceivedTireInputDto: {
+            /**
+             * @description Nomor seri ban (unik)
+             * @example BX-4001
+             */
+            serialNumber: string;
+            /** @example 2026 */
+            productionYear?: number;
+        };
+        RejectedTireInputDto: {
+            /**
+             * Format: uuid
+             * @description ID ban yang ditolak vendor
+             */
+            tireId: string;
+            /** @example Casing retak, tidak layak vulkanisir */
+            reason: string;
+        };
+        GoodsReceiptLineInputDto: {
+            /** Format: uuid */
+            purchaseOrderItemId: string;
+            /**
+             * @description Jumlah yang diterima baik (masuk stok), maks. sisa PO. 0 hanya jika semua ban di baris jasa ditolak vendor
+             * @example 15
+             */
+            quantity: number;
+            /** @description Wajib untuk ban (TIRE): satu nomor seri per ban, jumlahnya = quantity. Ban langsung terdaftar R0 di gudang */
+            tires?: components["schemas"]["ReceivedTireInputDto"][];
+            /** @description Wajib untuk jasa (SERVICE): ban yang kembali dari vendor, dari daftar ban baris PO ini; jumlahnya = quantity */
+            tireIds?: string[];
+            /** @description Jasa (SERVICE): ban yang ditolak vendor. Kembali ke gudang sebagai AFKIR dan tidak ditagih */
+            rejectedTires?: components["schemas"]["RejectedTireInputDto"][];
+            /** @example 5 kg menyusul */
+            notes?: string;
+        };
+        CreateGoodsReceiptDto: {
+            /** Format: uuid */
+            purchaseOrderId: string;
+            /**
+             * @description No. DO / surat jalan
+             * @example SJ/DGMI/12/0045
+             */
+            deliveryOrderNumber: string;
+            /**
+             * @description Default: hari ini; tidak boleh di masa depan
+             * @example 2026-12-16
+             */
+            receivedDate?: string;
+            items: components["schemas"]["GoodsReceiptLineInputDto"][];
+            /** @description Wajib ≥1 foto / scan DO bertanda tangan, kategori DELIVERY_ORDER_DOCUMENT (hasil POST /attachments) */
+            attachmentIds: string[];
+            notes?: string;
+        };
+        /** @enum {string} */
+        InvoiceDueState: "OVERDUE" | "DUE_THIS_WEEK" | "UPCOMING" | "PAID";
+        InvoiceOrderRefDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example PO-202612-0001 */
+            poNumber: string;
+        };
+        InvoiceSupplierRefDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example DGMI */
+            name: string;
+        };
+        /** @enum {string} */
+        PaymentMethod: "TRANSFER" | "CASH" | "COD";
+        SupplierPaymentResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example 2026-12-20 */
+            paymentDate: string;
+            /** @example 312354.00 */
+            amount: string;
+            method: components["schemas"]["PaymentMethod"];
+            reference: string | null;
+            notes: string | null;
+            recordedByName: string | null;
+            /** Format: date-time */
+            voidedAt: string | null;
+            voidReason: string | null;
+            attachments: components["schemas"]["AttachmentResponseDto"][];
+        };
+        SupplierInvoiceResponseDto: {
+            /** Format: uuid */
+            id: string;
+            invoiceNumber: string;
+            taxInvoiceNumber: string | null;
+            purchaseOrder: components["schemas"]["InvoiceOrderRefDto"];
+            supplier: components["schemas"]["InvoiceSupplierRefDto"];
+            /** @example 2026-12-16 */
+            invoiceDate: string;
+            /** @example 2027-01-15 */
+            dueDate: string;
+            /** @example 312354.00 */
+            totalAmount: string;
+            /**
+             * @description Harga PO × barang diterima yang belum ditagih, saat dicatat
+             * @example 312354.00
+             */
+            expectedAmount: string;
+            /**
+             * @description Tagihan − seharusnya
+             * @example 0.00
+             */
+            difference: string;
+            /** @example 0.00 */
+            paidAmount: string;
+            /** @example 312354.00 */
+            remainingAmount: string;
+            status: components["schemas"]["SupplierInvoiceStatus"];
+            dueState: components["schemas"]["InvoiceDueState"];
+            /** @description Sisa hari ke jatuh tempo (negatif = terlambat) */
+            daysToDue: number;
+            holdReason: string | null;
+            notes: string | null;
+            recordedByName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            attachments: components["schemas"]["AttachmentResponseDto"][];
+            payments: components["schemas"]["SupplierPaymentResponseDto"][];
+        };
+        PayablesSummaryDto: {
+            /**
+             * @description Sisa semua tagihan belum lunas
+             * @example 12500000.00
+             */
+            outstandingTotal: string;
+            overdueCount: number;
+            overdueTotal: string;
+            dueThisWeekCount: number;
+            dueThisWeekTotal: string;
+            /** @description Tagihan ditahan karena tidak cocok */
+            onHoldCount: number;
+        };
+        CreateSupplierInvoiceDto: {
+            /** Format: uuid */
+            purchaseOrderId: string;
+            /** @example INV/DGMI/2612/0091 */
+            invoiceNumber: string;
+            /**
+             * @description No. Faktur Pajak
+             * @example 010.000-26.12345678
+             */
+            taxInvoiceNumber?: string;
+            /** @example 2026-12-16 */
+            invoiceDate: string;
+            /**
+             * @description Jatuh tempo sesuai tagihan supplier. Default: tanggal tagihan + termin PO
+             * @example 2027-01-15
+             */
+            dueDate?: string;
+            /**
+             * @description Total tagihan, termasuk PPN
+             * @example 3650000.00
+             */
+            totalAmount: string;
+            /** @description Wajib ≥1 foto / PDF tagihan (dan Faktur Pajak), kategori SUPPLIER_INVOICE_DOCUMENT (hasil POST /attachments) */
+            attachmentIds: string[];
+            notes?: string;
+        };
+        InvoiceReasonDto: {
+            /** @example Sudah konfirmasi DGMI: selisih ongkos kirim */
+            reason: string;
+        };
+        CreateSupplierPaymentDto: {
+            /**
+             * @description Default: hari ini; tidak boleh di masa depan
+             * @example 2026-12-20
+             */
+            paymentDate?: string;
+            /**
+             * @description Maks. sisa tagihan
+             * @example 3650000.00
+             */
+            amount: string;
+            method: components["schemas"]["PaymentMethod"];
+            /**
+             * @description Bank / rekening / no. referensi, atau penerima uang tunai
+             * @example BCA 123-456 → Mandiri DGMI, ref 98765
+             */
+            reference?: string;
+            /** @description Wajib ≥1 bukti bayar (screenshot transfer, kwitansi, atau foto serah terima), kategori PAYMENT_PROOF (hasil POST /attachments) */
+            attachmentIds: string[];
+            notes?: string;
+        };
+        SuggestionSupplierDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example DGMI */
+            name: string;
+        };
+        PurchaseSuggestionDto: {
+            item: components["schemas"]["PurchaseItemSummaryDto"];
+            /** @example Oli & Fluida */
+            categoryName: string;
+            /**
+             * @description Ban: jumlah ban siap pakai di gudang
+             * @example 164
+             */
+            stockQuantity: number;
+            /** @example 209 */
+            minimumStock: number;
+            /**
+             * @description Sparepart: jumlah standar pekerjaan servis yang jatuh tempo (terlambat / segera). Ban: ban terpasang yang perlu segera diganti (kritis, KM ≥ 80% batas, atau fisik ≤ 70%)
+             * @example 30
+             */
+            serviceNeed: number;
+            /**
+             * @description Banyaknya pekerjaan servis itu / banyaknya ban itu
+             * @example 2
+             */
+            dueJobCount: number;
+            /**
+             * @description Sudah ada di PO yang belum datang (draft s.d. menunggu barang)
+             * @example 0
+             */
+            onOrder: number;
+            /**
+             * @description (minimum − stok) + servis − dipesan
+             * @example 75
+             */
+            shortage: number;
+            /**
+             * @description Dibulatkan ke kemasan
+             * @example 209
+             */
+            suggestedQuantity: number;
+            /** @description Supplier di harga terakhir */
+            lastSupplier: components["schemas"]["SuggestionSupplierDto"] | null;
+        };
+        RecapCategoryAmountDto: {
+            /** Format: uuid */
+            categoryId: string;
+            /** @example Oli & Fluida */
+            categoryName: string;
+            /** @example 3123540.00 */
+            amount: string;
+        };
+        RecapMonthDto: {
+            /** @example 12 */
+            month: number;
+            /** @example 3123540.00 */
+            amount: string;
+            /**
+             * @description Pemasukan dari penjualan ban AFKIR di bulan ini
+             * @example 450000.00
+             */
+            tireSales: string;
+            byCategory: components["schemas"]["RecapCategoryAmountDto"][];
+        };
+        PurchaseRecapDto: {
+            /** @example 2026 */
+            year: number;
+            /**
+             * @description Nilai barang diterima (harga PO × jumlah) dalam setahun
+             * @example 3123540.00
+             */
+            total: string;
+            /** @example 1000000.00 */
+            previousYearTotal: string;
+            /** @description Pembayaran ke supplier dalam setahun */
+            paidTotal: string;
+            /**
+             * @description Pemasukan dari penjualan ban AFKIR dalam setahun
+             * @example 900000.00
+             */
+            tireSalesTotal: string;
+            /**
+             * @description Banyaknya ban AFKIR yang dijual
+             * @example 2
+             */
+            tireSoldCount: number;
+            /** @description Selalu 12 bulan */
+            months: components["schemas"]["RecapMonthDto"][];
+            /** @description Total setahun */
+            byCategory: components["schemas"]["RecapCategoryAmountDto"][];
+        };
+        /** @enum {string} */
+        InventoryCategoryType: "CONSUMABLE" | "CONDITION_BASED";
+        InventoryCategoryResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example FILTER */
+            code: string;
+            /** @example Filter */
+            name: string;
+            type: components["schemas"]["InventoryCategoryType"];
+        };
+        TireBrandSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example Bridgestone */
+            name: string;
+        };
+        /** @enum {string} */
+        StockStatus: "OUT_OF_STOCK" | "LOW" | "OK";
+        SupplierSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example DGMI */
+            name: string;
+        };
+        ItemPriceResponseDto: {
+            /** Format: uuid */
+            id: string;
+            supplier: components["schemas"]["SupplierSummaryDto"] | null;
+            /** @example 201000.00 */
+            listPrice: string;
+            /** @example 0.00 */
+            discountAmount: string;
+            /** @example 30 */
+            discountPercent: number;
+            /** @example 11 */
+            taxPercent: number;
+            /**
+             * @description (harga − diskon) × (1 + PPN)
+             * @example 156177.00
+             */
+            netPrice: string;
+            /** @example 2026-10-22 */
+            validFrom: string;
+            sourceNote: string | null;
+            createdByName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        InventoryItemResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example FLT-OIL-J08E */
+            itemCode: string;
+            name: string;
+            category: components["schemas"]["InventoryCategoryResponseDto"];
+            brand: string | null;
+            partNumber: string | null;
+            alternatePartNumbers: string[];
+            specification: string | null;
+            unit: components["schemas"]["InventoryUnit"];
+            kind: components["schemas"]["InventoryItemKind"];
+            tireBrand: components["schemas"]["TireBrandSummaryDto"] | null;
+            tireSize: string | null;
+            tireTreadPattern: string | null;
+            packName: string | null;
+            packSize: number | null;
+            /** @description TIRE: jumlah ban siap pakai di gudang (bukan AFKIR); SERVICE: selalu 0 */
+            stockQuantity: number;
+            minimumStock: number;
+            stockStatus: components["schemas"]["StockStatus"];
+            storageLocation: string | null;
+            notes: string | null;
+            isActive: boolean;
+            /** @description Harga berlaku hari ini; null untuk selain Admin & Finance */
+            currentPrice: components["schemas"]["ItemPriceResponseDto"] | null;
+            /**
+             * @description Biaya rata-rata per satuan; hanya Admin & Finance
+             * @example 156177.00
+             */
+            averageCost: string | null;
+            /** @description Stok × biaya rata-rata; hanya Admin & Finance */
+            stockValue: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CreateInventoryItemDto: {
+            /** @example Filter oli mesin J08E */
+            name: string;
+            /** Format: uuid */
+            categoryId: string;
+            /** @description Satuan stok. Tidak bisa diubah setelah ada mutasi */
+            unit: components["schemas"]["InventoryUnit"];
+            /** @description Default PART. TIRE: ban baru, dibeli lewat PO lalu dicatat per nomor seri (satuan PCS, wajib merk & ukuran). SERVICE: jasa vulkanisir (PCS, tanpa stok) */
+            kind?: components["schemas"]["InventoryItemKind"];
+            /**
+             * Format: uuid
+             * @description TIRE: merk ban
+             */
+            tireBrandId?: string;
+            /**
+             * @description TIRE: ukuran ban
+             * @example 11.00R20
+             */
+            tireSize?: string;
+            /**
+             * @description TIRE: pola tapak
+             * @example Lug
+             */
+            tireTreadPattern?: string;
+            /** @example HOP */
+            brand?: string;
+            /**
+             * @description Disimpan tanpa spasi/tanda hubung; unik
+             * @example 15613JAA10
+             */
+            partNumber?: string;
+            /**
+             * @example [
+             *       "17801EW170"
+             *     ]
+             */
+            alternatePartNumbers?: string[];
+            /** @example SAE 15W-40, API CH-4 */
+            specification?: string;
+            /**
+             * @description Kemasan beli; isi bersama packSize
+             * @example Drum
+             */
+            packName?: string;
+            /**
+             * @description Isi satu kemasan dalam satuan stok
+             * @example 209
+             */
+            packSize?: number;
+            /**
+             * @description Batas peringatan stok menipis; 0 = peringatan mati
+             * @example 209
+             */
+            minimumStock?: number;
+            /** @example Rak A-2 */
+            storageLocation?: string;
+            notes?: string;
+        };
+        UpdateInventoryItemDto: {
+            /** @example Filter oli mesin J08E */
+            name?: string;
+            /** Format: uuid */
+            categoryId?: string;
+            /** @description Satuan stok. Tidak bisa diubah setelah ada mutasi */
+            unit?: components["schemas"]["InventoryUnit"];
+            /** @description Default PART. TIRE: ban baru, dibeli lewat PO lalu dicatat per nomor seri (satuan PCS, wajib merk & ukuran). SERVICE: jasa vulkanisir (PCS, tanpa stok) */
+            kind?: components["schemas"]["InventoryItemKind"];
+            /**
+             * Format: uuid
+             * @description TIRE: merk ban
+             */
+            tireBrandId?: string;
+            /**
+             * @description TIRE: ukuran ban
+             * @example 11.00R20
+             */
+            tireSize?: string;
+            /**
+             * @description TIRE: pola tapak
+             * @example Lug
+             */
+            tireTreadPattern?: string;
+            /** @example HOP */
+            brand?: string;
+            /**
+             * @description Disimpan tanpa spasi/tanda hubung; unik
+             * @example 15613JAA10
+             */
+            partNumber?: string;
+            /**
+             * @example [
+             *       "17801EW170"
+             *     ]
+             */
+            alternatePartNumbers?: string[];
+            /** @example SAE 15W-40, API CH-4 */
+            specification?: string;
+            /**
+             * @description Kemasan beli; isi bersama packSize
+             * @example Drum
+             */
+            packName?: string;
+            /**
+             * @description Isi satu kemasan dalam satuan stok
+             * @example 209
+             */
+            packSize?: number;
+            /**
+             * @description Batas peringatan stok menipis; 0 = peringatan mati
+             * @example 209
+             */
+            minimumStock?: number;
+            /** @example Rak A-2 */
+            storageLocation?: string;
+            notes?: string;
+            /** @description false = tidak dipakai lagi */
+            isActive?: boolean;
+        };
+        CreateItemPriceDto: {
+            /**
+             * @description Harga per satuan stok, sebelum diskon & PPN
+             * @example 3650000.00
+             */
+            listPrice: string;
+            /**
+             * @description Diskon rupiah per satuan
+             * @example 3650000.00
+             */
+            discountAmount?: string;
+            /**
+             * @default 0
+             * @example 30
+             */
+            discountPercent: number;
+            /**
+             * @description PPN, dihitung dari harga setelah diskon
+             * @default 0
+             * @example 11
+             */
+            taxPercent: number;
+            /** Format: uuid */
+            supplierId?: string;
+            /**
+             * @description Default: hari ini. Boleh di masa depan (harga terjadwal)
+             * @example 2026-12-11
+             */
+            validFrom?: string;
+            /** @example App myHino */
+            sourceNote?: string;
+        };
+        IssueStockDto: {
+            /**
+             * @description Default: hari ini; tidak boleh di masa depan
+             * @example 2026-12-11
+             */
+            date?: string;
+            notes?: string;
+            /**
+             * @description Dalam satuan stok barang
+             * @example 15
+             */
+            quantity: number;
+            /**
+             * Format: uuid
+             * @description Truk penerima. Wajib salah satu: vehicleId atau chassisId
+             */
+            vehicleId?: string;
+            /**
+             * Format: uuid
+             * @description Sasis penerima
+             */
+            chassisId?: string;
+            /**
+             * Format: uuid
+             * @description Pekerjaan servis berkala. Jika diisi, interval servis unit dihitung ulang dari tanggal/KM ini
+             */
+            servicePlanId?: string;
+            /**
+             * @description Odometer truk saat barang dipakai (hanya untuk truk). Default: odometer tercatat pada tanggal itu. Jika tanggalnya hari ini dan angkanya lebih baru, odometer truk ikut diperbarui
+             * @example 145400
+             */
+            odometerKm?: number;
+        };
+        MovementItemDto: {
+            /** Format: uuid */
+            id: string;
+            itemCode: string;
+            name: string;
+            unit: components["schemas"]["InventoryUnit"];
+        };
+        /** @enum {string} */
+        StockMovementType: "RECEIPT" | "ISSUE" | "ADJUSTMENT" | "REVERSAL";
+        MovementServicePlanDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+        };
+        StockMovementResponseDto: {
+            /** Format: uuid */
+            id: string;
+            item: components["schemas"]["MovementItemDto"];
+            type: components["schemas"]["StockMovementType"];
+            /** @example 2026-12-11 */
+            date: string;
+            /**
+             * @description + masuk, − keluar
+             * @example -15
+             */
+            quantity: number;
+            balanceAfter: number;
+            /** @description Hanya Admin & Finance */
+            unitCost: string | null;
+            /** @description Jumlah × biaya satuan (nilai positif); hanya Admin & Finance */
+            totalCost: string | null;
+            supplier: components["schemas"]["SupplierSummaryDto"] | null;
+            /** Format: uuid */
+            vehicleId: string | null;
+            /** Format: uuid */
+            chassisId: string | null;
+            /** @description Kode truk/sasis saat kejadian */
+            unitCode: string | null;
+            plateNumber: string | null;
+            odometerKm: number | null;
+            servicePlan: components["schemas"]["MovementServicePlanDto"] | null;
+            /** Format: uuid */
+            reversalOfId: string | null;
+            /** @description Mutasi ini sudah dibatalkan */
+            isReversed: boolean;
+            documentNumber: string | null;
+            notes: string | null;
+            actorName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdjustStockDto: {
+            /**
+             * @description Default: hari ini; tidak boleh di masa depan
+             * @example 2026-12-11
+             */
+            date?: string;
+            notes?: string;
+            /**
+             * @description Jumlah fisik hasil hitung (bukan selisih)
+             * @example 180.5
+             */
+            countedQuantity: number;
+            /** @example Stok awal go-live */
+            reason: string;
+        };
+        ReverseMovementDto: {
+            /** @example Salah pilih truk */
+            reason: string;
+        };
+        ServiceWorkJobDto: {
+            /** Format: uuid */
+            servicePlanId: string;
+            /**
+             * @description Default: jumlah standar pekerjaan ini
+             * @example 15
+             */
+            quantity?: number;
+        };
+        RecordServiceWorkDto: {
+            /**
+             * Format: uuid
+             * @description Truk yang diservis. Pekerjaan sasis dicatat ke sasis yang sedang digandeng
+             */
+            vehicleId?: string;
+            /**
+             * Format: uuid
+             * @description Sasis lepas (tanpa truk). Wajib salah satu dengan vehicleId
+             */
+            chassisId?: string;
+            /**
+             * @description Default: hari ini; tidak boleh di masa depan
+             * @example 2026-12-14
+             */
+            date?: string;
+            /**
+             * @description Odometer truk saat servis. Default: odometer tercatat pada tanggal itu
+             * @example 145400
+             */
+            odometerKm?: number;
+            jobs: components["schemas"]["ServiceWorkJobDto"][];
+            /** @example Servis 10.000 KM */
+            notes?: string;
+        };
+        ServiceWorkResponseDto: {
+            /** @example TRK-001 */
+            unitCode: string;
+            /** @example 2026-12-14 */
+            date: string;
+            odometerKm: number | null;
+            /** @description Satu barang keluar per pekerjaan */
+            movements: components["schemas"]["StockMovementResponseDto"][];
+        };
+        /** @enum {string} */
+        SupplierCategory: "TIRE" | "RETREAD" | "PART";
+        SupplierResponseDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            categories: components["schemas"]["SupplierCategory"][];
+            contactName: string | null;
+            phone: string | null;
+            address: string | null;
+            notes: string | null;
+            /** @description 0 = tunai / COD */
+            paymentTermDays: number | null;
+            /** @description NPWP; null untuk role tanpa akses harga */
+            taxNumber: string | null;
+            /** @description Rekening; null untuk role tanpa akses harga */
+            bankName: string | null;
+            bankAccountNumber: string | null;
+            bankAccountHolder: string | null;
+            isActive: boolean;
+        };
+        CreateSupplierDto: {
+            /** @example DGMI */
+            name: string;
+            /** @description Yang dijual: TIRE = ban baru, RETREAD = jasa vulkanisir, PART = sparepart */
+            categories: components["schemas"]["SupplierCategory"][];
+            contactName?: string;
+            phone?: string;
+            address?: string;
+            notes?: string;
+            /**
+             * @description Termin bayar default (hari setelah tagihan). 0 = tunai / COD; null = belum disepakati
+             * @example 30
+             */
+            paymentTermDays?: number | null;
+            /**
+             * @description NPWP 15 atau 16 digit; kosong = hapus. Hanya Admin & Finance
+             * @example 012345678901000
+             */
+            taxNumber?: string;
+            /**
+             * @description Rekening: isi ketiganya atau kosongkan. Hanya Admin & Finance
+             * @example BCA
+             */
+            bankName?: string;
+            /** @example 1234567890 */
+            bankAccountNumber?: string;
+            /** @example PT Boxer */
+            bankAccountHolder?: string;
+        };
+        UpdateSupplierDto: {
+            /** @example DGMI */
+            name?: string;
+            /** @description Yang dijual: TIRE = ban baru, RETREAD = jasa vulkanisir, PART = sparepart */
+            categories?: components["schemas"]["SupplierCategory"][];
+            contactName?: string;
+            phone?: string;
+            address?: string;
+            notes?: string;
+            /**
+             * @description Termin bayar default (hari setelah tagihan). 0 = tunai / COD; null = belum disepakati
+             * @example 30
+             */
+            paymentTermDays?: number | null;
+            /**
+             * @description NPWP 15 atau 16 digit; kosong = hapus. Hanya Admin & Finance
+             * @example 012345678901000
+             */
+            taxNumber?: string;
+            /**
+             * @description Rekening: isi ketiganya atau kosongkan. Hanya Admin & Finance
+             * @example BCA
+             */
+            bankName?: string;
+            /** @example 1234567890 */
+            bankAccountNumber?: string;
+            /** @example PT Boxer */
+            bankAccountHolder?: string;
+            isActive?: boolean;
+        };
+        /** @enum {string} */
+        WorkOrderStatus: "OPEN" | "COMPLETED" | "CANCELLED";
+        WorkOrderUnitDto: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["ServiceTarget"];
+            /** @example TRK-001 */
+            code: string;
+            plateNumber: string | null;
+        };
+        WorkOrderItemResponseDto: {
+            /** Format: uuid */
+            id: string;
+            item: components["schemas"]["MovementItemDto"];
+            /** @description Stok gudang saat ini */
+            stockQuantity: number;
+            quantity: number;
+            servicePlan: components["schemas"]["MovementServicePlanDto"] | null;
+            /** @description Pengeluaran part ini dibatalkan gudang setelah SPK selesai */
+            isReversed: boolean;
+            /** @description Terisi setelah selesai; hanya Admin, Finance & manajemen */
+            totalCost: string | null;
+        };
+        WorkOrderResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example SPK/2026/12/0001 */
+            workOrderNumber: string;
+            status: components["schemas"]["WorkOrderStatus"];
+            unit: components["schemas"]["WorkOrderUnitDto"];
+            complaint: string;
+            mechanicName: string | null;
+            workDone: string | null;
+            odometerKm: number | null;
+            items: components["schemas"]["WorkOrderItemResponseDto"][];
+            /** @description Hanya Admin, Finance & manajemen */
+            partsCost: string | null;
+            laborCost: string | null;
+            /** @description Part + jasa */
+            totalCost: string | null;
+            /** Format: date-time */
+            openedAt: string;
+            openedByName: string | null;
+            /** Format: date-time */
+            completedAt: string | null;
+            completedByName: string | null;
+            /** Format: date-time */
+            cancelledAt: string | null;
+            cancelledByName: string | null;
+            cancelReason: string | null;
+        };
+        WorkOrderItemInputDto: {
+            /**
+             * Format: uuid
+             * @description Sparepart (kind PART)
+             */
+            itemId: string;
+            /**
+             * @description Dalam satuan stok barang
+             * @example 15
+             */
+            quantity: number;
+            /**
+             * Format: uuid
+             * @description Pekerjaan servis berkala: interval unit dihitung ulang saat SPK selesai
+             */
+            servicePlanId?: string;
+        };
+        CreateWorkOrderDto: {
+            /** @example Slamet Riyadi */
+            mechanicName?: string;
+            /** @description Daftar part; saat PATCH menggantikan daftar sebelumnya */
+            items?: components["schemas"]["WorkOrderItemInputDto"][];
+            /** @example Rem belakang kiri bunyi, kampas tipis */
+            complaint: string;
+            /**
+             * Format: uuid
+             * @description Wajib salah satu: vehicleId atau chassisId
+             */
+            vehicleId?: string;
+            /** Format: uuid */
+            chassisId?: string;
+        };
+        UpdateWorkOrderDto: {
+            /** @example Slamet Riyadi */
+            mechanicName?: string;
+            /** @description Daftar part; saat PATCH menggantikan daftar sebelumnya */
+            items?: components["schemas"]["WorkOrderItemInputDto"][];
+            /** @example Rem belakang kiri bunyi, kampas tipis */
+            complaint?: string;
+        };
+        CompleteWorkOrderDto: {
+            /** @example Ganti kampas rem belakang, stel ulang */
+            workDone: string;
+            /**
+             * @description Odometer truk saat selesai (hanya truk). Default: odometer terakhir
+             * @example 145400
+             */
+            odometerKm?: number;
+        };
+        CancelWorkOrderDto: {
+            /** @example Salah pilih unit */
+            reason: string;
+        };
+        SetLaborCostDto: {
+            /**
+             * @description Biaya jasa / bengkel luar; 0 = tidak ada
+             * @example 3650000.00
+             */
+            laborCost: string;
+        };
         LatestBapDto: {
             /** Format: uuid */
             id: string;
@@ -2182,6 +4372,8 @@ export interface components {
             latestBap: components["schemas"]["LatestBapDto"] | null;
             /** @description Audit bulan ini */
             audit: components["schemas"]["MonthlyAuditResponseDto"] | null;
+            /** @description Servis berkala truk + sasisnya (rinci: GET /vehicles/:id/service-status) */
+            service: components["schemas"]["ServiceSummaryDto"];
         };
         TireSizeCountDto: {
             /** @example 11.00R20 */
@@ -2196,6 +4388,15 @@ export interface components {
             /** @description Dari readyCount: ban vulkanisir (R1+) */
             retreadCount: number;
             readyBySize: components["schemas"]["TireSizeCountDto"][];
+        };
+        LowStockItemDto: {
+            /** Format: uuid */
+            itemId: string;
+            itemCode: string;
+            name: string;
+            unit: components["schemas"]["InventoryUnit"];
+            stockQuantity: number;
+            minimumStock: number;
         };
         ExpiringTireDto: {
             /** Format: uuid */
@@ -2218,6 +4419,8 @@ export interface components {
             today: string;
             trucks: components["schemas"]["DashboardTruckDto"][];
             warehouse: components["schemas"]["WarehouseStockDto"];
+            /** @description Sparepart & consumable di bawah stok minimum */
+            lowStockItems: components["schemas"]["LowStockItemDto"][];
             /** @description Ban aktif yang habis masa pakai ≤ 30 hari, terdekat dulu */
             expiringTires: components["schemas"]["ExpiringTireDto"][];
             /** @description Ban afkir yang menunggu status akhir */
@@ -2232,6 +4435,35 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    AuditLogsController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                module?: components["schemas"]["AuditLogModule"];
+                /** @description Pelaku */
+                userId?: string;
+                dateFrom?: string;
+                dateTo?: string;
+                /** @description Cari nama pelaku atau objek (nomor seri, kode unit, nomor PO) */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditLogResponseDto"][];
+                };
+            };
+        };
+    };
     AttachmentsController_list: {
         parameters: {
             query: {
@@ -2267,7 +4499,7 @@ export interface operations {
                     /** Format: binary */
                     file: string;
                     /** @enum {string} */
-                    category: "TIRE_PHOTO" | "TIRE_INSPECTION_PHOTO" | "TIRE_OVERRIDE_PHOTO" | "BAP_DRIVER_PHOTO" | "BAP_DOCUMENT";
+                    category: "TIRE_PHOTO" | "TIRE_INSPECTION_PHOTO" | "TIRE_OVERRIDE_PHOTO" | "BAP_DRIVER_PHOTO" | "DELIVERY_ORDER_DOCUMENT" | "SUPPLIER_INVOICE_DOCUMENT" | "PAYMENT_PROOF" | "TIRE_SALE_PROOF" | "BAP_DOCUMENT";
                 };
             };
         };
@@ -2404,6 +4636,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    UsersController_divisionHeads: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DivisionHeadDto"][];
+                };
             };
         };
     };
@@ -3056,7 +5307,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TireStatusCountsDto"];
+                };
             };
         };
     };
@@ -3277,6 +5530,31 @@ export interface operations {
             };
         };
     };
+    TiresController_requestSale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestTireSaleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TireActionResultDto"];
+                };
+            };
+        };
+    };
     TiresController_dispose: {
         parameters: {
             query?: never;
@@ -3395,7 +5673,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TireInspectionResponseDto"][];
+                };
             };
         };
     };
@@ -3932,6 +6212,1199 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VehicleInspectionResponseDto"];
+                };
+            };
+        };
+    };
+    ServicePlansController_list: {
+        parameters: {
+            query?: {
+                target?: components["schemas"]["ServiceTarget"];
+                /** @description Pekerjaan yang memakai barang ini (form barang keluar) */
+                itemId?: string;
+                /** @description Default: hanya yang aktif */
+                includeInactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServicePlanResponseDto"][];
+                };
+            };
+        };
+    };
+    ServicePlansController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateServicePlanDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServicePlanResponseDto"];
+                };
+            };
+        };
+    };
+    ServiceStatusController_fleet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetServiceStatusDto"][];
+                };
+            };
+        };
+    };
+    ServiceStatusController_forVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitServiceStatusDto"];
+                };
+            };
+        };
+    };
+    ServiceStatusController_forChassis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitServiceStatusDto"];
+                };
+            };
+        };
+    };
+    ServiceStatusController_createRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateServiceRecordDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceRecordResponseDto"];
+                };
+            };
+        };
+    };
+    PurchaseOrdersController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                /** @description Boleh lebih dari satu: ?status=APPROVED&status=PARTIALLY_RECEIVED */
+                status?: components["schemas"]["PurchaseOrderStatus"][];
+                supplierId?: string;
+                /** @description PO yang memuat barang ini */
+                itemId?: string;
+                /** @description Hanya yang terlambat dikirim (tanggal kirim lewat, barang belum lengkap) */
+                late?: boolean;
+                /** @description No. PO, nama supplier, atau nama barang */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderResponseDto"][];
+                };
+            };
+        };
+    };
+    PurchaseOrdersController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePurchaseOrderDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderResponseDto"];
+                };
+            };
+        };
+    };
+    PurchaseOrdersController_findOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderResponseDto"];
+                };
+            };
+        };
+    };
+    PurchaseOrdersController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePurchaseOrderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderResponseDto"];
+                };
+            };
+        };
+    };
+    PurchaseOrdersController_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderResponseDto"];
+                };
+            };
+        };
+    };
+    PurchaseOrdersController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderResponseDto"];
+                };
+            };
+        };
+    };
+    PurchaseOrdersController_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovePurchaseOrderDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderResponseDto"];
+                };
+            };
+        };
+    };
+    PurchaseOrdersController_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderResponseDto"];
+                };
+            };
+        };
+    };
+    PurchaseOrdersController_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderResponseDto"];
+                };
+            };
+        };
+    };
+    PurchaseOrdersController_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderResponseDto"];
+                };
+            };
+        };
+    };
+    GoodsReceiptsController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                purchaseOrderId?: string;
+                /** @description No. penerimaan, No. DO, No. PO */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceiptResponseDto"][];
+                };
+            };
+        };
+    };
+    GoodsReceiptsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateGoodsReceiptDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceiptResponseDto"];
+                };
+            };
+        };
+    };
+    SupplierInvoicesController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                status?: components["schemas"]["SupplierInvoiceStatus"];
+                /** @description OVERDUE: lewat jatuh tempo; DUE_THIS_WEEK: ≤ 7 hari */
+                dueState?: components["schemas"]["InvoiceDueState"];
+                supplierId?: string;
+                purchaseOrderId?: string;
+                /** @description No. tagihan, No. Faktur Pajak, No. PO, supplier */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierInvoiceResponseDto"][];
+                };
+            };
+        };
+    };
+    SupplierInvoicesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSupplierInvoiceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierInvoiceResponseDto"];
+                };
+            };
+        };
+    };
+    SupplierInvoicesController_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayablesSummaryDto"];
+                };
+            };
+        };
+    };
+    SupplierInvoicesController_findOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierInvoiceResponseDto"];
+                };
+            };
+        };
+    };
+    SupplierInvoicesController_release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierInvoiceResponseDto"];
+                };
+            };
+        };
+    };
+    SupplierInvoicesController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierInvoiceResponseDto"];
+                };
+            };
+        };
+    };
+    SupplierInvoicesController_pay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSupplierPaymentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierInvoiceResponseDto"];
+                };
+            };
+        };
+    };
+    SupplierPaymentsController_void: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierInvoiceResponseDto"];
+                };
+            };
+        };
+    };
+    PurchasingReportsController_suggestions: {
+        parameters: {
+            query?: {
+                /** @description Kebutuhan servis yang jatuh tempo dalam N hari ke depan */
+                days?: number;
+                /** @description Tampilkan juga barang yang tidak perlu dibeli */
+                all?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseSuggestionDto"][];
+                };
+            };
+        };
+    };
+    PurchasingReportsController_recap: {
+        parameters: {
+            query?: {
+                /** @description Default: tahun ini */
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseRecapDto"];
+                };
+            };
+        };
+    };
+    InventoryCategoriesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryCategoryResponseDto"][];
+                };
+            };
+        };
+    };
+    InventoryItemsController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                /** @description Cari nama, kode barang, merk, atau part number (dengan/tanpa tanda hubung) */
+                search?: string;
+                /** @description Kode kategori */
+                category?: string;
+                /** @description LOW = di bawah stok minimum (termasuk yang habis) */
+                stockStatus?: "OUT_OF_STOCK" | "LOW";
+                /** @description PART = sparepart (halaman Stok Sparepart); TIRE = ban; SERVICE = jasa */
+                kind?: components["schemas"]["InventoryItemKind"];
+                /** @description Default: hanya barang aktif */
+                includeInactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryItemResponseDto"][];
+                };
+            };
+        };
+    };
+    InventoryItemsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInventoryItemDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryItemResponseDto"];
+                };
+            };
+        };
+    };
+    InventoryItemsController_findOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryItemResponseDto"];
+                };
+            };
+        };
+    };
+    InventoryItemsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInventoryItemDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryItemResponseDto"];
+                };
+            };
+        };
+    };
+    InventoryItemsController_listPrices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemPriceResponseDto"][];
+                };
+            };
+        };
+    };
+    InventoryItemsController_createPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateItemPriceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemPriceResponseDto"];
+                };
+            };
+        };
+    };
+    InventoryItemsController_issue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueStockDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockMovementResponseDto"];
+                };
+            };
+        };
+    };
+    InventoryItemsController_adjust: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustStockDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockMovementResponseDto"];
+                };
+            };
+        };
+    };
+    InventoryMovementsController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                itemId?: string;
+                /** @description Riwayat part yang dipakai truk ini */
+                vehicleId?: string;
+                chassisId?: string;
+                type?: components["schemas"]["StockMovementType"];
+                from?: string;
+                to?: string;
+                /** @description Cari nama/kode barang, kode unit, nopol, no. dokumen */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockMovementResponseDto"][];
+                };
+            };
+        };
+    };
+    InventoryMovementsController_reverse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReverseMovementDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockMovementResponseDto"];
+                };
+            };
+        };
+    };
+    ServiceWorkController_record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordServiceWorkDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceWorkResponseDto"];
+                };
+            };
+        };
+    };
+    SuppliersController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierResponseDto"][];
+                };
+            };
+        };
+    };
+    SuppliersController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSupplierDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierResponseDto"];
+                };
+            };
+        };
+    };
+    SuppliersController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSupplierDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierResponseDto"];
+                };
+            };
+        };
+    };
+    WorkOrdersController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                status?: components["schemas"]["WorkOrderStatus"];
+                vehicleId?: string;
+                chassisId?: string;
+                /** @description Cari nomor SPK, kode unit, nopol, keluhan */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WorkOrdersController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWorkOrderDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderResponseDto"];
+                };
+            };
+        };
+    };
+    WorkOrdersController_findOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderResponseDto"];
+                };
+            };
+        };
+    };
+    WorkOrdersController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateWorkOrderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderResponseDto"];
+                };
+            };
+        };
+    };
+    WorkOrdersController_complete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteWorkOrderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderResponseDto"];
+                };
+            };
+        };
+    };
+    WorkOrdersController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelWorkOrderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderResponseDto"];
+                };
+            };
+        };
+    };
+    WorkOrdersController_setLaborCost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetLaborCostDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderResponseDto"];
                 };
             };
         };
