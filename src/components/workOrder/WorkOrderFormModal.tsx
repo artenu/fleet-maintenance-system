@@ -1,5 +1,5 @@
 // src/components/workOrder/WorkOrderFormModal.tsx
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type SubmitEvent } from "react";
 import { Button, Modal } from "@/components/common";
 import { FormInput, Select, TextArea } from "@/components/forms";
 import {
@@ -12,7 +12,7 @@ import {
   useInventoryItemsQuery,
   useServicePlansQuery,
 } from "@/hooks/queries";
-import type { ApiError } from "@/lib/api-client";
+import { isStaleDataError, type ApiError } from "@/lib/api-client";
 import type { WorkOrderDto } from "@/types/apiDtos";
 import type { Notify } from "@/types/SparepartView";
 import type { WorkOrderFormValues } from "@/types/WorkOrdersView";
@@ -69,10 +69,14 @@ export default function WorkOrderFormModal({
   const patch = (values: Partial<WorkOrderFormValues>) =>
     setForm((prev) => ({ ...prev, ...values }));
 
-  const onError = (error: ApiError) =>
+  const onError = (error: ApiError) => {
     notify("warning", "SPK gagal disimpan", error.message);
+    if (isStaleDataError(error)) {
+      onClose();
+    }
+  };
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = (event: SubmitEvent) => {
     event.preventDefault();
     if (!isFormValid(form)) {
       return;
@@ -85,6 +89,7 @@ export default function WorkOrderFormModal({
             complaint: form.complaint.trim(),
             mechanicName: form.mechanicName.trim(),
             items: toItemInputs(form.lines),
+            expectedUpdatedAt: order.updatedAt,
           },
         },
         {

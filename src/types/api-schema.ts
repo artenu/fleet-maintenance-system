@@ -1911,6 +1911,12 @@ export interface components {
             nik?: string;
             /** @example Pool Cakung - Jakarta Timur */
             poolLocation?: string;
+            /**
+             * Format: date-time
+             * @description `updatedAt` data saat form dibuka. Jika data sudah diubah orang lain sejak itu → 409.
+             * @example 2026-12-17T05:30:00.000Z
+             */
+            expectedUpdatedAt?: string;
         };
         LoginDto: {
             /** @example admin@fms.local */
@@ -1940,6 +1946,11 @@ export interface components {
             lastActivityAt: string | null;
             /** Format: date-time */
             createdAt: string;
+            /**
+             * Format: date-time
+             * @description Versi data; kirim balik sebagai expectedUpdatedAt saat PATCH
+             */
+            updatedAt: string;
         };
         AuthTokenResponseDto: {
             /** @description JWT access token — kirim sebagai header Authorization: Bearer <token> */
@@ -2067,6 +2078,12 @@ export interface components {
             operationalStatus: components["schemas"]["VehicleStatus"];
             /** @description ID unit yang sama di ATMS (sinkron master data) */
             externalRef?: string;
+            /**
+             * Format: date-time
+             * @description `updatedAt` data saat form dibuka. Jika data sudah diubah orang lain sejak itu → 409.
+             * @example 2026-12-17T05:30:00.000Z
+             */
+            expectedUpdatedAt?: string;
         };
         HookChassisDto: {
             /**
@@ -2180,6 +2197,12 @@ export interface components {
             operationalStatus: components["schemas"]["VehicleStatus"];
             /** @description ID sasis yang sama di ATMS (sinkron master data) */
             externalRef?: string;
+            /**
+             * Format: date-time
+             * @description `updatedAt` data saat form dibuka. Jika data sudah diubah orang lain sejak itu → 409.
+             * @example 2026-12-17T05:30:00.000Z
+             */
+            expectedUpdatedAt?: string;
         };
         /** @enum {string} */
         AtmsSyncStatus: "OK" | "PARTIAL" | "FAILED";
@@ -2495,6 +2518,12 @@ export interface components {
             purchasePrice?: string;
             /** @example PT Boxer (Karet Medan) */
             supplierName?: string;
+            /**
+             * Format: date-time
+             * @description `updatedAt` data saat form dibuka. Jika data sudah diubah orang lain sejak itu → 409.
+             * @example 2026-12-17T05:30:00.000Z
+             */
+            expectedUpdatedAt?: string;
         };
         MountTireDto: {
             /**
@@ -3091,6 +3120,12 @@ export interface components {
             overallNotes?: string;
             /** @description Lampiran baru (hasil POST /attachments): BAP_DRIVER_PHOTO (SOP, wajib ≥1 sebelum submit) / BAP_DOCUMENT. Ditambahkan ke lampiran yang sudah ada */
             attachmentIds?: string[];
+            /**
+             * Format: date-time
+             * @description `updatedAt` data saat form dibuka. Jika data sudah diubah orang lain sejak itu → 409.
+             * @example 2026-12-17T05:30:00.000Z
+             */
+            expectedUpdatedAt?: string;
         };
         /** @enum {string} */
         ServiceTarget: "TRACTOR_HEAD" | "CHASSIS";
@@ -4357,6 +4392,11 @@ export interface components {
             totalCost: string | null;
             /** Format: date-time */
             openedAt: string;
+            /**
+             * Format: date-time
+             * @description Versi data; kirim balik sebagai expectedUpdatedAt saat PATCH
+             */
+            updatedAt: string;
             openedByName: string | null;
             /** Format: date-time */
             completedAt: string | null;
@@ -4403,6 +4443,12 @@ export interface components {
             mechanicName?: string;
             /** @description Daftar part; saat PATCH menggantikan daftar sebelumnya */
             items?: components["schemas"]["WorkOrderItemInputDto"][];
+            /**
+             * Format: date-time
+             * @description `updatedAt` data saat form dibuka. Jika data sudah diubah orang lain sejak itu → 409.
+             * @example 2026-12-17T05:30:00.000Z
+             */
+            expectedUpdatedAt?: string;
             /** @example Rem belakang kiri bunyi, kampas tipis */
             complaint?: string;
         };
