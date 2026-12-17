@@ -1,9 +1,8 @@
 // src/components/vehicleInspection/physicalCheck/PhysicalCheckItemRow.tsx
-import { Badge } from "@/components/common";
+import { Badge, SegmentedControl } from "@/components/common";
 import { FormInput } from "@/components/forms";
 import { COMPONENT_CONDITION_OPTIONS } from "@/constants/vehicleInspection";
 import CheckmarkToggle from "../CheckMarkToggle";
-import StatusPillGroup from "../StatusPillGroup";
 import type { PhysicalCheckItemRowProps } from "@/types/VehicleInspection/physicalCheckTypes";
 
 /**
@@ -20,7 +19,9 @@ export default function PhysicalCheckItemRow({
   return (
     <div
       className={`p-2.5 px-3 grid grid-cols-1 md:grid-cols-12 gap-3 md:items-center transition-colors ${
-        isGood ? "hover:bg-slate-50/80" : "bg-rose-50/40"
+        isGood || item.status === null
+          ? "hover:bg-slate-50/80"
+          : "bg-rose-50/40"
       }`}>
       {/* 1. Toggle Cepat & Nama Komponen */}
       <div className="md:col-span-5 flex items-center gap-2.5 min-w-0">
@@ -44,9 +45,10 @@ export default function PhysicalCheckItemRow({
 
       {/* 2. Pilihan Status Kondisi (Sejajar Kolom Tengah) */}
       <div className="md:col-span-3 flex justify-start md:justify-center">
-        <StatusPillGroup
+        <SegmentedControl
           options={COMPONENT_CONDITION_OPTIONS}
-          activeValue={item.status}
+          value={item.status}
+          ariaLabel={`Status ${item.name}`}
           onChange={(val) => {
             onUpdateStatus(item.id, val);
           }}

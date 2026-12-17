@@ -6,13 +6,12 @@ import {
   CheckCircle2,
   CheckCheck,
 } from "lucide-react";
-import { Card, Badge, Button } from "@/components/common";
+import { Badge, Button, Card, SegmentedControl } from "@/components/common";
 import { FormInput } from "@/components/forms";
 import { TOOL_DOC_STATUS_OPTIONS } from "@/constants/vehicleInspection";
 import type { ToolDocItem, ToolDocStatus } from "@/types/VehicleInspection";
 
 // 🧱 Subkomponen Reusable
-import StatusPillGroup from "./StatusPillGroup";
 import CheckmarkToggle from "./CheckMarkToggle";
 
 interface ToolsDocumentsSectionProps {
@@ -28,10 +27,12 @@ export default function ToolsDocumentSection({
   onUpdateNotes,
 }: ToolsDocumentsSectionProps) {
   const goodCount = toolDocs.filter((i) => i.status === "B").length;
-  const defectCount = toolDocs.filter((i) => i.status !== "B").length;
+  const emptyItems = toolDocs.filter((i) => i.status === null);
+  const defectCount = toolDocs.length - goodCount - emptyItems.length;
 
+  /** Item yang sudah ditandai rusak/hilang tidak ditimpa */
   const handleSetAllGood = () => {
-    toolDocs.forEach((item) => {
+    emptyItems.forEach((item) => {
       onUpdateStatus(item.id, "B");
     });
   };
@@ -61,6 +62,8 @@ export default function ToolsDocumentSection({
             variant="outline"
             size="sm"
             onClick={handleSetAllGood}
+            disabled={emptyItems.length === 0}
+            title="Mengisi item yang masih kosong; temuan tidak ditimpa"
             className="border-emerald-300 text-emerald-700 hover:bg-emerald-50 text-xs font-bold">
             <CheckCheck size={14} className="mr-1.5 text-emerald-600" />
             Setel Semua Lengkap (Ceklis Semua)
@@ -78,6 +81,11 @@ export default function ToolsDocumentSection({
           <Badge variant="danger" className="py-1 px-2.5 font-bold">
             <AlertTriangle size={12} className="mr-1" /> Kurang / Rusak:{" "}
             {defectCount} Item
+          </Badge>
+        )}
+        {emptyItems.length > 0 && (
+          <Badge variant="neutral" className="py-1 px-2.5 font-bold">
+            Belum diisi: {emptyItems.length} Item
           </Badge>
         )}
       </div>
@@ -99,7 +107,9 @@ export default function ToolsDocumentSection({
             <div
               key={item.id}
               className={`p-2.5 px-3 grid grid-cols-1 md:grid-cols-12 gap-3 md:items-center transition-colors ${
-                isGood ? "hover:bg-slate-50/80" : "bg-amber-50/40"
+                isGood || item.status === null
+                  ? "hover:bg-slate-50/80"
+                  : "bg-amber-50/40"
               }`}>
               {/* 1. Reusable Checkmark Toggle & Nama Item */}
               <div className="md:col-span-5 flex items-center gap-2.5 min-w-0">
@@ -131,11 +141,12 @@ export default function ToolsDocumentSection({
                 </div>
               </div>
 
-              {/* 2. Reusable StatusPillGroup (Sejajar Kolom Tengah) */}
+              {/* 2. SegmentedControl status (Sejajar Kolom Tengah) */}
               <div className="md:col-span-3 flex justify-start md:justify-center">
-                <StatusPillGroup
+                <SegmentedControl
                   options={TOOL_DOC_STATUS_OPTIONS}
-                  activeValue={item.status}
+                  value={item.status}
+                  ariaLabel={`Status ${item.name}`}
                   onChange={(val) => onUpdateStatus(item.id, val)}
                 />
               </div>

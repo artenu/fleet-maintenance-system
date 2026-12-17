@@ -30,14 +30,13 @@ import {
   usePurchaseOrdersQuery,
   useSupplierInvoicesQuery,
 } from "@/hooks/queries";
+import { COMPANY_NAME } from "@/constants/company";
 import type { InvoiceFilter, Notify, OrderFilter, OrderGroupFilter, PurchasingTab } from "@/types/SparepartView";
 import { filterInvoices, filterOrders, filterStockItems, invoiceMatches, itemInGroup, orderInGroup, orderMatches } from "@/utils/sparepart";
 
-const COMPANY_NAME = "PT ALN";
-
 const ORDER_CHIPS: Array<{ id: OrderFilter; label: string }> = [
   { id: "ALL", label: "Semua" },
-  { id: "REVIEW", label: "Perlu disetujui" },
+  { id: "TO_APPROVE", label: "Perlu disetujui" },
   { id: "WAITING", label: "Menunggu barang" },
   { id: "LATE", label: "Terlambat dikirim" },
   { id: "DONE", label: "Selesai" },
@@ -67,7 +66,7 @@ export default function PurchasingView({ notify }: { notify: Notify }) {
 
   const [tab, setTab] = useState<PurchasingTab>("orders");
   const [search, setSearch] = useState("");
-  const [orderFilter, setOrderFilter] = useState<OrderFilter>("REVIEW");
+  const [orderFilter, setOrderFilter] = useState<OrderFilter>("TO_APPROVE");
   const [invoiceFilter, setInvoiceFilter] = useState<InvoiceFilter>("ALL");
   const [group, setGroup] = useState<OrderGroupFilter>("ALL");
   const [orderId, setOrderId] = useState<string | null>(null);

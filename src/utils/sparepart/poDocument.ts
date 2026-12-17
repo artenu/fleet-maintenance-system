@@ -3,10 +3,8 @@
 import type { PurchaseOrderDto } from "@/types/apiDtos";
 import { ROLE_LABELS, type UserRole } from "@/types/auth/auth";
 import { formatDayMonthYear } from "@/utils/dateLabels";
+import { escapeHtml, openPrintDocument } from "@/utils/print";
 import { formatPaymentTerm, formatQty, formatRupiah } from "./format";
-
-const escapeHtml = (value: string): string =>
-  value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 /** Kolom tanda tangan: nama & jabatan diambil dari pengguna yang benar-benar melakukan aksi */
 function signature(caption: string, name: string | null, role: UserRole | null): string {
@@ -67,11 +65,5 @@ ${order.notes ? `<p>Catatan: ${escapeHtml(order.notes)}</p>` : ""}
 
 /** Buka dokumen PO di tab baru (pengguna mencetak atau menyimpan sebagai PDF) */
 export function openPurchaseOrderDocument(order: PurchaseOrderDto, companyName: string): boolean {
-  const popup = window.open("", "_blank");
-  if (!popup) {
-    return false;
-  }
-  popup.document.write(buildPurchaseOrderHtml(order, companyName));
-  popup.document.close();
-  return true;
+  return openPrintDocument(buildPurchaseOrderHtml(order, companyName));
 }

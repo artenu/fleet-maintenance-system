@@ -44,6 +44,8 @@ export function filterStockItems(
 
 const ORDER_GROUPS: Record<Exclude<OrderFilter, "ALL" | "LATE">, string[]> = {
   REVIEW: ["DRAFT", "SUBMITTED", "REJECTED"],
+  /** Antrian Finance: draft gudang belum diajukan, jadi tidak ikut */
+  TO_APPROVE: ["SUBMITTED"],
   WAITING: ["APPROVED", "PARTIALLY_RECEIVED"],
   DONE: ["RECEIVED", "CLOSED", "CANCELLED"],
 };

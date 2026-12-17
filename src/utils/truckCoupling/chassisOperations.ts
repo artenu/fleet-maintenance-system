@@ -1,6 +1,8 @@
 // src/utils/truckCoupling/chassisOperations.ts
+import { CHASSIS_TYPE_INFO } from "@/constants/truck";
 import type {
   ChassisTrailerAsset,
+  ChassisType,
   TireAsset,
   TruckFleetTireItem,
 } from "@/types/TireManagement/tires";
@@ -12,14 +14,12 @@ import { isTrailerTirePosition } from "@/utils/tireManagement/wheelLayout";
  */
 export function getExpectedTireCount(
   isBobtail: boolean,
-  configType?: string,
+  configType?: ChassisType,
 ): number {
   if (isBobtail) {
     return EXPECTED_TIRE_COUNTS.BOBTAIL;
   }
-  return configType === "2_AXLE"
-    ? EXPECTED_TIRE_COUNTS.TWO_AXLE
-    : EXPECTED_TIRE_COUNTS.THREE_AXLE;
+  return CHASSIS_TYPE_INFO[configType ?? "3_AXLE"].totalTires;
 }
 
 /**

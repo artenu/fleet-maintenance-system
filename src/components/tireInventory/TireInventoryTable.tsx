@@ -1,120 +1,77 @@
 // src/components/tireInventory/TireInventoryTable.tsx
-import { Lock } from "lucide-react";
 import {
-  Card,
   Table,
-  TablePagination,
-  TableToolbar,
+  TableBody,
+  TableEmptyRow,
+  TableHead,
+  TableHeader,
 } from "@/components/common";
-import { INVENTORY_SORT_COMPARATORS } from "@/constants/inventory/tireInventory";
-import { usePermissions } from "@/hooks/auth";
-import { useClientTable } from "@/hooks/common";
-import type {
-  InventorySortKey,
-  TireInventoryTableProps,
-} from "@/types/TireInventoryView";
+import type { SortDirection } from "@/types/components/common/commonTypes";
+import type { StockSortKey, TireRowActions } from "@/types/TireInventoryView";
+import type { TireLifecycleRecord } from "@/types/TireLifecycleView";
 import type { TireAsset } from "@/types/TireManagement/tires";
-import TireInventoryFilters from "./TireInventoryFilters";
-import TireInventoryTableBody from "./TireInventoryTableBody";
-import TireInventoryTableHeader from "./TireInventoryTableHeader";
+import TireInventoryTableRow from "./TireInventoryTableRow";
 
-/**
- * Komponen Tabel Master Stok & Gudang Ban Pool
- * Terintegrasi dengan penerimaan selesai vulkanisir, paspor timeline lifecycle, dan status akhir Afkir.
- */
+interface TireInventoryTableProps {
+  tires: TireAsset[];
+  recordById: Map<string, TireLifecycleRecord>;
+  canViewFinancials: boolean;
+  actions: TireRowActions;
+  getSortDirection: (key: StockSortKey) => SortDirection | null;
+  onSort: (key: StockSortKey) => void;
+}
+
+/** Tabel Stok Ban: satu baris satu ban, klik baris membuka riwayatnya */
 export default function TireInventoryTable({
-  filteredTires,
-  totalWarehouseTires,
-  searchTerm,
-  onSearchTermChange,
-  retreadFilter,
-  onRetreadFilterChange,
-  selectedBrand,
-  onSelectedBrandChange,
-  brandList,
+  tires,
+  recordById,
   canViewFinancials,
-  lifecycleRecords = [],
-  onSelectLifecycle,
-  onOpenDisposal,
-  onReturnFromRetread,
-  onRequestSale,
+  actions,
+  getSortDirection,
+  onSort,
 }: TireInventoryTableProps) {
-  const { canCompleteRetread, canDisposeTire } = usePermissions();
-
-  const {
-    paginatedData,
-    getSortDirection,
-    toggleSort,
-    page,
-    limit,
-    total,
-    totalPages,
-    setPage,
-    setLimit,
-  } = useClientTable<TireAsset, InventorySortKey>({
-    data: filteredTires,
-    initialLimit: 10,
-    sortComparators: INVENTORY_SORT_COMPARATORS,
+  const sortable = (key: StockSortKey) => ({
+    sortable: true,
+    sortDirection: getSortDirection(key),
+    onSort: () => onSort(key),
   });
 
   return (
-    <Card className="space-y-4">
-      <TableToolbar
-        title="Pencatatan Stok, Vulkanisir, & Area Afkir Gudang Pool"
-        description={`Menampilkan ${filteredTires.length} unit tercatat (${totalWarehouseTires} ban siap pasang di rak gudang)`}
-        searchValue={searchTerm}
-        onSearchChange={onSearchTermChange}
-        searchPlaceholder="Cari serial, merk, ukuran..."
-        filters={
-          <TireInventoryFilters
-            retreadFilter={retreadFilter}
-            onRetreadFilterChange={onRetreadFilterChange}
-            selectedBrand={selectedBrand}
-            onSelectedBrandChange={onSelectedBrandChange}
-            brandList={brandList}
+    <Table>
+      <TableHeader>
+        <tr>
+          <TableHead className="px-5!" {...sortable("serial")}>
+            Ban
+          </TableHead>
+          <TableHead {...sortable("cycle")}>Siklus</TableHead>
+          <TableHead {...sortable("condition")}>Kondisi</TableHead>
+          <TableHead>Status</TableHead>
+          <TableHead {...sortable("entryDate")}>Masuk gudang</TableHead>
+          {canViewFinancials && (
+            <TableHead className="text-right" {...sortable("price")}>
+              Harga beli
+            </TableHead>
+          )}
+          <TableHead className="w-14" aria-label="Aksi" />
+        </tr>
+      </TableHeader>
+      <TableBody>
+        {tires.length === 0 && (
+          <TableEmptyRow
+            colSpan={canViewFinancials ? 7 : 6}
+            message="Tidak ada ban di bagian ini."
           />
-        }
-      />
-
-      <Table>
-        <TireInventoryTableHeader
-          canViewFinancials={canViewFinancials}
-          getSortDirection={getSortDirection}
-          onSort={toggleSort}
-        />
-        <TireInventoryTableBody
-          rows={paginatedData}
-          canViewFinancials={canViewFinancials}
-          canCompleteRetread={canCompleteRetread}
-          canDisposeTire={canDisposeTire}
-          lifecycleRecords={lifecycleRecords}
-          onSelectLifecycle={onSelectLifecycle}
-          onOpenDisposal={onOpenDisposal}
-          onReturnFromRetread={onReturnFromRetread}
-          onRequestSale={onRequestSale}
-        />
-      </Table>
-
-      <TablePagination
-        page={page}
-        limit={limit}
-        total={total}
-        totalPages={totalPages}
-        onPageChange={setPage}
-        onLimitChange={setLimit}
-        itemLabel="ban"
-      />
-
-      {!canViewFinancials && (
-        <div className="flex items-center gap-2 rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs text-slate-600">
-          <Lock size={14} className="text-slate-400 shrink-0" />
-          <p className="text-[11px]">
-            <strong>Perlindungan Data Finansial (RBAC):</strong> Kolom harga
-            beli dan biaya jasa disembunyikan untuk role selain Admin/Finance
-            sesuai SOP PT ALN.
-          </p>
-        </div>
-      )}
-    </Card>
+        )}
+        {tires.map((tire) => (
+          <TireInventoryTableRow
+            key={tire.id}
+            tire={tire}
+            record={recordById.get(tire.id)}
+            canViewFinancials={canViewFinancials}
+            actions={actions}
+          />
+        ))}
+      </TableBody>
+    </Table>
   );
 }

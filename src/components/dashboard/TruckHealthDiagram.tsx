@@ -1,15 +1,8 @@
 // src/components/dashboard/TruckHealthDiagram.tsx
 import { TIRE_LEVEL_WHEEL_CLASSES } from "@/constants/dashboard";
+import { HEAD_AXLE_ROWS } from "@/constants/truck/axleRows";
 import type { TruckTireSummary } from "@/types/FleetHealthDashboardView/FleetHealthDashboardViewTypes";
 import type { WheelPosition } from "@/types/TireManagement/tires";
-
-const HEAD_ROWS: WheelPosition[][][] = [
-  [["H1"], ["H2"]],
-  [
-    ["H3", "H4"],
-    ["H5", "H6"],
-  ],
-];
 
 function Wheel({
   code,
@@ -30,7 +23,26 @@ function Wheel({
   );
 }
 
-/** Diagram kepala truk: hijau baik, kuning perlu dicek, merah berbahaya, putus-putus kosong */
+function WheelSide({
+  codes,
+  headStatus,
+}: {
+  codes: WheelPosition[];
+  headStatus: TruckTireSummary["headStatus"];
+}) {
+  return (
+    <span className="flex gap-1">
+      {codes.map((code) => (
+        <Wheel key={code} code={code} status={headStatus[code]} />
+      ))}
+    </span>
+  );
+}
+
+/**
+ * Diagram kepala truk, susunan roda sama dengan Digital Twin:
+ * hijau baik, kuning perlu dicek, merah berbahaya, putus-putus kosong
+ */
 export default function TruckHealthDiagram({
   headStatus,
 }: {
@@ -38,18 +50,11 @@ export default function TruckHealthDiagram({
 }) {
   return (
     <div className="flex flex-col items-center gap-3 pt-2">
-      {HEAD_ROWS.map((row, rowIndex) => (
-        <div
-          key={rowIndex}
-          className="flex w-[190px] items-center justify-between"
-        >
-          {row.map((side) => (
-            <span key={side.join("-")} className="flex gap-1">
-              {side.map((code) => (
-                <Wheel key={code} code={code} status={headStatus[code]} />
-              ))}
-            </span>
-          ))}
+      {HEAD_AXLE_ROWS.map(([left, right]) => (
+        <div key={left[0]} className="flex w-[190px] items-center gap-1">
+          <WheelSide codes={left} headStatus={headStatus} />
+          <span className="h-1 flex-1 rounded-full bg-slate-200" />
+          <WheelSide codes={right} headStatus={headStatus} />
         </div>
       ))}
     </div>

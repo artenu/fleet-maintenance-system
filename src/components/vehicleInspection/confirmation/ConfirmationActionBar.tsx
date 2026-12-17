@@ -1,11 +1,13 @@
 // src/components/vehicleInspection/confirmation/ConfirmationActionBar.tsx
-import { XCircle, FileCheck, Lock } from "lucide-react";
+import { FileCheck, Lock } from "lucide-react";
 import { Button } from "@/components/common";
 import { usePermissions } from "@/hooks/auth";
-import { DRIVER_PHOTO_SOP_GUIDELINES } from "@/constants/vehicleInspection";
+import type { BapGap, InspectionTab } from "@/types/VehicleInspection";
 
 export interface ConfirmationActionBarProps {
-  driverPhotoUrl: string | null;
+  /** Yang belum diisi; kosong = boleh dikirim */
+  gaps: BapGap[];
+  onSelectTab: (tab: InspectionTab) => void;
   isSubmitted: boolean;
   isSaving: boolean;
   /** Hanya mode API */
@@ -18,7 +20,8 @@ export interface ConfirmationActionBarProps {
  * Sub-komponen toolbar tombol aksi submit dan reset Berita Acara Pemeriksaan (BAP)
  */
 export default function ConfirmationActionBar({
-  driverPhotoUrl,
+  gaps,
+  onSelectTab,
   isSubmitted,
   isSaving,
   onSaveDraft,
@@ -27,54 +30,72 @@ export default function ConfirmationActionBar({
 }: ConfirmationActionBarProps) {
   const { canSubmitBap } = usePermissions();
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-      <Button
-        type="button"
-        variant="outline"
-        onClick={onReset}
-        disabled={isSaving}
-        className="text-xs">
-        Reset Formulir
-      </Button>
+    <div className="space-y-3 pt-2">
+      {canSubmitBap && !isSubmitted && gaps.length > 0 && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+          <p className="text-xs font-bold text-slate-900">
+            Belum bisa dikirim. Yang masih kosong:
+          </p>
+          <ul className="mt-2 space-y-1.5">
+            {gaps.map((gap) => (
+              <li
+                key={gap.tab}
+                className="flex items-center justify-between gap-3 text-xs text-slate-700">
+                {gap.text}
+                {gap.tab !== "CONFIRMATION" && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    onClick={() => onSelectTab(gap.tab)}>
+                    Isi sekarang
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onReset}
+          disabled={isSaving}
+          className="text-xs">
+          Reset Formulir
+        </Button>
 
-      <div className="flex items-center gap-2">
-        {!canSubmitBap ? (
-          <span className="text-[11px] text-slate-600 font-semibold flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5">
-            <Lock size={13} className="text-slate-400" />
-            Submit BAP hanya untuk Mekanik, Kepala Mekanik, atau Admin
-          </span>
-        ) : (
-          <>
-            {!driverPhotoUrl && (
-              <span className="text-[11px] text-rose-600 font-bold flex items-center gap-1">
-                <XCircle size={13} />
-                {DRIVER_PHOTO_SOP_GUIDELINES.warningMissingPhoto}
-              </span>
-            )}
+        <div className="flex items-center gap-2">
+          {!canSubmitBap ? (
+            <span className="text-[11px] text-slate-600 font-semibold flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5">
+              <Lock size={13} className="text-slate-400" />
+              Submit BAP hanya untuk Mekanik, Kepala Mekanik, atau Admin
+            </span>
+          ) : (
+            <>
+              {onSaveDraft && !isSubmitted && (
+                <Button
+                  variant="outline"
+                  onClick={onSaveDraft}
+                  disabled={isSaving}>
+                  Simpan draft
+                </Button>
+              )}
 
-            {onSaveDraft && !isSubmitted && (
               <Button
-                variant="outline"
-                onClick={onSaveDraft}
-                disabled={isSaving}>
-                Simpan draft
+                type="button"
+                variant="primary"
+                isLoading={isSaving}
+                onClick={onSubmit}
+                disabled={gaps.length > 0 || isSubmitted}
+                className="text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white px-5 py-2">
+                <FileCheck size={16} className="mr-1.5" />
+                {isSubmitted ? "BAP terkirim" : "Kirim BAP"}
               </Button>
-            )}
-
-            <Button
-              type="button"
-              variant="primary"
-              isLoading={isSaving}
-              onClick={onSubmit}
-              disabled={!driverPhotoUrl || isSubmitted}
-              className="text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white px-5 py-2">
-              <FileCheck size={16} className="mr-1.5" />
-              {isSubmitted
-                ? "BAP terkirim"
-                : "Kirim BAP"}
-            </Button>
-          </>
-        )}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -16,4 +16,5 @@ export {
   withLatestInspection,
   type InspectionFormPayload,
 } from "./inspectionAdapter";
+export { toAxleConfig, toChassisType } from "./chassisTypeAdapter";
 export { toChassisPool } from "./chassisAdapter";

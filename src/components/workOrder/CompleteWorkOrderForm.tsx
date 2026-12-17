@@ -1,5 +1,5 @@
 // src/components/workOrder/CompleteWorkOrderForm.tsx
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Button } from "@/components/common";
 import { NumberInput, TextArea } from "@/components/forms";
 import { useCompleteWorkOrderMutation } from "@/hooks/mutations";
@@ -26,7 +26,7 @@ export default function CompleteWorkOrderForm({
   const [odometerKm, setOdometerKm] = useState(0);
   const isTruck = order.unit.kind === "TRACTOR_HEAD";
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = (event: SubmitEvent) => {
     event.preventDefault();
     complete.mutate(
       {

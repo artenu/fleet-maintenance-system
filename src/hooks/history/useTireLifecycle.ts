@@ -20,7 +20,7 @@ import {
 import { getTotalPunctureCount } from "@/utils/tireManagement/tireCalculations";
 import { useCurrentUser } from "@/hooks/auth";
 import { formatActorBadge } from "@/types/auth/auth";
-import { getLastChangeEvent } from "@/utils/tireDetail";
+import { compareEventsAsc, getLastChangeEvent } from "@/utils/tireDetail";
 
 interface UseTireLifecycleProps {
   truckList: TruckFleetTireItem[];
@@ -213,7 +213,7 @@ export function useTireLifecycle({
         rawEvents && rawEvents.length > 0
           ? [...rawEvents]
           : buildFallbackEvents(tire, truck)
-      ).sort((a, b) => a.eventDate.localeCompare(b.eventDate));
+      ).sort(compareEventsAsc);
 
       const purchaseEvent = events.find((e) => e.eventType === "PURCHASED");
       const firstInstallEvent = events.find((e) => e.eventType === "INSTALLED");

@@ -8,6 +8,7 @@ import type { Notify } from "@/types/SparepartView";
 import { getTodayDateOnly } from "@/utils/dateLabels";
 import { formatQty } from "@/utils/sparepart";
 import ServiceJobList from "./ServiceJobList";
+import { formatKm } from "./serviceText";
 
 interface RecordServiceModalProps {
   rig: FleetServiceStatusDto;
@@ -31,7 +32,22 @@ export default function RecordServiceModal({ rig, notify, onClose }: RecordServi
   const [notes, setNotes] = useState("");
 
   const chosen = rig.items.filter((job) => quantities[job.plan.id] !== undefined);
-  const isValid = chosen.length > 0 && chosen.every((job) => (quantities[job.plan.id] ?? 0) > 0);
+  const isToday = date === today;
+  const odometerError =
+    isToday && odometerKm && rig.currentKm && odometerKm < rig.currentKm
+      ? `Tidak boleh lebih kecil dari odometer terakhir (${formatKm(rig.currentKm)})`
+      : undefined;
+  const isValid = !odometerError && chosen.length > 0 && chosen.every((job) => (quantities[job.plan.id] ?? 0) > 0);
+
+  /** Tanggal lampau: odometer hari ini tidak berlaku, jadi dikosongkan */
+  const changeDate = (next: string) => {
+    setDate(next);
+    if (next === today) {
+      setOdometerKm((km) => km || rig.currentKm);
+    } else {
+      setOdometerKm((km) => (km === rig.currentKm ? null : km));
+    }
+  };
 
   const toggle = (job: ServiceDueDto) =>
     setQuantities((prev) => {
@@ -46,11 +62,13 @@ export default function RecordServiceModal({ rig, notify, onClose }: RecordServi
     if (!isValid) {
       return;
     }
+    // tidak diubah: biarkan BE memakai pembacaan terbarunya sendiri
+    const isUnchanged = isToday && odometerKm === rig.currentKm;
     record.mutate(
       {
         vehicleId: rig.vehicle.id,
         date,
-        odometerKm: odometerKm && odometerKm > 0 ? odometerKm : undefined,
+        odometerKm: odometerKm && odometerKm > 0 && !isUnchanged ? odometerKm : undefined,
         notes: notes || undefined,
         jobs: chosen.map((job) => ({ servicePlanId: job.plan.id, quantity: quantities[job.plan.id] })),
       },
@@ -73,8 +91,8 @@ export default function RecordServiceModal({ rig, notify, onClose }: RecordServi
       size="2xl">
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
-          <DateInput label="Tanggal servis" max={today} value={date} onChange={(e) => setDate(e.target.value)} required />
-          <NumberInput label="Odometer truk" suffixText="KM" value={odometerKm} onChange={setOdometerKm} helperText="Odometer truk ikut diperbarui jika lebih baru" />
+          <DateInput label="Tanggal servis" max={today} value={date} onChange={(e) => changeDate(e.target.value)} required />
+          <NumberInput label="Odometer truk" suffixText="KM" value={odometerKm} onChange={setOdometerKm} error={odometerError} helperText={isToday ? "Odometer truk ikut diperbarui jika lebih baru" : "Kosong: diambil dari odometer tercatat pada tanggal itu"} />
         </div>
         <ServiceJobList
           jobs={rig.items}
@@ -83,14 +101,15 @@ export default function RecordServiceModal({ rig, notify, onClose }: RecordServi
           )}
           renderTrailing={(job) =>
             quantities[job.plan.id] !== undefined ? (
-              <NumberInput
-                className="w-32"
-                allowDecimals
-                suffixText={formatQty(0, job.plan.item.unit).replace(/^0 /, "")}
-                value={quantities[job.plan.id]}
-                onChange={(v) => setQuantities((prev) => ({ ...prev, [job.plan.id]: v }))}
-                helperText={`Stok ${formatQty(job.plan.item.stockQuantity, job.plan.item.unit)}`}
-              />
+              <div className="w-32 shrink-0">
+                <NumberInput
+                  allowDecimals
+                  suffixText={formatQty(0, job.plan.item.unit).replace(/^0 /, "")}
+                  value={quantities[job.plan.id]}
+                  onChange={(v) => setQuantities((prev) => ({ ...prev, [job.plan.id]: v }))}
+                  helperText={`Stok ${formatQty(job.plan.item.stockQuantity, job.plan.item.unit)}`}
+                />
+              </div>
             ) : null
           }
         />

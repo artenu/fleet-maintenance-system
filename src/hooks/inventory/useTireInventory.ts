@@ -1,132 +1,79 @@
 // src/hooks/inventory/useTireInventory.ts
-import { useState, useMemo } from "react";
-import type { RetreadStatus } from "@/types/TireManagement/tires";
-import { useCurrentUser, usePermissions } from "@/hooks/auth";
-import type {
-  UseTireInventoryProps,
-  RetreadFilterType,
-  InventoryMetrics,
-} from "@/types/TireInventoryView/TireInventoryViewTypes";
+import { useMemo, useState } from "react";
+import { useClientTable } from "@/hooks/common";
+import type { StockFilter, StockSortKey } from "@/types/TireInventoryView";
+import type { TireLifecycleRecord } from "@/types/TireLifecycleView";
+import type { TireAsset } from "@/types/TireManagement/tires";
+import {
+  buildStockComparators,
+  countByStockStatus,
+  getStockStatus,
+  getTireCycle,
+} from "@/utils/tireInventory";
 
-export function useTireInventory({
-  truckList,
-  warehouseTires,
-  initialRetreadFilter = "ALL",
-}: UseTireInventoryProps & { initialRetreadFilter?: RetreadFilterType }) {
-  const currentUser = useCurrentUser();
-  const permissions = usePermissions();
-  const [searchTerm, setSearchTerm] = useState<string>("");
-  const [retreadFilter, setRetreadFilter] =
-    useState<RetreadFilterType>(initialRetreadFilter);
-  const [selectedBrand, setSelectedBrand] = useState<string>("ALL");
+const PAGE_SIZE = 10;
 
-  // RBAC Privasi Finansial (Hanya ADMIN dan FINANCE yang dapat melihat harga)
-  const canViewFinancials = permissions.canViewFinancials;
+function matchesSearch(tire: TireAsset, search: string): boolean {
+  const query = search.trim().toLowerCase();
+  return [tire.serialNumber, tire.brand, tire.size].some((text) =>
+    text.toLowerCase().includes(query),
+  );
+}
 
-  // Daftar unik merk di gudang
-  const brandList = useMemo(() => {
-    const brands = new Set<string>();
-    warehouseTires.forEach((t) => brands.add(t.brand));
-    return Array.from(brands);
-  }, [warehouseTires]);
+/** Filter, urutan, dan halaman tabel Stok & Gudang Ban */
+export function useTireInventory(
+  warehouseTires: TireAsset[],
+  recordById: Map<string, TireLifecycleRecord>,
+) {
+  const [status, setStatus] = useState<StockFilter>("READY");
+  const [brand, setBrand] = useState("ALL");
+  const [search, setSearch] = useState("");
 
-  // Filter Data Ban Gudang
-  const filteredTires = useMemo(() => {
-    return warehouseTires.filter((t) => {
-      const query = searchTerm.toLowerCase();
-      const matchesSearch =
-        t.serialNumber.toLowerCase().includes(query) ||
-        t.brand.toLowerCase().includes(query) ||
-        t.size.toLowerCase().includes(query);
-
-      const matchesBrand = selectedBrand === "ALL" || t.brand === selectedBrand;
-
-      let matchesRetread = true;
-      const isStandby =
-        t.currentPosition === "GUDANG" && t.retreadStatus !== "AFKIR";
-      const isAfkir =
-        t.currentPosition === "AFKIR" || t.retreadStatus === "AFKIR";
-      const isVulkanisir = t.currentPosition === "VULKANISIR";
-
-      if (retreadFilter === "STANDBY") {
-        matchesRetread = isStandby;
-      } else if (retreadFilter === "R0") {
-        matchesRetread = isStandby && t.retreadStatus === "R0";
-      } else if (retreadFilter === "RETREAD") {
-        matchesRetread = isStandby && t.retreadStatus !== "R0";
-      } else if (retreadFilter === "VULKANISIR") {
-        matchesRetread = isVulkanisir;
-      } else if (retreadFilter === "AFKIR") {
-        matchesRetread = isAfkir;
-      } else if (retreadFilter !== "ALL") {
-        matchesRetread = t.retreadStatus === (retreadFilter as RetreadStatus);
-      }
-
-      return matchesSearch && matchesBrand && matchesRetread;
-    });
-  }, [warehouseTires, searchTerm, retreadFilter, selectedBrand]);
-
-  // Kalkulasi Metrik Agregat (Pisahkan Standby Gudang vs Vulkanisir vs Area Afkir/Scrap)
-  const standbyTires = useMemo(() => {
-    return warehouseTires.filter(
-      (w) => w.currentPosition === "GUDANG" && w.retreadStatus !== "AFKIR",
-    );
-  }, [warehouseTires]);
-
-  const totalMountedTires = useMemo(() => {
-    return truckList.reduce((acc, t) => acc + t.tires.length, 0);
-  }, [truckList]);
-
-  const r0Count = useMemo(() => {
-    return standbyTires.filter((w) => w.retreadStatus === "R0").length;
-  }, [standbyTires]);
-
-  const retreadCount = useMemo(() => {
-    return standbyTires.filter((w) => w.retreadStatus !== "R0").length;
-  }, [standbyTires]);
-
-  const afkirCount = useMemo(() => {
-    return warehouseTires.filter(
-      (w) => w.currentPosition === "AFKIR" || w.retreadStatus === "AFKIR",
-    ).length;
-  }, [warehouseTires]);
-
-  const vulkanisirCount = useMemo(() => {
-    return warehouseTires.filter((w) => w.currentPosition === "VULKANISIR")
-      .length;
-  }, [warehouseTires]);
-
-  const averagePhysicalPercent = useMemo(() => {
-    if (standbyTires.length === 0) {
-      return 0;
-    }
-    const total = standbyTires.reduce(
-      (acc, t) => acc + (t.lastInspectionPercent || 100),
-      0,
-    );
-    return Math.round(total / standbyTires.length);
-  }, [standbyTires]);
+  const brands = useMemo(
+    () => [...new Set(warehouseTires.map((tire) => tire.brand))].sort(),
+    [warehouseTires],
+  );
+  const matched = useMemo(
+    () =>
+      warehouseTires.filter(
+        (tire) =>
+          (brand === "ALL" || tire.brand === brand) &&
+          matchesSearch(tire, search),
+      ),
+    [warehouseTires, brand, search],
+  );
+  const counts = useMemo(() => countByStockStatus(matched), [matched]);
+  const visible = useMemo(
+    () =>
+      matched.filter(
+        (tire) => status === "ALL" || getStockStatus(tire) === status,
+      ),
+    [matched, status],
+  );
+  const sortComparators = useMemo(
+    () =>
+      buildStockComparators((tire) =>
+        getTireCycle(tire, recordById.get(tire.id)),
+      ),
+    [recordById],
+  );
+  const table = useClientTable<TireAsset, StockSortKey>({
+    data: visible,
+    initialLimit: PAGE_SIZE,
+    initialSortKey: "entryDate",
+    initialSortDirection: "desc",
+    sortComparators,
+  });
 
   return {
-    searchTerm,
-    setSearchTerm,
-    retreadFilter,
-    setRetreadFilter,
-    selectedBrand,
-    setSelectedBrand,
-    brandList,
-    filteredTires,
-    canViewFinancials,
-    permissions,
-    currentUser,
-    metrics: {
-      totalMountedTires,
-      totalWarehouseTires: standbyTires.length,
-      r0Count,
-      retreadCount,
-      afkirCount,
-      vulkanisirCount,
-      averagePhysicalPercent,
-    } as InventoryMetrics,
+    status,
+    setStatus,
+    brand,
+    setBrand,
+    brands,
+    search,
+    setSearch,
+    counts,
+    table,
   };
 }

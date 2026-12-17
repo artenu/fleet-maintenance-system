@@ -1,4 +1,5 @@
 // src/components/truckCoupling/HookChassisModal.tsx
+import { CHASSIS_TYPE_INFO, getChassisTypeLabel } from "@/constants/truck";
 import { useState, useMemo } from "react";
 import type { HookChassisModalProps } from "@/types/TruckCouplingView/TruckCouplingViewTypes";
 import { Modal, Button, Badge } from "@/components/common";
@@ -41,8 +42,9 @@ function HookChassisModalContent({
   );
 
   const trailerTireCount = currentSelectedChassis?.tires?.length ?? 0;
-  const expectedTrailerTires =
-    currentSelectedChassis?.type === "3_AXLE" ? 12 : 8;
+  const expectedTrailerTires = currentSelectedChassis
+    ? CHASSIS_TYPE_INFO[currentSelectedChassis.type].trailerTires
+    : 0;
 
   return (
     <div className="space-y-4 text-xs">
@@ -70,7 +72,7 @@ function HookChassisModalContent({
                 ? "bg-blue-600 text-white border-blue-600 shadow-2xs"
                 : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
             }`}>
-            20 FT (14 Ban)
+            20 FT
           </button>
           <button
             type="button"
@@ -80,7 +82,7 @@ function HookChassisModalContent({
                 ? "bg-blue-600 text-white border-blue-600 shadow-2xs"
                 : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
             }`}>
-            40 FT (18 Ban)
+            40 FT
           </button>
         </div>
       </div>
@@ -93,7 +95,7 @@ function HookChassisModalContent({
         options={filteredChassis.map((c) => ({
           value: c.id,
           label: `${c.chassisCode} • Sasis ${c.lengthCategory} (${
-            c.type === "2_AXLE" ? "2 Sumbu • 14 Ban" : "3 Sumbu • 18 Ban"
+            getChassisTypeLabel(c.type)
           })`,
         }))}
         helperText={
@@ -128,9 +130,7 @@ function HookChassisModalContent({
             <div>
               Konfigurasi Gandar:{" "}
               <strong className="block text-slate-900">
-                {currentSelectedChassis.type === "2_AXLE"
-                  ? "2 Sumbu (14 Roda Total)"
-                  : "3 Sumbu (18 Roda Total)"}
+                {getChassisTypeLabel(currentSelectedChassis.type)}
               </strong>
             </div>
           </div>
@@ -140,7 +140,7 @@ function HookChassisModalContent({
             <span>
               Denah Digital Twin otomatis beralih ke{" "}
               {currentSelectedChassis.lengthCategory} (
-              {currentSelectedChassis.type === "2_AXLE" ? "14 Ban" : "18 Ban"})
+              {CHASSIS_TYPE_INFO[currentSelectedChassis.type].totalTires} Ban)
               • {trailerTireCount}/{expectedTrailerTires} ban trailer terpasang.
             </span>
           </div>

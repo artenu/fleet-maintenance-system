@@ -56,6 +56,8 @@ export interface TireLifecycleEvent {
   serialNumber: string;
   eventType: TireEventType;
   eventDate: string;
+  /** Waktu dicatat (API): urutan kejadian di tanggal yang sama */
+  createdAt?: string;
   fromPosition?: WheelPosition | string | null;
   toPosition?: WheelPosition | string | null;
   plateNumberSnapshot?: string | null;
@@ -135,14 +137,6 @@ export interface TireLifecycleMetrics {
   pendingDisposalCount: number;
   scrappedCount: number;
   soldCount: number;
-}
-
-export interface TireLifecycleDetailModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  record: TireLifecycleRecord | null;
-  canViewFinancials: boolean;
-  onOpenDisposalModal: (record: TireLifecycleRecord) => void;
 }
 
 export interface TireDisposalModalProps {

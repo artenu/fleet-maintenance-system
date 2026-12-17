@@ -1,5 +1,6 @@
 // src/components/digitalTwin/wheelLayout/TrailerChassisSection.tsx
 import { Link2 } from "lucide-react";
+import { CHASSIS_TYPE_INFO } from "@/constants/truck";
 import { WHEEL_LAYOUT_CONFIG } from "@/constants/truck/tireRules";
 import type { TrailerChassisSectionProps } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
 import DualWheelPair from "./DualWheelPair";
@@ -15,6 +16,7 @@ export default function TrailerChassisSection({
   selectedPosition,
   onSlotClick,
 }: TrailerChassisSectionProps) {
+  const { axleCount, trailerTires } = CHASSIS_TYPE_INFO[chassisType];
   return (
     <>
       {/* ================= PENGHUBUNG KINGPIN 5TH WHEEL COUPLING ================= */}
@@ -32,9 +34,7 @@ export default function TrailerChassisSection({
             <div className="h-3 w-1.5 rounded-full bg-blue-600" />
             <h3 className="font-black text-xs uppercase tracking-wider text-blue-950">
               B. Sasis Trailer Kontainer (
-              {chassisType === "2_AXLE"
-                ? "2 Sumbu / 8 Roda"
-                : "3 Sumbu / 12 Roda"}
+              {axleCount} Sumbu / {trailerTires} Roda
               )
             </h3>
           </div>
@@ -153,6 +153,18 @@ export default function TrailerChassisSection({
                   selectedPosition={selectedPosition}
                   onSlotClick={onSlotClick}
                 />
+              </div>
+            </div>
+          )}
+
+          {/* Sumbu 3 tanpa ban (3 sumbu, 14 ban) */}
+          {chassisType === "3_AXLE_14" && (
+            <div>
+              <p className="text-[10px] font-black text-center text-slate-500 uppercase mb-1.5">
+                -- Sumbu 3 Trailer (Belakang, tanpa ban) --
+              </p>
+              <div className="flex items-center justify-center px-2 py-3">
+                <div className="h-2.5 w-1/2 rounded-full border border-dashed border-slate-400 bg-slate-100" />
               </div>
             </div>
           )}

@@ -1,33 +1,34 @@
 // src/constants/truckCoupling/truckCouplingConstants.ts
-import type { CouplingFilterTab } from "@/types/TruckCouplingView/TruckCouplingViewTypes";
+import type { ChassisType } from "@/types/TireManagement/tires";
+import type { CouplingFilter } from "@/types/TruckCouplingView/TruckCouplingViewTypes";
 
-/**
- * Pilihan opsi mekanisme penguncian kingpin 5th wheel
- */
-export const LOCKING_MECHANISM_OPTIONS = [
-  {
-    value: "STANDARD",
-    label: "Mekanisme Standar (Tuas Pengunci Manual)",
-  },
-  {
-    value: "PNEUMATIC",
-    label: "Pneumatic Auto-Lock (Otomatis)",
-  },
-  {
-    value: "MANUAL_PIN",
-    label: "Pin Ganda Manual Safety",
-  },
+/** Urutan chip filter di atas tabel */
+export const COUPLING_FILTERS: { id: CouplingFilter; label: string }[] = [
+  { id: "ALL", label: "Semua" },
+  { id: "20FT", label: "20ft" },
+  { id: "40FT", label: "40ft" },
+  { id: "INCOMPLETE", label: "Ban belum lengkap" },
+  { id: "NO_CHASSIS", label: "Tanpa sasis" },
+  { id: "STANDBY", label: "Sasis standby" },
 ];
 
-/**
- * Opsi tab filter perangkaian armada (Drop & Hook)
- */
-export const COUPLING_FILTER_TAB_OPTIONS: Array<{
-  value: CouplingFilterTab;
+/** Pilihan sumbu sasis; jumlah ban sudah termasuk 6 ban kepala truk */
+export const CHASSIS_AXLE_OPTIONS: {
+  value: ChassisType;
   label: string;
-}> = [
-  { value: "ALL", label: "Semua Kepala Truk" },
-  { value: "COUPLED", label: "Tergandeng Sasis" },
-  { value: "BOBTAIL", label: "Bobtail (Tanpa Sasis)" },
+  detail?: string;
+}[] = [
+  { value: "2_AXLE", label: "2 sumbu · 14 ban" },
+  {
+    value: "3_AXLE_14",
+    label: "3 sumbu · 14 ban",
+    detail: "Sumbu belakang tanpa ban",
+  },
+  { value: "3_AXLE", label: "3 sumbu · 18 ban" },
 ];
 
+export function getAxleOptionLabel(type: ChassisType): string {
+  return (
+    CHASSIS_AXLE_OPTIONS.find((option) => option.value === type)?.label ?? type
+  );
+}

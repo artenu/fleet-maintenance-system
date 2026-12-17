@@ -2,10 +2,10 @@
 import { useState, useMemo } from "react";
 import { mockTruckTireList } from "@/data/mockTires";
 import type { TruckFleetTireItem } from "@/types/TireManagement/tires";
-import { useChassisOperations } from "../truckCoupling";
-import { useAuditReschedule } from "../auditSchedule";
-import { useTireOperations, useWarehouseTires } from "../tireManagement";
-import { useTireHistory, useTireLifecycle } from "../history";
+import { useChassisOperations } from "@/hooks/truckCoupling";
+import { useAuditReschedule } from "@/hooks/auditSchedule";
+import { useTireOperations, useWarehouseTires } from "@/hooks/tireManagement";
+import { useTireHistory, useTireLifecycle } from "@/hooks/history";
 
 export function useFleetMaintenance(
   addToast: (

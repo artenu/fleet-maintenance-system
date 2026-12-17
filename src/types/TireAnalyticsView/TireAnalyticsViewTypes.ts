@@ -1,6 +1,7 @@
 // src/types/TireAnalyticsView/TireAnalyticsViewTypes.ts
 import type {
   BrandTier,
+  ChassisType,
   TruckFleetTireItem,
 } from "@/types/TireManagement/tires";
 import type { TireLifecycleRecord } from "@/types/TireLifecycleView";
@@ -71,7 +72,7 @@ export interface TruckCostAnalyticsItem {
   plateNumber: string;
   brand: string;
   driver: string;
-  chassisType: string;
+  chassisType: ChassisType;
   capacity: string;
   currentOdometer: number;
   totalTires: number;

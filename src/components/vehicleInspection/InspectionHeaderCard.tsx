@@ -1,16 +1,11 @@
 // src/components/vehicleInspection/InspectionHeaderCard.tsx
+import { getChassisTypeLabel } from "@/constants/truck";
 import { Truck, UserCheck, Database } from "lucide-react";
 import { Card, Badge } from "@/components/common";
 import { FormInput, NumberInput, Select } from "@/components/forms";
 import { DEFAULT_INSPECTION_LOCATIONS } from "@/constants/vehicleInspection";
 import type { VehicleInspectionHeader } from "@/types/VehicleInspection";
 import { formatInspector } from "@/utils/vehicleInspection";
-import type { ChassisType } from "@/types/TireManagement/tires";
-
-const CHASSIS_TYPE_LABEL: Record<ChassisType, string> = {
-  "3_AXLE": "3 Sumbu • 18 Ban",
-  "2_AXLE": "2 Sumbu • 14 Ban",
-};
 
 interface InspectionHeaderCardProps {
   header: VehicleInspectionHeader;
@@ -106,7 +101,7 @@ export default function InspectionHeaderCard({
         />
         <FormInput
           label="Konfigurasi Gandar"
-          value={hasChassis ? CHASSIS_TYPE_LABEL[header.chassisType] : "-"}
+          value={hasChassis ? getChassisTypeLabel(header.chassisType) : "-"}
           disabled
         />
 

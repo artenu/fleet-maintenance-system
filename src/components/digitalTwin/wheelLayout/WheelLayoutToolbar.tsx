@@ -1,4 +1,5 @@
 // src/components/digitalTwin/wheelLayout/WheelLayoutToolbar.tsx
+import { getChassisTypeLabel } from "@/constants/truck";
 import { Truck, Link2Off } from "lucide-react";
 import { Badge } from "@/components/common";
 import type { WheelLayoutToolbarProps } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
@@ -52,12 +53,10 @@ export default function WheelLayoutToolbar({
           <div className="inline-flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-1.5 border border-slate-200">
             <Badge variant="info" className="text-xs font-black">
               {chassisLengthCategory ||
-                (chassisType === "3_AXLE" ? "40 FT" : "20 FT")}
+                (chassisType === "2_AXLE" ? "20 FT" : "40 FT")}
             </Badge>
             <span className="text-xs font-bold text-slate-700">
-              {chassisType === "3_AXLE"
-                ? "3 Sumbu • 18 Ban"
-                : "2 Sumbu • 14 Ban"}
+              {getChassisTypeLabel(chassisType)}
             </span>
             <span className="rounded bg-emerald-100 text-emerald-800 text-[9px] font-extrabold px-1.5 py-0.5">
               Auto-Detect

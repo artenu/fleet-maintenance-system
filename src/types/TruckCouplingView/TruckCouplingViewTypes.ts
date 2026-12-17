@@ -1,9 +1,15 @@
 // src/types/TruckCouplingView/TruckCouplingViewTypes.ts
+import type { AtmsStatusDto } from "@/types/apiDtos";
 import type {
   TruckFleetTireItem,
   ChassisTrailerAsset,
   ChassisType,
 } from "@/types/TireManagement/tires";
+
+export type ChangeChassisAxle = (
+  chassis: ChassisTrailerAsset,
+  axleType: ChassisType,
+) => void;
 
 /**
  * Prop interface untuk komponen TruckCouplingView (Drop & Hook)
@@ -12,24 +18,38 @@ export interface TruckCouplingViewProps {
   truckList: TruckFleetTireItem[];
   chassisList: ChassisTrailerAsset[];
   isSaving?: boolean;
+  /** Hanya ada di mode API; kalau ATMS terhubung, halaman hanya untuk dilihat */
+  atmsStatus?: AtmsStatusDto;
+  isSyncingAtms?: boolean;
+  onSyncAtms?: () => void;
+  isSavingAxle?: boolean;
+  /** Kosong di mode mock: jumlah sumbu hanya bisa diubah lewat BE */
+  onChangeAxle?: ChangeChassisAxle;
   onCouple: (truckId: string, chassis: ChassisTrailerAsset) => void;
   onUncouple: (truckId: string) => void;
 }
 
-/**
- * Filter tab status perangkaian armada
- */
-export type CouplingFilterTab = "ALL" | "COUPLED" | "BOBTAIL";
+export type CouplingFilter =
+  "ALL" | "20FT" | "40FT" | "INCOMPLETE" | "NO_CHASSIS" | "STANDBY";
 
-/**
- * Statistik ringkasan coupling armada
- */
-export interface CouplingSummaryStats {
-  totalHeads: number;
-  coupledCount: number;
-  bobtailCount: number;
-  totalChassis: number;
-  standaloneChassisCount: number;
+export type CouplingSortKey =
+  "truck" | "driver" | "chassis" | "tires" | "odometer";
+
+/** Satu baris tabel: truk (dengan / tanpa sasis), atau sasis yang tidak dibawa truk */
+export interface CouplingRow {
+  id: string;
+  truck: TruckFleetTireItem | null;
+  chassis: ChassisTrailerAsset | null;
+  /** Tanpa ban serep */
+  installedTires: number;
+  expectedTires: number;
+}
+
+/** Aksi per baris; aksi yang tidak diizinkan untuk role ini tidak diisi */
+export interface CouplingRowActions {
+  onChangeAxle?: ChangeChassisAxle;
+  onHook?: (truckId: string) => void;
+  onUncouple?: (truckId: string) => void;
 }
 
 /**
@@ -55,8 +75,6 @@ export interface UseTruckCouplingReturn {
   overrideWheelConfig: ChassisType;
   setOverrideWheelConfig: (config: ChassisType) => void;
   availableChassis: ChassisTrailerAsset[];
-  coupledChassis: ChassisTrailerAsset[];
-  repairChassis: ChassisTrailerAsset[];
   handleOpenHookModal: (truckId: string) => void;
   handleExecuteHook: () => void;
 }
@@ -75,23 +93,4 @@ export interface HookChassisModalProps {
   onOverrideWheelConfigChange: (config: ChassisType) => void;
   availableChassis: ChassisTrailerAsset[];
   onConfirmHook: () => void;
-}
-
-/**
- * Props untuk komponen TruckCouplingList di components/truckCoupling
- */
-export interface TruckCouplingListProps {
-  truckList: TruckFleetTireItem[];
-  chassisList: ChassisTrailerAsset[];
-  availableChassisCount: number;
-  isSaving: boolean;
-  onOpenHookModal: (truckId: string) => void;
-  onUncouple: (truckId: string) => void;
-}
-
-/**
- * Props untuk komponen ChassisYardList di components/truckCoupling
- */
-export interface ChassisYardListProps {
-  chassisList: ChassisTrailerAsset[];
 }

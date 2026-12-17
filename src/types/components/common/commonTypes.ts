@@ -8,10 +8,11 @@ export type ButtonVariant =
   | "secondary"
   | "danger"
   | "success"
+  | "warning"
   | "outline"
   | "ghost";
 
-export type ButtonSize = "sm" | "md" | "lg";
+export type ButtonSize = "xs" | "sm" | "md" | "lg";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -19,6 +20,27 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: LucideIcon;
   iconPosition?: "left" | "right";
   isLoading?: boolean;
+}
+
+export interface SegmentedOption<T extends string> {
+  value: T;
+  /** Nama lengkap, tampil sebagai tooltip dan dibaca screen reader */
+  label: string;
+  /** Teks pendek di tombol; default = value */
+  shortLabel?: string;
+  /** Warna tombol saat dipilih */
+  variant?: ButtonVariant;
+}
+
+/** Satu aksi di ActionMenu (tombol ⋯) */
+export interface ActionMenuItem {
+  label: string;
+  /** Keterangan kecil di bawah label */
+  detail?: string;
+  /** true = pilihan yang sedang dipakai (diberi tanda centang) */
+  isSelected?: boolean;
+  onSelect: () => void;
+  tone?: "default" | "danger";
 }
 
 // ================= 2. BADGE =================

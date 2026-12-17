@@ -1,4 +1,5 @@
 // src/components/analyticsCPK/truckCostTable/TruckCostTableRow.tsx
+import { getChassisTypeLabel } from "@/constants/truck";
 import { Badge, TableCell, TableRow } from "@/components/common";
 import type { BadgeVariant } from "@/types/components/common/commonTypes";
 import type {
@@ -53,9 +54,7 @@ export default function TruckCostTableRow({
       <TableCell>
         <div className="flex flex-col text-xs">
           <span className="font-semibold text-slate-700">
-            {truck.chassisType === "3_AXLE"
-              ? "3 Sumbu (18 Ban)"
-              : "2 Sumbu (14 Ban)"}
+            {getChassisTypeLabel(truck.chassisType)}
           </span>
           <span className="text-[11px] text-slate-400">
             Trailer {truck.capacity}

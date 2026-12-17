@@ -208,3 +208,11 @@ export function mapApiFieldErrors(error: unknown): Record<string, string> {
   }
   return fieldMap;
 }
+
+export function isStaleDataError(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.status === 409 &&
+    (error.errors ?? []).some((item) => item.field === "expectedUpdatedAt")
+  );
+}

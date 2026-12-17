@@ -5,3 +5,4 @@ export {
   useTireInspectionForm,
 } from "./useTireInspectionForm";
 export { useVehicleInspection } from "./useVehicleInspection";
+export { useBapPrint } from "./useBapPrint";

@@ -27,27 +27,28 @@ export interface ToolDocItem {
   name: string;
   hasExpiryDate?: boolean;
   expiryDate?: string;
-  status: ToolDocStatus;
+  /** null = belum diisi */
+  status: ToolDocStatus | null;
   notes?: string;
+}
+
+/** Satu aki */
+export interface BatterySlotData {
+  brand: string;
+  serialNumber: string;
+  /** null = belum diisi */
+  condition: ComponentConditionStatus | null;
+  notes: string;
 }
 
 /**
  * Data pemeriksaan aki unit
  */
 export interface BatteryCheckData {
-  battery1: {
-    brand: string;
-    serialNumber: string;
-    condition: ComponentConditionStatus;
-    notes: string;
-  };
-  battery2: {
-    brand: string;
-    serialNumber: string;
-    condition: ComponentConditionStatus;
-    notes: string;
-  };
-  caseLockedWithChain: boolean;
+  battery1: BatterySlotData;
+  battery2: BatterySlotData;
+  /** null = belum diisi */
+  caseLockedWithChain: boolean | null;
   notes: string;
 }
 
@@ -118,7 +119,15 @@ export interface BapFormState {
   overallNotes: string;
 }
 
+/** Satu hal yang masih kosong, dan langkah tempat mengisinya */
+export interface BapGap {
+  tab: InspectionTab;
+  text: string;
+}
+
 export interface BapMetrics {
+  /** Yang belum diisi; kosong = BAP boleh dikirim */
+  gaps: BapGap[];
   totalDefectsCount: number;
   damagedComponentsCount: number;
   missingToolsCount: number;
@@ -155,6 +164,7 @@ export interface VehicleInspectionHeaderBannerProps {
 
 export interface InspectionStepTabsProps {
   activeTab: InspectionTab;
+  gaps: BapGap[];
   onSelectTab: (tab: InspectionTab) => void;
 }
 
