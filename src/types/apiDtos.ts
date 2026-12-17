@@ -4,6 +4,13 @@ import type { components } from "@/types/api-schema";
 
 type Schemas = components["schemas"];
 
+export type ChassisAxleConfigDto = NonNullable<
+  Schemas["UpdateChassisDto"]["axleConfig"]
+>;
+export type AtmsStatusDto = Schemas["AtmsStatusDto"];
+export type AtmsSyncRunDto = Schemas["AtmsSyncRunDto"];
+export type OdometerSourceDto = Schemas["OdometerSource"];
+
 export type TireDto = Schemas["TireResponseDto"];
 export type TireEventDto = Schemas["TireEventResponseDto"];
 export type TireStatusCountsDto = Schemas["TireStatusCountsDto"];

@@ -14,5 +14,6 @@ export {
 export * from "./useSparepartQuery";
 export * from "./useUsersQuery";
 export * from "./useVehicleInspectionsQuery";
+export * from "./useAtmsQuery";
 export * from "./useChassisQuery";
 export * from "./useWorkOrdersQuery";

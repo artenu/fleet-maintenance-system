@@ -8,6 +8,7 @@ import {
   getBapCardSub,
   getBapCardTitle,
   getChassisTireNote,
+  getOdometerCardSub,
   getTireCardSub,
   getTireCardTitle,
   getTruckNotice,
@@ -70,7 +71,7 @@ export default function TruckLatestStatus({
         <FactCard
           label="Odometer"
           value={formatKm(row.truck.currentOdometer)}
-          sub={`Diperbarui ${row.truck.lastIotSync} · Hino IoT`}
+          sub={getOdometerCardSub(row.truck)}
         />
       </div>
       {notice && (

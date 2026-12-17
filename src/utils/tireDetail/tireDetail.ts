@@ -121,12 +121,20 @@ export function getConditionBarClass(percent: number): string {
   return "bg-red-600";
 }
 
-function compareEventsDesc(a: TireLifecycleEvent, b: TireLifecycleEvent) {
-  if (a.eventDate !== b.eventDate) {
-    return b.eventDate.localeCompare(a.eventDate);
-  }
-  return b.id.localeCompare(a.id);
+/** Urutan kejadian: tanggal, lalu waktu dicatat (id hanya untuk data tanpa waktu) */
+export function compareEventsAsc(
+  a: TireLifecycleEvent,
+  b: TireLifecycleEvent,
+): number {
+  return (
+    a.eventDate.localeCompare(b.eventDate) ||
+    (a.createdAt ?? "").localeCompare(b.createdAt ?? "") ||
+    a.id.localeCompare(b.id)
+  );
 }
+
+const compareEventsDesc = (a: TireLifecycleEvent, b: TireLifecycleEvent) =>
+  compareEventsAsc(b, a);
 
 /** Event terbaru di atas */
 export function sortEventsNewestFirst(
@@ -334,6 +342,6 @@ export function isFirstInstallEvent(
 ): boolean {
   const firstInstall = [...record.events]
     .filter((e) => e.eventType === "INSTALLED")
-    .sort((a, b) => a.eventDate.localeCompare(b.eventDate))[0];
+    .sort(compareEventsAsc)[0];
   return firstInstall?.id === event.id;
 }

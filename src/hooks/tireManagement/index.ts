@@ -1,6 +1,8 @@
 // src/hooks/tireManagement/index.ts
 export { useInstallTireModal } from "./useInstallTireModal";
 export { useTireConditionForm } from "./useTireConditionForm";
+export { useTireApiOperations } from "./useTireApiOperations";
+export { useTireDisposalApi } from "./useTireDisposalApi";
 export { useTireOperations } from "./useTireOperations";
 export {
   BASE_WHEEL_POSITIONS,

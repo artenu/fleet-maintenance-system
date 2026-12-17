@@ -18,7 +18,9 @@ import {
   buildBapHeader,
   createBapForm,
   getBapFormError,
+  getBapGaps,
   getBapMetrics,
+  getUnsavedParts,
   toBapForm,
   toBapPayload,
 } from "@/utils/vehicleInspection";
@@ -105,14 +107,13 @@ export function useVehicleInspection({
     }));
   };
 
+  /** Item yang sudah ditandai rusak/hilang tidak ditimpa */
   const setAllPhysicalChecksGood = () => {
     setForm((prev) => ({
       ...prev,
-      physicalChecks: prev.physicalChecks.map((item) => ({
-        ...item,
-        status: "B" as const,
-        notes: "",
-      })),
+      physicalChecks: prev.physicalChecks.map((item) =>
+        item.status === null ? { ...item, status: "B" as const } : item,
+      ),
     }));
   };
 
@@ -159,9 +160,17 @@ export function useVehicleInspection({
 
   const handleSaveDraft = async () => {
     const saved = await persist();
-    if (saved) {
-      notify("success", `Draft ${saved.number} tersimpan`);
+    if (!saved) {
+      return;
     }
+    const unsaved = getUnsavedParts(form);
+    notify(
+      unsaved.length > 0 ? "warning" : "success",
+      `Draft ${saved.number} tersimpan`,
+      unsaved.length > 0
+        ? `Belum ikut tersimpan: ${unsaved.join(", ")}.`
+        : undefined,
+    );
   };
 
   const finishSubmit = (bapNumber: string) => {
@@ -170,6 +179,12 @@ export function useVehicleInspection({
   };
 
   const handleSubmitInspection = async () => {
+    const [gap] = getBapGaps(form);
+    if (gap) {
+      notify("warning", "BAP belum lengkap", `${gap.text} belum diisi.`);
+      setActiveTab(gap.tab);
+      return;
+    }
     if (!isApi) {
       finishSubmit(`BAP-${header.unitCode}-${Date.now().toString().slice(-6)}`);
       return;

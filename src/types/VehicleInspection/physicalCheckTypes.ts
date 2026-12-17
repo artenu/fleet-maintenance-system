@@ -10,6 +10,7 @@ import type {
 export interface PhysicalSummaryHeaderProps {
   goodCount: number;
   defectCount: number;
+  emptyCount: number;
   onSetAllGood: () => void;
 }
 
@@ -57,6 +58,7 @@ export interface PhysicalCheckItem {
     | "CABIN"
     | "LIGHTS"
     | "CHASSIS";
-  status: ComponentConditionStatus;
+  /** null = belum diisi */
+  status: ComponentConditionStatus | null;
   notes?: string;
 }

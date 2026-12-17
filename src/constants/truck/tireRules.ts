@@ -192,6 +192,10 @@ export const CHASSIS_CONFIG_OPTIONS = [
     label: "2 Sumbu • 14 Ban (Trailer 20ft / 40ft Pendek)",
   },
   {
+    value: "3_AXLE_14",
+    label: "3 Sumbu • 14 Ban (Sumbu belakang tanpa ban)",
+  },
+  {
     value: "3_AXLE",
     label: "3 Sumbu • 18 Ban (Trailer 40ft Standar)",
   },

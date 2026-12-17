@@ -1,0 +1,93 @@
+# FMS frontend: check, build, and upload to the shared hosting (https://fms.armada.co.id).
+#
+# - Pull request: "build" only checks the code (lint, types, build).
+# - Push to main (or a manual run on main): "build", then "deploy" uploads dist/ over FTPS.
+#   Only changed files are uploaded.
+# If the API changed too, deploy the backend repo first: the new pages call the new API.
+#
+# One-time setup in GitHub → Settings → Secrets and variables → Actions:
+#   Variables: VITE_API_URL    https://fms-api.armada.co.id/api/v1 (baked into the build)
+#              FTP_SERVER      e.g. ftp.armada.co.id
+#              FTP_USERNAME    the cPanel FTP account, best one that can only open the FMS folder
+#              FTP_SERVER_DIR  folder of fms.armada.co.id as seen by that FTP account, ending in "/".
+#                              There is no default on purpose: public_html/ may be another website.
+#   Secret:    FTP_PASSWORD
+# Until FTP_SERVER and FTP_SERVER_DIR are set, the deploy job is skipped and only the checks run.
+
+name: CI & Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Lint & build
+    runs-on: ubuntu-latest
+    env:
+      VITE_API_URL: ${{ vars.VITE_API_URL }}
+      VITE_USE_API: 'true'
+      VITE_USE_MOCK: 'false'
+    steps:
+      # Without the address, the app would silently call http://localhost:3001.
+      - name: Check the API address
+        if: github.ref == 'refs/heads/main' && vars.FTP_SERVER != ''
+        run: |
+          if [[ "$VITE_API_URL" != https://*/api/v1 ]]; then
+            echo "::error::Set the variable VITE_API_URL, e.g. https://fms-api.armada.co.id/api/v1"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          include-hidden-files: true
+          retention-days: 7
+
+  deploy:
+    name: Deploy to shared hosting
+    needs: build
+    if: >-
+      github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+      vars.FTP_SERVER != '' && vars.FTP_SERVER_DIR != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://fms.armada.co.id
+    # Never run two uploads at the same time; a newer push waits for the current one.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
+      # Files this action uploaded earlier and that are no longer in dist/ are deleted from the
+      # server; other files on the server are left alone.
+      - uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ vars.FTP_SERVER }}
+          username: ${{ vars.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./dist/
+          server-dir: ${{ vars.FTP_SERVER_DIR }}

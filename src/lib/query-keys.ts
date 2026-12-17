@@ -23,6 +23,10 @@ export const queryKeys = {
     details: () => [...queryKeys.chassis.all, "detail"] as const,
     detail: (id: string) => [...queryKeys.chassis.details(), id] as const,
   },
+  atms: {
+    all: ["atms"] as const,
+    status: () => [...queryKeys.atms.all, "status"] as const,
+  },
   tires: {
     all: ["tires"] as const,
     lists: () => [...queryKeys.tires.all, "list"] as const,

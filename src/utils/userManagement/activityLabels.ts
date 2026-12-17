@@ -17,6 +17,7 @@ const ACTION_LABELS: Record<string, string> = {
   "bap.delete_draft": "Menghapus draft BAP",
   "monthly_audit.plan": "Mengatur rencana audit",
   "monthly_audit.extend": "Memberi dispensasi audit",
+  "atms.sync": "Sinkronkan data ATMS",
   "chassis.create": "Menambah sasis",
   "chassis.update": "Mengubah data sasis",
   "chassis.delete": "Menghapus sasis",

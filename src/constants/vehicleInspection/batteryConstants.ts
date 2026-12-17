@@ -1,6 +1,4 @@
 // src/constants/vehicleInspection/batteryConstants.ts
-import type { ComponentConditionStatus } from "@/types/VehicleInspection";
-
 export interface BatterySlotConfig {
   key: "battery1" | "battery2";
   title: string;
@@ -28,18 +26,3 @@ export const BATTERY_SLOT_CONFIGS: BatterySlotConfig[] = [
     notesPlaceholder: "cth: Baut klem kencang, tidak berkerak",
   },
 ];
-
-/**
- * Helper class warna tombol status kondisi fisik aki
- */
-export function getBatteryConditionColor(
-  val: ComponentConditionStatus,
-): string {
-  if (val === "B") {
-    return "bg-emerald-600 text-white shadow-xs";
-  }
-  if (val === "RM") {
-    return "bg-amber-600 text-white shadow-xs";
-  }
-  return "bg-rose-600 text-white shadow-xs";
-}

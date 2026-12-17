@@ -15,6 +15,7 @@ import type {
   TireAsset,
   TruckFleetTireItem,
 } from "@/types/TireManagement/tires";
+import { getBapDefectText } from "./fleetTruckText";
 import { describeEventShort, formatKm, getEventKind } from "@/utils/tireDetail";
 
 const SKIPPED_EVENT_TYPES = new Set([
@@ -141,13 +142,12 @@ function buildTireEventEntries(
 
 function buildBapEntry(bap: LatestVehicleInspection): TruckTimelineEntry {
   const verdict = bap.isFitForDispatch ? "layak jalan" : "tidak layak jalan";
-  const defect = bap.mainDefect ? ` (${bap.mainDefect})` : "";
   return {
     id: bap.id,
     date: bap.inspectedAt,
     dotClassName: bap.isFitForDispatch ? "bg-emerald-600" : "bg-red-600",
     label: "BAP",
-    text: `${bap.inspectionNumber} · ${verdict}, ${bap.totalDefects} kerusakan${defect}`,
+    text: `${bap.inspectionNumber} · ${verdict}, ${getBapDefectText(bap)}`,
     meta: bap.surveyorName,
   };
 }

@@ -1,4 +1,5 @@
 // src/components/digitalTwin/DigitalTwinMetrics.tsx
+import { CHASSIS_TYPE_INFO } from "@/constants/truck";
 import { Truck, CheckCircle2, CalendarClock, Link2 } from "lucide-react";
 import { Grid } from "@/components/layout";
 import { Badge, StatCard } from "@/components/common";
@@ -82,9 +83,7 @@ export default function DigitalTwinMetrics({
         value={
           isBobTail
             ? "Bobtail"
-            : effectiveChassisType === "2_AXLE"
-              ? "14 Roda"
-              : "18 Roda"
+            : `${CHASSIS_TYPE_INFO[effectiveChassisType].totalTires} Roda`
         }
         subValue={
           isBobTail
@@ -94,9 +93,7 @@ export default function DigitalTwinMetrics({
         subtitle={
           isBobTail
             ? "Tanpa Sasis Trailer"
-            : effectiveChassisType === "2_AXLE"
-              ? "2 Gandar Sasis"
-              : "3 Gandar Sasis"
+            : `${CHASSIS_TYPE_INFO[effectiveChassisType].axleCount} Gandar Sasis`
         }
         icon={Link2}
         variant={isBobTail ? "warning" : "info"}

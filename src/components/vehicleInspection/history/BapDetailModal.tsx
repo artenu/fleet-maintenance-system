@@ -1,7 +1,9 @@
 // src/components/vehicleInspection/history/BapDetailModal.tsx
+import { Printer } from "lucide-react";
 import { Button, Modal } from "@/components/common";
 import { LabeledValue, StatusBadge } from "@/components/sparepart";
 import { usePermissions } from "@/hooks/auth";
+import { useBapPrint } from "@/hooks/inspection";
 import {
   useApproveBapMutation,
   useRemoveBapDraftMutation,
@@ -14,6 +16,7 @@ import {
   BAP_STATUS,
   formatDateTime,
   getFitnessStyle,
+  inspectionToBapDocument,
 } from "@/utils/vehicleInspection";
 import BapDefectList from "./BapDefectList";
 
@@ -36,6 +39,12 @@ export default function BapDetailModal({
     (file) => file.category === "BAP_DRIVER_PHOTO",
   );
   const number = inspection.inspectionNumber;
+  const { signerName, printBap } = useBapPrint(true, notify);
+  const photoUrl = photo ? resolveApiUrl(photo.url) : null;
+
+  const handlePrint = () =>
+    printBap(inspectionToBapDocument(inspection, photoUrl, signerName));
+
   const isDraft = inspection.status === "DRAFT";
 
   const handleApprove = () => {
@@ -77,6 +86,9 @@ export default function BapDetailModal({
               Hapus draft
             </Button>
           )}
+          <Button variant="outline" icon={Printer} onClick={handlePrint}>
+            Cetak BAP
+          </Button>
           <Button variant="outline" onClick={onClose}>
             Tutup
           </Button>
@@ -123,9 +135,9 @@ export default function BapDetailModal({
         {inspection.overallNotes && (
           <LabeledValue label="Catatan">{inspection.overallNotes}</LabeledValue>
         )}
-        {photo && (
+        {photoUrl && (
           <img
-            src={resolveApiUrl(photo.url)}
+            src={photoUrl}
             alt="Foto supir di depan unit"
             className="max-h-72 w-full rounded-xl border border-slate-200 bg-slate-50 object-contain"
           />

@@ -1,4 +1,5 @@
 // src/components/common/index.ts
+export { default as ActionMenu } from "./ActionMenu";
 export { default as Button } from "./Button";
 export { default as Badge } from "./Badge";
 export { Card, CardHeader, CardTitle, CardDescription } from "./Card";
@@ -28,6 +29,7 @@ export { default as RangeInput } from "../forms/RangeInput";
 export { default as FileInput } from "../forms/FileInput";
 export { default as Tabs, type TabItem } from "./Tabs";
 export { default as FilterChips, type FilterChipItem } from "./FilterChips";
+export { default as SegmentedControl } from "./SegmentedControl";
 export { default as SimplePager } from "./SimplePager";
 export { default as FactCard } from "./FactCard";
 export { default as DataStatus } from "./DataStatus";

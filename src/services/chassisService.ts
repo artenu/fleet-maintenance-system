@@ -2,7 +2,11 @@
 // Daftar sasis + rangkai / lepas sasis (NestJS /api/v1/chassis & /vehicles/:id/hook|drop)
 import { apiClient, unwrapPaginatedResponse } from "@/lib/api-client";
 import type { ApiSuccessResponse, PaginationMeta } from "@/types/api";
-import type { ChassisDto, HookChassisDto } from "@/types/apiDtos";
+import type {
+  ChassisAxleConfigDto,
+  ChassisDto,
+  HookChassisDto,
+} from "@/types/apiDtos";
 import { fetchAllPages } from "./fetchAllPages";
 
 export const chassisService = {
@@ -13,6 +17,14 @@ export const chassisService = {
       >("/chassis", { params: { page, limit } });
       return unwrapPaginatedResponse(response);
     });
+  },
+
+  async updateAxle(
+    chassisId: string,
+    axleConfig: ChassisAxleConfigDto,
+  ): Promise<null> {
+    await apiClient.patch(`/chassis/${chassisId}`, { axleConfig });
+    return null;
   },
 
   async hook(vehicleId: string, payload: HookChassisDto): Promise<null> {

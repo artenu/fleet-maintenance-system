@@ -1,7 +1,7 @@
 // src/components/vehicleInspection/BapFormPanel.tsx
-import { useDivisionHeadsQuery } from "@/hooks/queries";
-import { useVehicleInspection } from "@/hooks/inspection";
+import { useBapPrint, useVehicleInspection } from "@/hooks/inspection";
 import type { VehicleInspectionViewProps } from "@/types/VehicleInspection";
+import { formToBapDocument } from "@/utils/vehicleInspection";
 import BatteryCheckSection from "./BatteryCheckSection";
 import DriverPhotoConfirmation from "./DriverPhotoConfirmation";
 import InspectionHeaderCard from "./InspectionHeaderCard";
@@ -16,8 +16,6 @@ import {
   VehicleInspectionHeaderBanner,
 } from "./overview";
 
-const printBap = () => window.print();
-
 /** Formulir BAP 5 langkah untuk satu unit */
 export default function BapFormPanel({
   onNavigateToTireInspection,
@@ -25,12 +23,22 @@ export default function BapFormPanel({
   ...props
 }: VehicleInspectionViewProps) {
   const bap = useVehicleInspection(props);
-  const heads = useDivisionHeadsQuery(props.isApi);
-  const headMechanicName = (heads.data ?? [])
-    .filter((head) => head.role === "HEAD_MECHANIC")
-    .map((head) => head.name)
-    .join(", ");
+  const { headMechanicName, signerName, printBap } = useBapPrint(
+    props.isApi,
+    props.notify,
+  );
   const { form, activeTab, submittedNumber } = bap;
+
+  const handlePrint = () =>
+    printBap(
+      formToBapDocument({
+        form,
+        metrics: bap.metrics,
+        number: submittedNumber ?? bap.draftNumber,
+        isSubmitted: Boolean(submittedNumber),
+        headMechanicName: signerName,
+      }),
+    );
 
   return (
     <div className="space-y-5">
@@ -51,17 +59,21 @@ export default function BapFormPanel({
         onChangeInspectionDate={(inspectionDate) =>
           bap.updateHeader({ inspectionDate })
         }
-        onPrint={printBap}
+        onPrint={handlePrint}
       />
       {submittedNumber && (
         <BapSubmittedBanner
           bapNumber={submittedNumber}
-          onPrint={printBap}
+          onPrint={handlePrint}
           onNext={bap.handleResetForm}
         />
       )}
 
-      <InspectionStepTabs activeTab={activeTab} onSelectTab={bap.setActiveTab} />
+      <InspectionStepTabs
+        activeTab={activeTab}
+        gaps={bap.metrics.gaps}
+        onSelectTab={bap.setActiveTab}
+      />
 
       {activeTab === "HEADER" && (
         <InspectionHeaderCard
@@ -106,6 +118,7 @@ export default function BapFormPanel({
           onRemovePhoto={bap.removeDriverPhoto}
           onChangeOverallNotes={bap.setOverallNotes}
           metrics={bap.metrics}
+          onSelectTab={bap.setActiveTab}
           isSubmitted={Boolean(submittedNumber)}
           isSaving={bap.isSaving}
           onSaveDraft={

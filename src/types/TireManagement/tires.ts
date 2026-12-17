@@ -1,3 +1,4 @@
+import type { OdometerSourceDto } from "@/types/apiDtos";
 import { type Dispatch, type SetStateAction } from "react";
 import type { AuditSchedule } from "@/types/TireAuditScheduleView";
 
@@ -36,8 +37,9 @@ export type AxleType = "steer" | "drive" | "trailer";
  * Tipe Gandar Sasis:
  * - 2 Sumbu = 14 Ban Total (H1-H6 + C1-C8)
  * - 3 Sumbu = 18 Ban Total (H1-H6 + C1-C12)
+ * - 3 Sumbu 14 Ban = sumbu belakang ada tapi tanpa ban (H1-H6 + C1-C8)
  */
-export type ChassisType = "2_AXLE" | "3_AXLE";
+export type ChassisType = "2_AXLE" | "3_AXLE_14" | "3_AXLE";
 
 /**
  * Siklus Hidup Casing Ban:
@@ -191,7 +193,7 @@ export interface TractorHeadAsset {
 export interface ChassisTrailerAsset {
   id: string;
   chassisCode: string; // contoh: "CHS-20-001" atau "CHS-40-088"
-  type: ChassisType; // "2_AXLE" (2 sumbu / 14 ban) atau "3_AXLE" (3 sumbu / 18 ban)
+  type: ChassisType;
   lengthCategory: "20FT" | "40FT"; // Panjang sasis
   wheelCount: 14 | 18; // Edge case: Sasis 40ft bisa 14 ban atau 18 ban
   attachedHeadId: string | null; // ID Tractor Head yang sedang menggandeng
@@ -228,6 +230,7 @@ export interface TruckFleetTireItem {
   chassisType: ChassisType;
   currentOdometer: number;
   lastIotSync: string;
+  odometerSource?: OdometerSourceDto; // kosong = belum ada pembacaan
   auditSchedule: AuditSchedule;
   tires: TireAsset[];
   operationalStatus?: TruckOperationalStatus; // default ACTIVE

@@ -1,4 +1,5 @@
 // src/components/digitalTwin/wheelLayout/WheelLayoutVisualizer.tsx
+import { CHASSIS_TYPE_INFO } from "@/constants/truck";
 import { useState, useMemo } from "react";
 import { evaluateWheelSlot } from "@/utils/tireManagement/tireCalculations";
 import type {
@@ -61,7 +62,9 @@ export default function WheelLayoutVisualizer({
     }
   };
 
-  const totalTiresCount = isBobTail ? 6 : chassisType === "2_AXLE" ? 14 : 18;
+  const totalTiresCount = isBobTail
+    ? 6
+    : CHASSIS_TYPE_INFO[chassisType].totalTires;
 
   // Hitung jumlah roda kritis (Memoized)
   const criticalCount = useMemo(() => {

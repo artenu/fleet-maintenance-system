@@ -436,7 +436,7 @@ export interface paths {
         head?: never;
         /**
          * Ubah data sasis (Admin)
-         * @description Mengubah 3 sumbu → 2 sumbu ditolak (409) jika masih ada ban di posisi C9–C12.
+         * @description Mengubah 18 ban → 14 ban ditolak (409) jika masih ada ban di posisi C9–C12.
          */
         patch: operations["ChassisController_update"];
         trace?: never;
@@ -452,6 +452,43 @@ export interface paths {
         get: operations["ChassisController_history"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/atms/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status koneksi ATMS + hasil sinkron terakhir */
+        get: operations["AtmsController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/atms/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sinkronkan truk, sasis, sopir, dan odometer sekarang (Admin)
+         * @description Berjalan otomatis tiap jam. 409 jika ATMS belum dihubungkan atau sinkron lain masih berjalan.
+         */
+        post: operations["AtmsController_syncNow"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1929,7 +1966,7 @@ export interface components {
         /** @enum {string} */
         ContainerSize: "FT_20" | "FT_40" | "COMBO";
         /** @enum {string} */
-        AxleConfig: "TWO_AXLE" | "THREE_AXLE";
+        AxleConfig: "TWO_AXLE" | "THREE_AXLE_14" | "THREE_AXLE";
         ChassisSummaryDto: {
             /** Format: uuid */
             id: string;
@@ -1944,7 +1981,7 @@ export interface components {
             wheelCount: 14 | 18;
         };
         /** @enum {string} */
-        OdometerSource: "HINO" | "MANUAL" | "INSPECTION";
+        OdometerSource: "HINO" | "MAXIVICE" | "MANUAL" | "INSPECTION";
         OdometerSnapshotDto: {
             /** @example 145400 */
             readingKm: number;
@@ -2110,7 +2147,7 @@ export interface components {
             plateNumber?: string;
             /** @description FE: FT_20 = "20FT", FT_40 = "40FT" */
             containerSize: components["schemas"]["ContainerSize"];
-            /** @description FE: TWO_AXLE = "2_AXLE" (14 ban total), THREE_AXLE = "3_AXLE" (18 ban total) */
+            /** @description TWO_AXLE = 2 sumbu, 14 ban total; THREE_AXLE_14 = 3 sumbu tapi sumbu belakang tanpa ban, 14 ban total; THREE_AXLE = 3 sumbu, 18 ban total */
             axleConfig: components["schemas"]["AxleConfig"];
             /**
              * @description Masa berlaku KIR (YYYY-MM-DD)
@@ -2132,7 +2169,7 @@ export interface components {
             plateNumber?: string;
             /** @description FE: FT_20 = "20FT", FT_40 = "40FT" */
             containerSize?: components["schemas"]["ContainerSize"];
-            /** @description FE: TWO_AXLE = "2_AXLE" (14 ban total), THREE_AXLE = "3_AXLE" (18 ban total) */
+            /** @description TWO_AXLE = 2 sumbu, 14 ban total; THREE_AXLE_14 = 3 sumbu tapi sumbu belakang tanpa ban, 14 ban total; THREE_AXLE = 3 sumbu, 18 ban total */
             axleConfig?: components["schemas"]["AxleConfig"];
             /**
              * @description Masa berlaku KIR (YYYY-MM-DD)
@@ -2143,6 +2180,47 @@ export interface components {
             operationalStatus: components["schemas"]["VehicleStatus"];
             /** @description ID sasis yang sama di ATMS (sinkron master data) */
             externalRef?: string;
+        };
+        /** @enum {string} */
+        AtmsSyncStatus: "OK" | "PARTIAL" | "FAILED";
+        AtmsSyncCountsDto: {
+            vehiclesCreated: number;
+            vehiclesUpdated: number;
+            chassisCreated: number;
+            chassisUpdated: number;
+            driversUpdated: number;
+            odometersRecorded: number;
+            /** @description Truk yang sensor odometernya belum ada (tetap input manual) */
+            trucksWithoutOdometer: number;
+            pairingsChanged: number;
+        };
+        AtmsSyncIssueDto: {
+            /** @example TRK-003 */
+            subject: string;
+            /** @example Kode sama tapi plat beda */
+            message: string;
+        };
+        AtmsSyncRunDto: {
+            status: components["schemas"]["AtmsSyncStatus"];
+            /** @description null = jadwal otomatis */
+            startedByName: string | null;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            finishedAt: string;
+            counts: components["schemas"]["AtmsSyncCountsDto"];
+            issues: components["schemas"]["AtmsSyncIssueDto"][];
+        };
+        AtmsStatusDto: {
+            /** @description true = ATMS terhubung: rangkaian truk–sasis mengikuti ATMS dan tidak bisa diubah di FMS */
+            isEnabled: boolean;
+            isRunning: boolean;
+            /**
+             * Format: date-time
+             * @description Terakhir kali data berhasil diambil (lengkap atau sebagian)
+             */
+            lastSuccessAt: string | null;
+            lastRun: components["schemas"]["AtmsSyncRunDto"] | null;
         };
         /** @enum {string} */
         RetreadStatus: "R0" | "R1" | "R2" | "R3" | "AFKIR";
@@ -5232,6 +5310,44 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    AtmsController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AtmsStatusDto"];
+                };
+            };
+        };
+    };
+    AtmsController_syncNow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AtmsSyncRunDto"];
+                };
             };
         };
     };

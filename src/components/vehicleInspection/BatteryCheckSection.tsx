@@ -4,6 +4,7 @@ import { Card, Badge } from "@/components/common";
 import { FormInput } from "@/components/forms";
 import { BATTERY_SLOT_CONFIGS } from "@/constants/vehicleInspection";
 import type { BatteryCheckData } from "@/types/VehicleInspection";
+import { getBatteryGaps, hasBatteryIssues } from "@/utils/vehicleInspection";
 import {
   BatteryItemCard,
   BatterySecurityCard,
@@ -19,9 +20,8 @@ export default function BatteryCheckSection({
   battery,
   onChangeBattery,
 }: BatteryCheckSectionProps) {
-  const isBattery1Good = battery.battery1.condition === "B";
-  const isBattery2Good = battery.battery2.condition === "B";
-  const isSecure = battery.caseLockedWithChain;
+  const gaps = getBatteryGaps(battery);
+  const hasIssues = hasBatteryIssues(battery);
 
   // Deteksi nomor seri duplikat / serial kembar (Audit Anti-Fraud)
   const isDuplicateSerial =
@@ -60,7 +60,11 @@ export default function BatteryCheckSection({
 
         {/* Status Indikator Sistem Kelistrikan */}
         <div className="flex items-center gap-2">
-          {isBattery1Good && isBattery2Good && isSecure ? (
+          {!hasIssues && gaps.length > 0 ? (
+            <Badge variant="neutral" className="text-xs py-1 px-2.5">
+              Belum lengkap: {gaps.join(", ")}
+            </Badge>
+          ) : !hasIssues ? (
             <Badge variant="success" className="text-xs py-1 px-2.5">
               <CheckCircle2 size={12} className="mr-1" />
               Sistem Aki Aman
@@ -107,8 +111,8 @@ export default function BatteryCheckSection({
       {/* 3. Kartu Keamanan: Rantai & Gembok Kotak Aki */}
       <BatterySecurityCard
         isLockedWithChain={battery.caseLockedWithChain}
-        onToggleLock={(checked) => {
-          onChangeBattery({ caseLockedWithChain: checked });
+        onChangeLock={(isLocked) => {
+          onChangeBattery({ caseLockedWithChain: isLocked });
         }}
       />
 

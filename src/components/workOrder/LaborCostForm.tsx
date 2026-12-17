@@ -1,5 +1,5 @@
 // src/components/workOrder/LaborCostForm.tsx
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Button } from "@/components/common";
 import { NumberInput } from "@/components/forms";
 import { useWorkOrderLaborCostMutation } from "@/hooks/mutations";
@@ -16,7 +16,7 @@ export default function LaborCostForm({ order, notify }: LaborCostFormProps) {
   const save = useWorkOrderLaborCostMutation();
   const [amount, setAmount] = useState(Number(order.laborCost ?? 0));
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = (event: SubmitEvent) => {
     event.preventDefault();
     save.mutate(
       { id: order.id, laborCost: amount.toFixed(2) },

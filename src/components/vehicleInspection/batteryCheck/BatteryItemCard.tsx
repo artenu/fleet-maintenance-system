@@ -1,17 +1,11 @@
 // src/components/vehicleInspection/batteryCheck/BatteryItemCard.tsx
 import { Zap } from "lucide-react";
-import { Badge } from "@/components/common";
+import { Badge, SegmentedControl } from "@/components/common";
 import { FormInput } from "@/components/forms";
-import {
-  COMPONENT_CONDITION_OPTIONS,
-  getBatteryConditionColor,
-} from "@/constants/vehicleInspection";
-import type {
-  BatteryCheckData,
-  ComponentConditionStatus,
-} from "@/types/VehicleInspection";
+import { COMPONENT_CONDITION_OPTIONS } from "@/constants/vehicleInspection";
+import type { BatterySlotData } from "@/types/VehicleInspection";
 
-export type SingleBatteryData = BatteryCheckData["battery1"];
+export type SingleBatteryData = BatterySlotData;
 
 export interface BatteryItemCardProps {
   batteryKey: "battery1" | "battery2";
@@ -39,13 +33,16 @@ export default function BatteryItemCard({
   onChange,
 }: BatteryItemCardProps) {
   const isGood = data.condition === "B";
+  const isDefect = data.condition !== null && !isGood;
+  // aki yang hilang tidak punya nomor seri untuk dicatat
+  const isSerialRequired = data.condition !== "H";
 
   return (
     <div
       className={`p-4 rounded-xl border transition-all ${
-        isGood
-          ? "bg-white border-slate-200"
-          : "bg-rose-50/50 border-rose-200"
+        isDefect
+          ? "bg-rose-50/50 border-rose-200"
+          : "bg-white border-slate-200"
       }`}>
       {/* Header Kartu Aki */}
       <div className="flex items-center justify-between mb-3 border-b border-slate-100 pb-2">
@@ -54,9 +51,9 @@ export default function BatteryItemCard({
           {title}
         </span>
         <Badge
-          variant={isGood ? "success" : "danger"}
+          variant={isDefect ? "danger" : isGood ? "success" : "neutral"}
           className="text-[10px]">
-          {isGood ? "Normal" : "Ada Kendala"}
+          {isDefect ? "Ada Kendala" : isGood ? "Normal" : "Belum diisi"}
         </Badge>
       </div>
 
@@ -79,37 +76,22 @@ export default function BatteryItemCard({
             onChange(batteryKey, { serialNumber: e.target.value });
           }}
           placeholder={serialPlaceholder}
+          required={isSerialRequired}
         />
 
         {/* Tombol Opsi Kondisi Fisik */}
         <div>
           <label className="block text-[11px] font-bold text-slate-700 mb-1.5">
-            Kondisi Fisik {slotLabel}
+            Kondisi Fisik {slotLabel} <span className="text-red-500">*</span>
           </label>
-          <div className="grid grid-cols-4 gap-1.5">
-            {COMPONENT_CONDITION_OPTIONS.map((opt) => {
-              const isSelected = data.condition === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => {
-                    onChange(batteryKey, {
-                      condition: opt.value as ComponentConditionStatus,
-                    });
-                  }}
-                  className={`py-1.5 px-1 text-center rounded-lg text-[11px] font-bold transition-all ${
-                    isSelected
-                      ? getBatteryConditionColor(
-                          opt.value as ComponentConditionStatus,
-                        )
-                      : "bg-slate-100 hover:bg-slate-200 text-slate-600"
-                  }`}>
-                  {opt.value}
-                </button>
-              );
-            })}
-          </div>
+          <SegmentedControl
+            options={COMPONENT_CONDITION_OPTIONS}
+            value={data.condition}
+            onChange={(condition) => onChange(batteryKey, { condition })}
+            size="sm"
+            isFullWidth
+            ariaLabel={`Kondisi fisik ${slotLabel}`}
+          />
         </div>
 
         {/* Input Catatan Spesifik Aki */}
