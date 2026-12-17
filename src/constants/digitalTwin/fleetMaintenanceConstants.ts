@@ -57,10 +57,8 @@ export function getAuditSequence(chassisType?: string): WheelPosition[] {
 }
 
 /**
- * Jumlah roda standar berdasarkan tipe unit
+ * Jumlah roda tanpa sasis; dengan sasis lihat CHASSIS_TYPE_INFO
  */
 export const EXPECTED_TIRE_COUNTS = {
   BOBTAIL: 6,
-  TWO_AXLE: 14,
-  THREE_AXLE: 18,
 } as const;

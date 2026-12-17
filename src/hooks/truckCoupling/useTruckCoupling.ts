@@ -1,4 +1,5 @@
 // src/hooks/truckCoupling/useTruckCoupling.ts
+import { CHASSIS_TYPE_INFO } from "@/constants/truck";
 import { useState, useMemo } from "react";
 import type {
   ChassisTrailerAsset,
@@ -29,16 +30,6 @@ export function useTruckCoupling({
     [chassisList],
   );
 
-  const coupledChassis = useMemo(
-    () => chassisList.filter((c) => c.status === "ATTACHED"),
-    [chassisList],
-  );
-
-  const repairChassis = useMemo(
-    () => chassisList.filter((c) => c.status === "UNDER_REPAIR"),
-    [chassisList],
-  );
-
   // Handler Buka Modal Hook
   const handleOpenHookModal = (truckId: string) => {
     setSelectedTruckId(truckId);
@@ -60,7 +51,7 @@ export function useTruckCoupling({
     const configuredChassis: ChassisTrailerAsset = {
       ...targetChassis,
       type: overrideWheelConfig,
-      wheelCount: overrideWheelConfig === "2_AXLE" ? 14 : 18,
+      wheelCount: CHASSIS_TYPE_INFO[overrideWheelConfig].totalTires,
       status: "ATTACHED",
       attachedHeadId: selectedTruckId,
     };
@@ -88,8 +79,6 @@ export function useTruckCoupling({
     overrideWheelConfig,
     setOverrideWheelConfig,
     availableChassis,
-    coupledChassis,
-    repairChassis,
     handleOpenHookModal,
     handleExecuteHook,
   };

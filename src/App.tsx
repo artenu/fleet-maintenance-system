@@ -19,6 +19,7 @@ const ReceiveTireModal = lazy(
 
 // Views Terisolasi (Route-Level Code Splitting)
 const DigitalTwinView = lazy(() => import("./views/DigitalTwinView"));
+const ScrapTiresView = lazy(() => import("./views/ScrapTiresView"));
 const TireInventoryView = lazy(() => import("./views/TireInventoryView"));
 const TireHistoryView = lazy(() => import("./views/TireHistoryView"));
 const TireLifecycleView = lazy(() => import("./views/TireLifecycleView"));
@@ -47,13 +48,10 @@ import { useToast } from "@/hooks/common";
 import { useAuth } from "@/hooks/auth";
 import { useLogoutMutation } from "@/hooks/mutations";
 import { isAfkirTire, isStandbyTire } from "@/utils/tireManagement/warehouseTires";
-import { useFleetMaintenance } from "@/hooks/fleet";
-import {
-  useApiActions,
-  useCouplingApi,
-  useFleetDataSource,
-  useTireApiOperations,
-} from "@/hooks/apiData";
+import { useAuditScheduleApi } from "@/hooks/auditSchedule";
+import { useFleetDataSource, useFleetMaintenance } from "@/hooks/fleet";
+import { useTireApiOperations, useTireDisposalApi } from "@/hooks/tireManagement";
+import { useCouplingApi } from "@/hooks/truckCoupling";
 import { countIncompleteTiresTrucks } from "@/utils/truckCoupling/chassisOperations";
 import { countLateAudits } from "@/utils/auditSchedule";
 import { VIEW_TITLES } from "./constants/sidebar";
@@ -109,7 +107,8 @@ function AuthenticatedWorkspace({
     warehouseTires: fleet.warehouseTires,
     lifecycleRecords: fleet.lifecycleRecords,
   });
-  const apiActions = useApiActions(addToast);
+  const auditApi = useAuditScheduleApi(addToast);
+  const disposalApi = useTireDisposalApi(addToast);
 
   // 3c. Digital Twin: aksi ban ke BE (API) atau state lokal (mock), bentuknya sama
   const tireApi = useTireApiOperations({
@@ -131,7 +130,15 @@ function AuthenticatedWorkspace({
         error: null,
         retry: undefined,
         isSaving: false,
+        atmsStatus: undefined,
+        isSyncingAtms: false,
+        handleSyncAtms: undefined,
+        isSavingAxle: false,
+        handleChangeAxle: undefined,
       };
+  const disposeTire = source.isApi
+    ? disposalApi.disposeTire
+    : fleet.handleDisposeTire;
   const twinTruck = twin.activeTruck;
   const twinWarehouseTires = source.warehouseTires.filter(isStandbyTire);
   const incompleteTiresTruckCount = source.isApi
@@ -280,6 +287,11 @@ function AuthenticatedWorkspace({
                   truckList={source.truckList}
                   chassisList={coupling.chassisList}
                   isSaving={coupling.isSaving}
+                  atmsStatus={coupling.atmsStatus}
+                  isSyncingAtms={coupling.isSyncingAtms}
+                  onSyncAtms={coupling.handleSyncAtms}
+                  isSavingAxle={coupling.isSavingAxle}
+                  onChangeAxle={coupling.handleChangeAxle}
                   onCouple={coupling.handleCoupleChassis}
                   onUncouple={coupling.handleUncoupleChassis}
                 />
@@ -310,26 +322,24 @@ function AuthenticatedWorkspace({
             {(activeView === "inventory" ||
               activeView === "inventory-afkir") &&
               sourceStatus}
-            {(activeView === "inventory" ||
-              activeView === "inventory-afkir") &&
-              isSourceReady && (
+            {activeView === "inventory" && isSourceReady && (
               <TireInventoryView
-                key={activeView}
                 truckList={source.truckList}
                 warehouseTires={source.warehouseTires}
-                initialRetreadFilter={
-                  activeView === "inventory-afkir" ? "AFKIR" : "ALL"
-                }
                 lifecycleRecords={source.lifecycleRecords}
-                onDisposeTire={
-                  source.isApi
-                    ? apiActions.disposeTire
-                    : fleet.handleDisposeTire
-                }
+                onDisposeTire={disposeTire}
                 onReturnFromRetread={
                   source.isApi ? undefined : fleet.handleReturnFromRetread
                 }
                 onReceiveNewTire={() => setIsReceiveModalOpen(true)}
+                isApi={source.isApi}
+                notify={addToast}
+              />
+            )}
+            {activeView === "inventory-afkir" && isSourceReady && (
+              <ScrapTiresView
+                lifecycleRecords={source.lifecycleRecords}
+                onDisposeTire={disposeTire}
                 isApi={source.isApi}
                 notify={addToast}
               />
@@ -344,11 +354,7 @@ function AuthenticatedWorkspace({
             {activeView === "tire-lifecycle" && isSourceReady && (
               <TireLifecycleView
                 records={source.lifecycleRecords}
-                onDisposeTire={
-                  source.isApi
-                    ? apiActions.disposeTire
-                    : fleet.handleDisposeTire
-                }
+                onDisposeTire={disposeTire}
               />
             )}
 
@@ -364,13 +370,13 @@ function AuthenticatedWorkspace({
                 truckList={source.truckList}
                 onPlanAudit={
                   source.isApi
-                    ? apiActions.planAudit
+                    ? auditApi.planAudit
                     : (row, plannedDate) =>
                         fleet.handlePlanAudit(row.truck.id, plannedDate)
                 }
                 onRescheduleTruck={
                   source.isApi
-                    ? apiActions.extendAudit
+                    ? auditApi.extendAudit
                     : (row, input) =>
                         fleet.handleRescheduleTruck(
                           row.truck.id,

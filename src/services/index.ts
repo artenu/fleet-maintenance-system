@@ -12,6 +12,7 @@ export { userService } from "./userService";
 export { auditLogService, type AuditLogFilters } from "./auditLogService";
 export { purchasingService } from "./purchasingService";
 export { serviceScheduleService } from "./serviceScheduleService";
+export { atmsService } from "./atmsService";
 export { chassisService } from "./chassisService";
 export {
   vehicleInspectionService,

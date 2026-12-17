@@ -1,5 +1,6 @@
 // src/utils/apiAdapters/fleetAdapter.ts
 // GET /dashboard/fleet + semua ban + semua event ➔ bentuk data yang sama dengan layer mock
+import { toChassisType } from "./chassisTypeAdapter";
 import type {
   DashboardTruckDto,
   FleetDashboardDto,
@@ -93,9 +94,10 @@ export function toFleetTruck(item: DashboardTruckDto): TruckFleetTireItem {
     capacity:
       vehicle.currentChassis?.containerSize === "FT_40" ? "40FT" : "20FT",
     chassisType:
-      vehicle.currentChassis?.axleConfig === "THREE_AXLE" ? "3_AXLE" : "2_AXLE",
+      toChassisType(vehicle.currentChassis?.axleConfig),
     currentOdometer: odometer,
     lastIotSync: formatReadAt(vehicle.latestOdometer?.readAt),
+    odometerSource: vehicle.latestOdometer?.source,
     auditSchedule: toAuditSchedule(item.audit),
     tires: layout.slots
       .filter((slot) => slot.tire !== null)
@@ -117,7 +119,7 @@ function toChassisAsset(item: DashboardTruckDto): ChassisTrailerAsset | null {
   return {
     id: chassis.id,
     chassisCode: chassis.chassisCode,
-    type: chassis.axleConfig === "THREE_AXLE" ? "3_AXLE" : "2_AXLE",
+    type: toChassisType(chassis.axleConfig),
     lengthCategory: chassis.containerSize === "FT_40" ? "40FT" : "20FT",
     wheelCount: chassis.wheelCount,
     attachedHeadId: item.vehicle.id,

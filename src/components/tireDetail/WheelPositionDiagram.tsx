@@ -1,30 +1,9 @@
 // src/components/tireDetail/WheelPositionDiagram.tsx
+import { CHASSIS_AXLE_ROWS, HEAD_AXLE_ROWS } from "@/constants/truck/axleRows";
+import type { WheelPosition } from "@/types/TireManagement/tires";
 
 /** FROM = posisi asal (garis putus oranye), TO = posisi baru (gelap), SWAP = bertukar posisi (ungu) */
 export type WheelMark = "FROM" | "TO" | "SWAP";
-
-const HEAD_ROWS = [
-  [["H1"], ["H2"]],
-  [
-    ["H3", "H4"],
-    ["H5", "H6"],
-  ],
-];
-
-const CHASSIS_ROWS = [
-  [
-    ["C1", "C2"],
-    ["C3", "C4"],
-  ],
-  [
-    ["C5", "C6"],
-    ["C7", "C8"],
-  ],
-  [
-    ["C9", "C10"],
-    ["C11", "C12"],
-  ],
-];
 
 const MARK_CLASSES: Record<WheelMark, string> = {
   FROM: "border border-dashed border-amber-500 bg-amber-50 text-amber-800",
@@ -46,9 +25,25 @@ function Wheel({ code, mark }: { code: string; mark?: WheelMark }) {
   );
 }
 
+function WheelSide({
+  codes,
+  marks,
+}: {
+  codes: WheelPosition[];
+  marks: Record<string, WheelMark>;
+}) {
+  return (
+    <span className="flex gap-[3px]">
+      {codes.map((code) => (
+        <Wheel key={code} code={code} mark={marks[code]} />
+      ))}
+    </span>
+  );
+}
+
 function getChassisRows(marks: Record<string, WheelMark>) {
-  const usesThirdAxle = ["C9", "C10", "C11", "C12"].some((c) => marks[c]);
-  return usesThirdAxle ? CHASSIS_ROWS : CHASSIS_ROWS.slice(0, 2);
+  const usesThirdAxle = CHASSIS_AXLE_ROWS[2].flat().some((code) => marks[code]);
+  return usesThirdAxle ? CHASSIS_AXLE_ROWS : CHASSIS_AXLE_ROWS.slice(0, 2);
 }
 
 interface WheelPositionDiagramProps {
@@ -62,7 +57,7 @@ export default function WheelPositionDiagram({
   framed = false,
 }: WheelPositionDiagramProps) {
   const isChassis = Object.keys(marks).some((code) => code.startsWith("C"));
-  const rows = isChassis ? getChassisRows(marks) : HEAD_ROWS;
+  const rows = isChassis ? getChassisRows(marks) : HEAD_AXLE_ROWS;
   return (
     <div
       className={`flex flex-col items-center gap-2 ${
@@ -72,15 +67,11 @@ export default function WheelPositionDiagram({
       <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
         {isChassis ? "Sasis" : "Depan"}
       </span>
-      {rows.map((row, rowIndex) => (
-        <div key={rowIndex} className="flex w-[150px] justify-between">
-          {row.map((side) => (
-            <span key={side.join("-")} className="flex gap-[3px]">
-              {side.map((code) => (
-                <Wheel key={code} code={code} mark={marks[code]} />
-              ))}
-            </span>
-          ))}
+      {rows.map(([left, right]) => (
+        <div key={left[0]} className="flex w-[150px] items-center gap-1">
+          <WheelSide codes={left} marks={marks} />
+          <span className="h-1 flex-1 rounded-full bg-slate-200" />
+          <WheelSide codes={right} marks={marks} />
         </div>
       ))}
     </div>

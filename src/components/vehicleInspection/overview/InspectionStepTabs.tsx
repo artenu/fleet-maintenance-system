@@ -1,4 +1,5 @@
 // src/components/vehicleInspection/overview/InspectionStepTabs.tsx
+import { CheckCircle2, Circle } from "lucide-react";
 import { Button } from "@/components/common";
 import { INSPECTION_TABS } from "@/constants/vehicleInspection/vehicleInspectionConstants";
 import type { InspectionStepTabsProps } from "@/types/VehicleInspection";
@@ -8,6 +9,7 @@ import type { InspectionStepTabsProps } from "@/types/VehicleInspection";
  */
 export default function InspectionStepTabs({
   activeTab,
+  gaps,
   onSelectTab,
 }: InspectionStepTabsProps) {
   return (
@@ -15,6 +17,7 @@ export default function InspectionStepTabs({
       {INSPECTION_TABS.map((tab) => {
         const Icon = tab.icon;
         const isActive = activeTab === tab.id;
+        const hasGap = gaps.some((gap) => gap.tab === tab.id);
 
         return (
           <Button
@@ -44,6 +47,13 @@ export default function InspectionStepTabs({
                 {tab.label}
               </span>
             </div>
+            <span
+              role="img"
+              aria-label={hasGap ? "Belum lengkap" : "Lengkap"}
+              title={hasGap ? "Belum lengkap" : "Lengkap"}
+              className={`ml-auto shrink-0 ${isActive ? "text-white" : hasGap ? "text-slate-300" : "text-emerald-600"}`}>
+              {hasGap ? <Circle size={15} /> : <CheckCircle2 size={15} />}
+            </span>
           </Button>
         );
       })}

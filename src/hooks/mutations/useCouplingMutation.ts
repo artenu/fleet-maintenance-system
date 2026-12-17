@@ -2,7 +2,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
-import { chassisService } from "@/services";
+import { atmsService, chassisService } from "@/services";
+import type { AtmsSyncRunDto, ChassisAxleConfigDto } from "@/types/apiDtos";
 
 export interface CoupleVariables {
   vehicleId: string;
@@ -16,6 +17,7 @@ function useRefreshCoupling() {
   return () =>
     Promise.all(
       [
+        queryKeys.atms.all,
         queryKeys.chassis.all,
         queryKeys.vehicles.all,
         queryKeys.fleetHealth.all,
@@ -50,6 +52,34 @@ export function useCoupleChassisMutation() {
   return useMutation<null, ApiError, CoupleVariables>({
     mutationFn: couple,
     // juga saat gagal: "Ganti Sasis" bisa berhenti setelah sasis lama dilepas
+    onSettled: async () => {
+      await refresh();
+    },
+  });
+}
+
+export interface UpdateChassisAxleVariables {
+  chassisId: string;
+  axleConfig: ChassisAxleConfigDto;
+}
+
+/** Ubah jumlah sumbu sasis (Admin) */
+export function useUpdateChassisAxleMutation() {
+  const refresh = useRefreshCoupling();
+  return useMutation<null, ApiError, UpdateChassisAxleVariables>({
+    mutationFn: ({ chassisId, axleConfig }) =>
+      chassisService.updateAxle(chassisId, axleConfig),
+    onSuccess: async () => {
+      await refresh();
+    },
+  });
+}
+
+/** Ambil data terbaru dari ATMS sekarang (Admin) */
+export function useSyncAtmsMutation() {
+  const refresh = useRefreshCoupling();
+  return useMutation<AtmsSyncRunDto, ApiError>({
+    mutationFn: () => atmsService.sync(),
     onSettled: async () => {
       await refresh();
     },

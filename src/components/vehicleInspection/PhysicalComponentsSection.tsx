@@ -41,9 +41,10 @@ export default function PhysicalComponentsSection({
   const goodCount = allItems.filter((i) => {
     return i.status === "B";
   }).length;
-  const defectCount = allItems.filter((i) => {
-    return i.status !== "B";
+  const emptyCount = allItems.filter((i) => {
+    return i.status === null;
   }).length;
+  const defectCount = allItems.length - goodCount - emptyCount;
 
   return (
     <Card className="space-y-4">
@@ -51,6 +52,7 @@ export default function PhysicalComponentsSection({
       <PhysicalSummaryHeader
         goodCount={goodCount}
         defectCount={defectCount}
+        emptyCount={emptyCount}
         onSetAllGood={onSetAllGood}
       />
 

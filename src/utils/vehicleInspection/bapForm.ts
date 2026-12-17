@@ -17,8 +17,10 @@ import type {
 } from "@/types/TireManagement/tires";
 import type {
   BapFormState,
+  BapGap,
   BapMetrics,
   BatteryCheckData,
+  BatterySlotData,
   ComponentConditionStatus,
   ToolDocStatus,
   VehicleInspectionHeader,
@@ -75,11 +77,71 @@ export function createBapForm(header: VehicleInspectionHeader): BapFormState {
   };
 }
 
+const BATTERY_SLOTS = [
+  { key: "battery1", label: "Aki 1" },
+  { key: "battery2", label: "Aki 2" },
+] as const;
+
+/** Aki atau gembok yang sudah dinyatakan bermasalah (yang belum diisi tidak dihitung) */
+export function hasBatteryIssues(battery: BatteryCheckData): boolean {
+  const isBad = ({ condition }: BatterySlotData) =>
+    condition !== null && condition !== "B";
+  return (
+    isBad(battery.battery1) ||
+    isBad(battery.battery2) ||
+    battery.caseLockedWithChain === false
+  );
+}
+
+/** Isian aki yang masih kosong; nomor seri tidak diminta jika akinya hilang */
+export function getBatteryGaps(battery: BatteryCheckData): string[] {
+  const slotGaps = BATTERY_SLOTS.flatMap(({ key, label }) => {
+    const slot = battery[key];
+    const needsSerial = slot.condition !== "H" && !slot.serialNumber.trim();
+    return [
+      ...(slot.condition === null ? [`kondisi ${label}`] : []),
+      ...(needsSerial ? [`nomor seri ${label}`] : []),
+    ];
+  });
+  return battery.caseLockedWithChain === null
+    ? [...slotGaps, "gembok kotak aki"]
+    : slotGaps;
+}
+
+const countEmpty = (items: Array<{ status: string | null }>): number =>
+  items.filter((item) => item.status === null).length;
+
+/** Yang masih harus diisi sebelum BAP boleh dikirim; aturan sama dengan BE `submit` */
+export function getBapGaps(form: BapFormState): BapGap[] {
+  const emptyTools = countEmpty(form.toolDocs);
+  const emptyComponents = countEmpty(form.physicalChecks);
+  const batteryGaps = getBatteryGaps(form.battery);
+  const gaps: Array<BapGap | false> = [
+    emptyTools > 0 && {
+      tab: "TOOLS",
+      text: `${emptyTools} dari ${form.toolDocs.length} tools & dokumen`,
+    },
+    emptyComponents > 0 && {
+      tab: "PHYSICAL",
+      text: `${emptyComponents} dari ${form.physicalChecks.length} item fisik`,
+    },
+    batteryGaps.length > 0 && {
+      tab: "BATTERY",
+      text: `Aki: ${batteryGaps.join(", ")}`,
+    },
+    !form.driverPhotoUrl && {
+      tab: "CONFIRMATION",
+      text: "Foto supir di depan unit",
+    },
+  ];
+  return gaps.filter((gap): gap is BapGap => Boolean(gap));
+}
+
 /** Aturan sama dengan BE `computeFitness`: tools rusak = temuan, tapi unit tetap layak jalan */
 export function getBapMetrics(form: BapFormState): BapMetrics {
-  const { battery } = form;
+  const gaps = getBapGaps(form);
   const damagedComponentsCount = form.physicalChecks.filter(
-    (item) => item.status !== "B",
+    (item) => item.status !== null && item.status !== "B",
   ).length;
   const missingToolsCount = form.toolDocs.filter(
     (item) => item.status === "H" || item.status === "T",
@@ -87,21 +149,20 @@ export function getBapMetrics(form: BapFormState): BapMetrics {
   const damagedToolsCount = form.toolDocs.filter(
     (item) => item.status === "R",
   ).length;
-  const hasBatteryIssues =
-    battery.battery1.condition !== "B" ||
-    battery.battery2.condition !== "B" ||
-    !battery.caseLockedWithChain;
+  const isBatteryBad = hasBatteryIssues(form.battery);
   return {
+    gaps,
     totalDefectsCount:
       damagedComponentsCount + missingToolsCount + damagedToolsCount,
     damagedComponentsCount,
     missingToolsCount,
     damagedToolsCount,
-    hasBatteryIssues,
+    hasBatteryIssues: isBatteryBad,
     isFitForOperation:
       damagedComponentsCount === 0 &&
       missingToolsCount === 0 &&
-      !hasBatteryIssues,
+      !isBatteryBad &&
+      gaps.length === 0,
     hasDriverPhoto: Boolean(form.driverPhotoUrl),
   };
 }
@@ -118,7 +179,46 @@ export function getBapFormError(form: BapFormState, now: Date): string | null {
   return null;
 }
 
-/** Isian lengkap (62 item + aki); foto dikirim terpisah sebagai lampiran */
+/** BE menyimpan aki sebagai satu kesatuan: tanpa kondisi & gembok belum bisa disimpan */
+function toBatteryPayload(
+  battery: BatteryCheckData,
+): CreateVehicleInspectionDto["battery"] {
+  const { battery1, battery2, caseLockedWithChain } = battery;
+  if (
+    battery1.condition === null ||
+    battery2.condition === null ||
+    caseLockedWithChain === null
+  ) {
+    return undefined;
+  }
+  return {
+    battery1: { ...battery1, condition: battery1.condition },
+    battery2: { ...battery2, condition: battery2.condition },
+    caseLockedWithChain,
+    notes: battery.notes,
+  };
+}
+
+const hasBatteryInput = ({ battery1, battery2, ...rest }: BatteryCheckData) =>
+  [battery1, battery2].some(
+    (slot) =>
+      slot.condition !== null || slot.serialNumber.trim() || slot.brand.trim(),
+  ) || rest.caseLockedWithChain !== null;
+
+/** Isian yang belum ikut tersimpan di draft karena kondisinya belum dipilih */
+export function getUnsavedParts(form: BapFormState): string[] {
+  const orphanNotes = [...form.toolDocs, ...form.physicalChecks].filter(
+    (item) => item.status === null && item.notes?.trim(),
+  ).length;
+  const isBatteryPartial =
+    hasBatteryInput(form.battery) && !toBatteryPayload(form.battery);
+  return [
+    ...(orphanNotes > 0 ? [`${orphanNotes} catatan tanpa kondisi`] : []),
+    ...(isBatteryPartial ? ["data aki (kondisi & gembok belum lengkap)"] : []),
+  ];
+}
+
+/** Isian yang sudah ada (draft boleh sebagian); foto dikirim terpisah sebagai lampiran */
 export function toBapPayload(
   form: BapFormState,
   vehicleId: string,
@@ -133,19 +233,27 @@ export function toBapPayload(
     locationName: header.location,
     driverName: header.driverName.trim(),
     mechanicName: header.inspectorName,
-    battery: form.battery,
-    items: [...form.toolDocs, ...form.physicalChecks].map((item) => ({
-      itemCode: item.id,
-      condition: item.status,
-      notes: item.notes || undefined,
-      documentExpiryDate:
-        "expiryDate" in item ? item.expiryDate || undefined : undefined,
-    })),
+    battery: toBatteryPayload(form.battery),
+    items: [...form.toolDocs, ...form.physicalChecks].flatMap((item) =>
+      item.status === null
+        ? []
+        : [
+            {
+              itemCode: item.id,
+              condition: item.status,
+              notes: item.notes || undefined,
+              documentExpiryDate:
+                "expiryDate" in item ? item.expiryDate || undefined : undefined,
+            },
+          ],
+    ),
     overallNotes: form.overallNotes,
   };
 }
 
-function toBatteryForm(battery: VehicleInspectionDto["battery"]): BatteryCheckData {
+export function toBatteryForm(
+  battery: VehicleInspectionDto["battery"],
+): BatteryCheckData {
   if (!battery) {
     return DEFAULT_BATTERY_CHECK;
   }

@@ -1,4 +1,5 @@
 // src/hooks/truckCoupling/useChassisOperations.ts
+import { getChassisTypeLabel } from "@/constants/truck";
 import { useState, useMemo, type Dispatch, type SetStateAction } from "react";
 import { mockChassisPoolList } from "@/data/mockChassisPool";
 import type {
@@ -56,7 +57,7 @@ export function useChassisOperations({
     if (onLogActivity && targetTruck) {
       onLogActivity(
         targetTruck.unitCode,
-        `Perangkaian sasis (Drop & Hook): mengaitkan ${newChassis.chassisCode} (${newChassis.lengthCategory} • ${newChassis.type === "2_AXLE" ? "14 Ban" : "18 Ban"})`,
+        `Perangkaian sasis (Drop & Hook): mengaitkan ${newChassis.chassisCode} (${newChassis.lengthCategory} • ${getChassisTypeLabel(newChassis.type)})`,
         "ROTASI_GANDAR",
       );
     }
@@ -64,7 +65,7 @@ export function useChassisOperations({
     addToast(
       "success",
       `Sasis ${newChassis.chassisCode} Berhasil Dikaitkan!`,
-      `Truk sekarang berkonfigurasi ${newChassis.lengthCategory} (${newChassis.type === "2_AXLE" ? "14 Ban" : "18 Ban"}).`,
+      `Truk sekarang berkonfigurasi ${newChassis.lengthCategory} (${getChassisTypeLabel(newChassis.type)}).`,
     );
   };
 

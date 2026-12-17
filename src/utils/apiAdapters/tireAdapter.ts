@@ -11,6 +11,7 @@ import type {
   TirePunctureByCycle,
   WheelPosition,
 } from "@/types/TireManagement/tires";
+import { compareEventsAsc } from "@/utils/tireDetail";
 
 const RETREAD_CYCLES: ReadonlySet<string> = new Set(["R0", "R1", "R2", "R3"]);
 
@@ -131,6 +132,7 @@ export function toLifecycleEvent(event: TireEventDto): TireLifecycleEvent {
     serialNumber: event.serialNumber,
     eventType: event.eventType,
     eventDate: event.eventDate.slice(0, 10),
+    createdAt: event.createdAt,
     fromPosition: event.fromPosition,
     toPosition: event.toPosition,
     plateNumberSnapshot: event.plateNumberSnapshot,
@@ -158,10 +160,7 @@ function groupEventsByTire(
     grouped.set(event.tireId, [...(grouped.get(event.tireId) ?? []), event]);
   });
   grouped.forEach((list) => {
-    list.sort(
-      (a, b) =>
-        a.eventDate.localeCompare(b.eventDate) || a.id.localeCompare(b.id),
-    );
+    list.sort(compareEventsAsc);
   });
   return grouped;
 }

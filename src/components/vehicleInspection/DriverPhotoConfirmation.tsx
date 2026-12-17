@@ -1,6 +1,10 @@
 // src/components/vehicleInspection/DriverPhotoConfirmation.tsx
 import { type ChangeEvent } from "react";
-import type { BapFormState, BapMetrics } from "@/types/VehicleInspection";
+import type {
+  BapFormState,
+  BapMetrics,
+  InspectionTab,
+} from "@/types/VehicleInspection";
 import {
   DriverPhotoUploadCard,
   FitForDispatchCard,
@@ -15,6 +19,7 @@ export interface DriverPhotoConfirmationProps {
   onRemovePhoto: () => void;
   onChangeOverallNotes: (notes: string) => void;
   metrics: BapMetrics;
+  onSelectTab: (tab: InspectionTab) => void;
   isSubmitted: boolean;
   isSaving: boolean;
   onSaveDraft?: () => void;
@@ -32,6 +37,7 @@ export default function DriverPhotoConfirmation({
   onRemovePhoto,
   onChangeOverallNotes,
   metrics,
+  onSelectTab,
   isSubmitted,
   isSaving,
   onSaveDraft,
@@ -63,7 +69,8 @@ export default function DriverPhotoConfirmation({
 
       {/* 4. Tombol Aksi Akhir Submit & Reset BAP */}
       <ConfirmationActionBar
-        driverPhotoUrl={form.driverPhotoUrl}
+        gaps={metrics.gaps}
+        onSelectTab={onSelectTab}
         isSubmitted={isSubmitted}
         isSaving={isSaving}
         onSaveDraft={onSaveDraft}

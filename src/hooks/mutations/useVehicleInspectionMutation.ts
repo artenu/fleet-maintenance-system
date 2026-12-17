@@ -19,6 +19,7 @@ export interface SaveBapVariables {
   newPhotos: File[];
   /** Foto di server yang sudah diganti / dihapus di form */
   removedPhotoId: string | null;
+  expectedUpdatedAt?: string;
 }
 
 function useBapMutation<TData, TVariables>(
@@ -44,6 +45,7 @@ async function saveDraft({
   payload,
   newPhotos,
   removedPhotoId,
+  expectedUpdatedAt,
 }: SaveBapVariables): Promise<VehicleInspectionDto> {
   const attachmentIds = await attachmentService.uploadAll(
     newPhotos,
@@ -56,6 +58,7 @@ async function saveDraft({
   const saved = await vehicleInspectionService.update(draftId, {
     ...changes,
     attachmentIds,
+    expectedUpdatedAt,
   });
   if (removedPhotoId) {
     await vehicleInspectionService.removeAttachment(draftId, removedPhotoId);

@@ -1,4 +1,5 @@
 // src/components/digitalTwin/FleetReadinessBanner.tsx
+import { CHASSIS_TYPE_INFO } from "@/constants/truck";
 import { AlertOctagon, CheckCircle2, Link2 } from "lucide-react";
 import { Badge } from "@/components/common";
 import type { FleetReadinessBannerProps } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
@@ -12,7 +13,7 @@ export default function FleetReadinessBanner({
   readinessPercent,
   hasNoTires = false,
   attachedChassisCode,
-  chassisType,
+  chassisType = "2_AXLE",
   chassisLengthCategory,
 }: FleetReadinessBannerProps) {
   return (
@@ -45,7 +46,7 @@ export default function FleetReadinessBanner({
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 bg-white/80 border border-slate-200 rounded-md px-2 py-0.5">
                 <Link2 size={11} className="text-blue-600" />
                 {attachedChassisCode} • {chassisLengthCategory} (
-                {chassisType === "3_AXLE" ? "18 Ban" : "14 Ban"})
+                {CHASSIS_TYPE_INFO[chassisType].totalTires} Ban)
               </span>
             ) : (
               <span className="text-[11px] font-semibold text-slate-500 bg-white/80 border border-slate-200 rounded-md px-2 py-0.5">

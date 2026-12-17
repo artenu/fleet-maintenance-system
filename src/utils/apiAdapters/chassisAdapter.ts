@@ -1,5 +1,6 @@
 // src/utils/apiAdapters/chassisAdapter.ts
 // GET /chassis + semua ban ➔ daftar sasis halaman Coupling (termasuk yang standby & di bengkel)
+import { toChassisType } from "./chassisTypeAdapter";
 import type { ChassisDto, TireDto } from "@/types/apiDtos";
 import type { ChassisTrailerAsset } from "@/types/TireManagement/tires";
 import { toTireAsset } from "./tireAdapter";
@@ -26,7 +27,7 @@ export function toChassisPool(
     .map((chassis) => ({
       id: chassis.id,
       chassisCode: chassis.chassisCode,
-      type: chassis.axleConfig === "THREE_AXLE" ? "3_AXLE" : "2_AXLE",
+      type: toChassisType(chassis.axleConfig),
       lengthCategory: chassis.containerSize === "FT_40" ? "40FT" : "20FT",
       wheelCount: chassis.wheelCount,
       attachedHeadId: chassis.currentHead?.id ?? null,

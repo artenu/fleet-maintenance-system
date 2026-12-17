@@ -1,64 +1,65 @@
 // src/views/TireInventoryView.tsx
-import { useState } from "react";
-import { useTireInventory } from "@/hooks/inventory";
-import type { TireInventoryViewProps } from "@/types/TireInventoryView/TireInventoryViewTypes";
-import { Container, PageHeader } from "@/components/layout";
-import { Button, Tabs, type TabItem } from "@/components/common";
+import { useMemo, useState } from "react";
+import { PlusCircle } from "lucide-react";
+import { Container } from "@/components/layout";
+import {
+  Button,
+  SimplePager,
+  Tabs,
+  type FilterChipItem,
+  type TabItem,
+} from "@/components/common";
 import { PurchaseNeedPanel, PurchaseOrdersPanel } from "@/components/sparepart";
 import {
-  TireInventoryStats,
+  TireActionDialogs,
   TireInventoryTable,
-  TireSaleRequestModal,
+  TireTableToolbar,
 } from "@/components/tireInventory";
-import {
-  TireLifecycleDetailModal,
-  TireDisposalModal,
-} from "@/components/tireLifecycle";
+import { STOCK_STATUS_STYLES } from "@/constants/tireInventory";
+import { usePermissions } from "@/hooks/auth";
+import { useTireActionDialogs, useTireInventory } from "@/hooks/inventory";
 import { usePurchaseGroup } from "@/hooks/sparepart";
 import type { StockTab } from "@/types/SparepartView";
-import type { TireAsset } from "@/types/TireManagement/tires";
-import { Warehouse, PlusCircle } from "lucide-react";
+import type {
+  StockFilter,
+  StockStatus,
+  TireInventoryViewProps,
+} from "@/types/TireInventoryView";
+import { isStandbyTire } from "@/utils/tireManagement/warehouseTires";
 
+const STOCK_STATUS_ORDER: StockStatus[] = ["READY", "RETREAD", "AFKIR"];
+
+/** Stok & Gudang Ban — ban di gudang pool, vulkanisir, dan pembelian ban */
 export default function TireInventoryView({
   truckList,
   warehouseTires,
   onReceiveNewTire,
-  initialRetreadFilter = "ALL",
-  lifecycleRecords = [],
+  lifecycleRecords,
   onDisposeTire,
   onReturnFromRetread,
   isApi = false,
   notify,
 }: TireInventoryViewProps) {
-  const {
-    searchTerm,
-    setSearchTerm,
-    retreadFilter,
-    setRetreadFilter,
-    selectedBrand,
-    setSelectedBrand,
-    brandList,
-    filteredTires,
-    canViewFinancials,
-    permissions,
-    metrics,
-  } = useTireInventory({ truckList, warehouseTires, initialRetreadFilter });
-
-  const [selectedLifecycleId, setSelectedLifecycleId] = useState<string | null>(
-    null,
+  const { canViewFinancials, canReceiveTires, canViewPurchaseOrders } =
+    usePermissions();
+  const recordById = useMemo(
+    () => new Map(lifecycleRecords.map((r) => [r.tireId, r])),
+    [lifecycleRecords],
   );
-  const [disposalTargetId, setDisposalTargetId] = useState<string | null>(null);
+  const stock = useTireInventory(warehouseTires, recordById);
+  const { table } = stock;
+  const dialogs = useTireActionDialogs({
+    recordById,
+    isApi,
+    onReturnFromRetread,
+  });
 
-  const [saleTire, setSaleTire] = useState<TireAsset | null>(null);
-
-  // Data BE: ban baru masuk lewat PO, jadi pembelian ban ada di halaman ini (kecuali Area Afkir)
-  const isApiScrapArea = isApi && initialRetreadFilter === "AFKIR";
-  const canPurchase =
-    isApi && !isApiScrapArea && permissions.canViewPurchaseOrders;
+  // Data BE: ban baru masuk lewat PO, jadi pembelian ban ada di halaman ini
+  const canPurchase = isApi && canViewPurchaseOrders;
   const purchase = usePurchaseGroup("TIRE", { enabled: canPurchase });
   const [tab, setTab] = useState<StockTab>("stock");
   const tabs: TabItem<StockTab>[] = [
-    { id: "stock", label: `Stok ban (${metrics.totalWarehouseTires})` },
+    { id: "stock", label: "Stok ban" },
     { id: "need", label: `Perlu dibeli (${purchase.needRows.length})` },
     {
       id: "orders",
@@ -66,90 +67,85 @@ export default function TireInventoryView({
     },
   ];
 
-  const selectedLifecycleRecord =
-    lifecycleRecords.find((r) => r.tireId === selectedLifecycleId) || null;
-  const disposalRecord =
-    lifecycleRecords.find((r) => r.tireId === disposalTargetId) || null;
+  const readyTires = warehouseTires.filter(isStandbyTire);
+  const newCount = readyTires.filter((t) => t.retreadStatus === "R0").length;
+  const mountedCount = truckList.reduce((sum, t) => sum + t.tires.length, 0);
+
+  const chips: FilterChipItem<StockFilter>[] = [
+    ...STOCK_STATUS_ORDER.map((status) => ({
+      id: status,
+      count: stock.counts[status],
+      ...STOCK_STATUS_STYLES[status],
+    })),
+    { id: "ALL", label: "Semua", count: stock.counts.ALL },
+  ];
 
   return (
-    <Container className="space-y-6 pb-12 animate-in fade-in duration-200">
-      {/* 1. Header Halaman */}
-      <PageHeader
-        icon={Warehouse}
-        iconBgColor="bg-blue-600 text-white shadow-blue-500/20"
-        title="Master Stok & Gudang Ban Pool"
-        subtitle="Kelola stok ban baru (R0), hasil vulkanisir standby, dan inventaris siap pasang/rotasi"
-        badge="Pool Cakung Standby"
-        badgeColor="bg-blue-100 text-blue-700"
-        actions={
-          permissions.canReceiveTires && tab === "stock" && !isApiScrapArea ? (
-            <Button
-              variant="danger"
-              onClick={canPurchase ? () => setTab("orders") : onReceiveNewTire}
-              icon={PlusCircle}>
-              Terima Ban Baru
-            </Button>
-          ) : undefined
-        }
-      />
+    <Container className="flex flex-col gap-5 pb-12 animate-in fade-in duration-200">
+      <header className="flex items-end justify-between gap-6">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+            Stok &amp; Gudang Ban
+          </h1>
+          <p className="text-[15px] text-slate-600">
+            <strong className="text-slate-900">
+              {readyTires.length} ban siap pakai
+            </strong>{" "}
+            di gudang: {newCount} baru dan {readyTires.length - newCount}{" "}
+            vulkanisir. {mountedCount} ban lain terpasang di truk.
+          </p>
+        </div>
+        {canReceiveTires && tab === "stock" && (
+          <Button
+            variant="secondary"
+            onClick={canPurchase ? () => setTab("orders") : onReceiveNewTire}
+            icon={PlusCircle}>
+            Terima ban baru
+          </Button>
+        )}
+      </header>
 
       {canPurchase && <Tabs items={tabs} activeId={tab} onChange={setTab} />}
 
-      {/* 2. Stok: kartu KPI & tabel gudang */}
       {tab === "stock" && (
         <>
-          <TireInventoryStats metrics={metrics} truckCount={truckList.length} />
+          <TireTableToolbar
+            chips={chips}
+            activeChip={stock.status}
+            onChipChange={stock.setStatus}
+            brands={stock.brands}
+            brand={stock.brand}
+            onBrandChange={stock.setBrand}
+            search={stock.search}
+            onSearchChange={stock.setSearch}
+            searchPlaceholder="Cari nomor seri, merek, ukuran…"
+          />
           <TireInventoryTable
-            filteredTires={filteredTires}
-            totalWarehouseTires={metrics.totalWarehouseTires}
-            searchTerm={searchTerm}
-            onSearchTermChange={setSearchTerm}
-            retreadFilter={retreadFilter}
-            onRetreadFilterChange={setRetreadFilter}
-            selectedBrand={selectedBrand}
-            onSelectedBrandChange={setSelectedBrand}
-            brandList={brandList}
+            tires={table.paginatedData}
+            recordById={recordById}
             canViewFinancials={canViewFinancials}
-            lifecycleRecords={lifecycleRecords}
-            onSelectLifecycle={(rec) => setSelectedLifecycleId(rec.tireId)}
-            onOpenDisposal={(rec) => setDisposalTargetId(rec.tireId)}
-            onReturnFromRetread={onReturnFromRetread}
-            onRequestSale={
-              isApi && permissions.canRequestTireSale ? setSaleTire : undefined
-            }
+            actions={dialogs.actions}
+            getSortDirection={table.getSortDirection}
+            onSort={table.toggleSort}
+          />
+          <SimplePager
+            page={table.page}
+            pageSize={table.limit}
+            total={table.total}
+            onPageChange={table.setPage}
+            itemLabel="ban"
           />
         </>
       )}
-
-      {/* 3. Pembelian ban: usulan & PO (ban baru, vulkanisir, terima barang) */}
       {tab === "need" && <PurchaseNeedPanel group="TIRE" notify={notify} />}
       {tab === "orders" && <PurchaseOrdersPanel group="TIRE" notify={notify} />}
 
-      {/* 4. Modal Paspor Timeline & Penetapan Status Akhir Terintegrasi */}
-      <TireLifecycleDetailModal
-        isOpen={Boolean(selectedLifecycleRecord)}
-        onClose={() => setSelectedLifecycleId(null)}
-        record={selectedLifecycleRecord}
+      <TireActionDialogs
+        dialogs={dialogs}
         canViewFinancials={canViewFinancials}
-        onOpenDisposalModal={(rec) => setDisposalTargetId(rec.tireId)}
+        onDisposeTire={onDisposeTire}
+        notify={notify}
       />
-
-      {onDisposeTire && (
-        <TireDisposalModal
-          isOpen={Boolean(disposalRecord)}
-          onClose={() => setDisposalTargetId(null)}
-          record={disposalRecord}
-          canViewFinancials={canViewFinancials}
-          onConfirmDisposal={onDisposeTire}
-        />
-      )}
-      {saleTire && (
-        <TireSaleRequestModal
-          tire={saleTire}
-          notify={notify}
-          onClose={() => setSaleTire(null)}
-        />
-      )}
     </Container>
   );
 }

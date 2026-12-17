@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { useSaveBapMutation, useSubmitBapMutation } from "@/hooks/mutations";
 import { useBapDraftQuery } from "@/hooks/queries";
-import { resolveApiUrl, type ApiError } from "@/lib/api-client";
+import {
+  isStaleDataError,
+  resolveApiUrl,
+  type ApiError,
+} from "@/lib/api-client";
 import type {
   CreateVehicleInspectionDto,
   VehicleInspectionDto,
@@ -20,6 +24,7 @@ interface SavedDraft {
   id: string;
   number: string;
   photo: ServerPhoto | null;
+  updatedAt: string;
 }
 
 interface UseBapPersistenceProps {
@@ -41,6 +46,7 @@ function toSavedDraft(bap: VehicleInspectionDto): SavedDraft {
     id: bap.id,
     number: bap.inspectionNumber,
     photo: photo ? { id: photo.id, url: resolveApiUrl(photo.url) } : null,
+    updatedAt: bap.updatedAt,
   };
 }
 
@@ -72,10 +78,14 @@ export function useBapPersistence({
         newPhotos: toNewPhotoFiles(photoUrl ? [photoUrl] : [], "foto-supir"),
         removedPhotoId:
           draft?.photo && draft.photo.url !== photoUrl ? draft.photo.id : null,
+        expectedUpdatedAt: draft?.updatedAt,
       });
       return openDraft(bap);
     } catch (error) {
       notify("warning", "BAP gagal disimpan", (error as ApiError).message);
+      if (isStaleDataError(error)) {
+        setDraft(null); // banner "lanjutkan draft" muncul dengan versi terbaru
+      }
       return null;
     }
   };

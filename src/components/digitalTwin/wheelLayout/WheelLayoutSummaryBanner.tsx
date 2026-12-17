@@ -1,4 +1,5 @@
 // src/components/digitalTwin/wheelLayout/WheelLayoutSummaryBanner.tsx
+import { CHASSIS_TYPE_INFO } from "@/constants/truck";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -22,7 +23,7 @@ export default function WheelLayoutSummaryBanner({
   driver,
   currentOdometer,
   attachedChassisCode,
-  chassisType,
+  chassisType = "2_AXLE",
   chassisLengthCategory,
   isBobTail = false,
 }: WheelLayoutSummaryBannerProps) {
@@ -76,7 +77,7 @@ export default function WheelLayoutSummaryBanner({
                 </div>
                 <span className="text-[10px] text-blue-700 font-medium block">
                   {chassisLengthCategory || "Trailer"}{" "}
-                  {chassisType === "3_AXLE" ? "(18 Roda)" : "(14 Roda)"}
+                  ({CHASSIS_TYPE_INFO[chassisType].totalTires} Roda)
                 </span>
               </div>
             ) : (

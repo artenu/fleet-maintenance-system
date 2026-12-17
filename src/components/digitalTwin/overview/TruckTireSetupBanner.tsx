@@ -1,4 +1,5 @@
 // src/components/digitalTwin/TruckTireSetupBanner.tsx
+import { CHASSIS_TYPE_INFO } from "@/constants/truck";
 import { Info, Sparkles } from "lucide-react";
 import { Badge } from "@/components/common";
 import type { TruckTireSetupBannerProps } from "@/types/DigitalTwinView/DigitalTwinViewTypes";
@@ -23,9 +24,7 @@ export default function TruckTireSetupBanner({
 
   const configLabel = isBobTail
     ? "Bobtail (6 Ban)"
-    : chassisType === "2_AXLE"
-      ? "14 Ban"
-      : "18 Ban";
+    : `${CHASSIS_TYPE_INFO[chassisType].totalTires} Ban`;
 
   const isEmptyUnit = hasNoTires;
   const Icon = isEmptyUnit ? Sparkles : Info;

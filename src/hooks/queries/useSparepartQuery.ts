@@ -2,6 +2,7 @@
 // Read hooks: stok sparepart, servis berkala, pembelian
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { type ApiError } from "@/lib/api-client";
+import { LIVE_REFETCH_MS } from "@/lib/query-client";
 import { queryKeys } from "@/lib/query-keys";
 import {
   inventoryService,
@@ -30,11 +31,14 @@ interface ApiQueryOptions {
 
 export const STOCK_CARD_PAGE_SIZE = 10;
 
-export function useInventoryItemsQuery({ enabled = true }: ApiQueryOptions = {}) {
+export function useInventoryItemsQuery({
+  enabled = true,
+}: ApiQueryOptions = {}) {
   return useQuery<InventoryItemDto[], ApiError>({
     queryKey: queryKeys.inventory.items(),
     queryFn: inventoryService.listItems,
     enabled,
+    refetchInterval: LIVE_REFETCH_MS,
   });
 }
 
@@ -91,10 +95,13 @@ export function useServicePlansQuery() {
   });
 }
 
-export function usePurchaseOrdersQuery({ enabled = true }: ApiQueryOptions = {}) {
+export function usePurchaseOrdersQuery({
+  enabled = true,
+}: ApiQueryOptions = {}) {
   return useQuery<PurchaseOrderDto[], ApiError>({
     queryKey: queryKeys.purchasing.orders(),
     queryFn: purchasingService.listOrders,
+    refetchInterval: LIVE_REFETCH_MS,
     enabled,
   });
 }
@@ -108,7 +115,9 @@ export function usePurchaseOrderQuery(id: string | null) {
   });
 }
 
-export function usePurchaseSuggestionsQuery({ enabled = true }: ApiQueryOptions = {}) {
+export function usePurchaseSuggestionsQuery({
+  enabled = true,
+}: ApiQueryOptions = {}) {
   return useQuery<PurchaseSuggestionDto[], ApiError>({
     queryKey: queryKeys.purchasing.suggestions(),
     queryFn: purchasingService.suggestions,
