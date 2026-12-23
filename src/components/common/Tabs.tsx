@@ -51,7 +51,7 @@ export default function Tabs<T extends string>({
   return (
     <div
       role="tablist"
-      className={`flex gap-6 overflow-x-auto border-b border-slate-200 ${className}`}>
+      className={`flex gap-6 border-b border-slate-200 ${className}`}>
       {items.map((item) => {
         const isActive = item.id === activeId;
         return (
