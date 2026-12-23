@@ -63,6 +63,8 @@ export const queryKeys = {
     details: () => [...queryKeys.vehicleInspections.all, "detail"] as const,
     detail: (id: string) =>
       [...queryKeys.vehicleInspections.details(), id] as const,
+    activity: (id: string) =>
+      [...queryKeys.vehicleInspections.all, "activity", id] as const,
   },
   monthlyAudits: {
     all: ["monthly-audits"] as const,

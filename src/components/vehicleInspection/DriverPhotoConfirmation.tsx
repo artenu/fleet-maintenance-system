@@ -25,6 +25,7 @@ export interface DriverPhotoConfirmationProps {
   onSaveDraft?: () => void;
   onSubmit: () => void;
   onReset: () => void;
+  submitLabel?: string;
 }
 
 /**
@@ -43,6 +44,7 @@ export default function DriverPhotoConfirmation({
   onSaveDraft,
   onSubmit,
   onReset,
+  submitLabel,
 }: DriverPhotoConfirmationProps) {
   return (
     <div className="space-y-4">
@@ -76,6 +78,7 @@ export default function DriverPhotoConfirmation({
         onSaveDraft={onSaveDraft}
         onSubmit={onSubmit}
         onReset={onReset}
+        submitLabel={submitLabel}
       />
     </div>
   );

@@ -20,11 +20,19 @@ export class ApiError extends Error {
   status: number;
   errors?: FieldError[];
 
-  constructor(status: number, message: string, errors?: FieldError[]) {
+  retryAfterSeconds?: number;
+
+  constructor(
+    status: number,
+    message: string,
+    errors?: FieldError[],
+    retryAfterSeconds?: number,
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.errors = errors;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -103,6 +111,15 @@ export const apiClient = axios.create({
   },
 });
 
+/** Header Retry-After (detik) → angka, undefined kalau tidak valid */
+function parseRetryAfter(value: unknown): number | undefined {
+  const seconds = Number(value);
+  if (!Number.isFinite(seconds) || seconds <= 0) {
+    return undefined;
+  }
+  return Math.ceil(seconds);
+}
+
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const token = getAccessToken();
   if (token) {
@@ -162,7 +179,14 @@ apiClient.interceptors.response.use(
         ? "Tidak dapat terhubung ke server API. Pastikan backend berjalan."
         : error.message || "Terjadi kesalahan jaringan";
     const message = data?.message ?? fallbackMessage;
-    return Promise.reject(new ApiError(status, message, data?.errors));
+    return Promise.reject(
+      new ApiError(
+        status,
+        message,
+        data?.errors,
+        parseRetryAfter(error.response?.headers["retry-after"]),
+      ),
+    );
   },
 );
 
