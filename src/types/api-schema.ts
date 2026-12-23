@@ -1257,6 +1257,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar permintaan pembelian dari gudang
+         * @description Draft hanya terlihat oleh gudang & Admin.
+         */
+        get: operations["PurchaseRequestsController_list"];
+        put?: never;
+        /** Gudang: buat draft permintaan (barang & jumlah, tanpa supplier & harga) */
+        post: operations["PurchaseRequestsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail permintaan + PO tiap baris */
+        get: operations["PurchaseRequestsController_findOne"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Gudang: ubah draft / permintaan yang ditolak (kembali menjadi draft) */
+        patch: operations["PurchaseRequestsController_update"];
+        trace?: never;
+    };
+    "/api/v1/purchase-requests/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gudang: kirim draft ke Purchasing */
+        post: operations["PurchaseRequestsController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-requests/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gudang: batalkan draft / terkirim / ditolak, selama belum ada yang di-PO */
+        post: operations["PurchaseRequestsController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-requests/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Purchasing: tolak dengan alasan, selama belum ada yang di-PO; gudang bisa memperbaiki */
+        post: operations["PurchaseRequestsController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchase-orders": {
         parameters: {
             query?: never;
@@ -1270,7 +1360,7 @@ export interface paths {
          */
         get: operations["PurchaseOrdersController_list"];
         put?: never;
-        /** Gudang: buat draft PO (tanpa harga) */
+        /** Purchasing: buat draft PO (tanpa harga), biasanya dari baris permintaan gudang (requestItemIds) */
         post: operations["PurchaseOrdersController_create"];
         delete?: never;
         options?: never;
@@ -1292,7 +1382,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Gudang: ubah draft / PO yang ditolak (kembali menjadi draft) */
+        /** Purchasing: ubah draft / PO yang ditolak (kembali menjadi draft) */
         patch: operations["PurchaseOrdersController_update"];
         trace?: never;
     };
@@ -1305,7 +1395,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Gudang: ajukan draft ke Finance untuk disetujui */
+        /** Purchasing: ajukan draft ke Kepala Finance untuk disetujui */
         post: operations["PurchaseOrdersController_submit"];
         delete?: never;
         options?: never;
@@ -1322,7 +1412,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Batalkan PO. Gudang: draft / diajukan / ditolak. Finance: diajukan / disetujui (belum ada barang) */
+        /** Batalkan PO; baris permintaan gudang kembali ke Purchasing. Purchasing: draft / diajukan / ditolak. Kepala Finance: juga disetujui (belum ada barang) */
         post: operations["PurchaseOrdersController_cancel"];
         delete?: never;
         options?: never;
@@ -1356,7 +1446,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Finance: tolak dengan alasan; gudang bisa merevisi */
+        /** Kepala Finance: tolak dengan alasan; Purchasing bisa merevisi */
         post: operations["PurchaseOrdersController_reject"];
         delete?: never;
         options?: never;
@@ -3435,7 +3525,131 @@ export interface components {
             notes: string | null;
         };
         /** @enum {string} */
+        PurchaseRequestStatus: "DRAFT" | "SUBMITTED" | "PARTIALLY_ORDERED" | "ORDERED" | "REJECTED" | "CANCELLED";
+        /**
+         * @description PART: stok bertambah; TIRE: isi nomor seri tiap ban saat diterima; SERVICE: pilih ban yang kembali
+         * @enum {string}
+         */
+        InventoryItemKind: "PART" | "TIRE" | "SERVICE";
+        PurchaseItemSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example OIL-ENGINE-15W40 */
+            itemCode: string;
+            name: string;
+            partNumber: string | null;
+            unit: components["schemas"]["InventoryUnit"];
+            /** @description PART: stok bertambah; TIRE: isi nomor seri tiap ban saat diterima; SERVICE: pilih ban yang kembali */
+            kind: components["schemas"]["InventoryItemKind"];
+            /** @example Drum */
+            packName: string | null;
+            /** @example 209 */
+            packSize: number | null;
+        };
+        RequestLineTireDto: {
+            /**
+             * Format: uuid
+             * @description ID ban
+             */
+            id: string;
+            /** @example BX-4001 */
+            serialNumber: string;
+            /** @example 11.00R20 */
+            size: string | null;
+            retreadStatus: components["schemas"]["RetreadStatus"];
+        };
+        /** @enum {string} */
         PurchaseOrderStatus: "DRAFT" | "SUBMITTED" | "APPROVED" | "PARTIALLY_RECEIVED" | "RECEIVED" | "REJECTED" | "CANCELLED" | "CLOSED";
+        RequestLineOrderDto: {
+            /** Format: uuid */
+            purchaseOrderId: string;
+            /** @example PO-202612-0007 */
+            poNumber: string;
+            status: components["schemas"]["PurchaseOrderStatus"];
+            /** @example DGMI */
+            supplierName: string;
+        };
+        PurchaseRequestLineDto: {
+            /** Format: uuid */
+            id: string;
+            item: components["schemas"]["PurchaseItemSummaryDto"];
+            /** @example 4 */
+            quantity: number;
+            notes: string | null;
+            /** @description Jasa vulkanisir: ban yang dikirim ke vendor */
+            tires: components["schemas"]["RequestLineTireDto"][];
+            /** @description PO yang memuat baris ini; null = belum dibuatkan PO */
+            order: components["schemas"]["RequestLineOrderDto"] | null;
+        };
+        PurchaseRequestResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example PR-202612-0001 */
+            requestNumber: string;
+            status: components["schemas"]["PurchaseRequestStatus"];
+            /** @example 2026-12-30 */
+            neededDate: string;
+            /** @description Tanggal dibutuhkan sudah lewat dan belum semua di-PO */
+            isOverdue: boolean;
+            notes: string | null;
+            /** @example 3 */
+            lineCount: number;
+            /**
+             * @description Baris yang sudah masuk PO
+             * @example 1
+             */
+            orderedLineCount: number;
+            createdByName: string | null;
+            createdByRole: components["schemas"]["UserRole"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            submittedAt: string | null;
+            /** Format: date-time */
+            decidedAt: string | null;
+            decidedByName: string | null;
+            decidedByRole: components["schemas"]["UserRole"] | null;
+            /** @description Alasan ditolak / dibatalkan */
+            statusReason: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            items: components["schemas"]["PurchaseRequestLineDto"][];
+        };
+        PurchaseRequestLineInputDto: {
+            /** Format: uuid */
+            itemId: string;
+            /**
+             * @description Dalam satuan stok barang
+             * @example 4
+             */
+            quantity: number;
+            /** @description Wajib untuk jasa vulkanisir (SERVICE): ban yang dikirim ke vendor. quantity = jumlah ban */
+            tireIds?: string[];
+            /**
+             * @description Keperluan barang ini
+             * @example Ban head B 9145 BEL posisi H3-H6
+             */
+            notes?: string;
+        };
+        CreatePurchaseRequestDto: {
+            /**
+             * @description Kapan barang dibutuhkan; tidak boleh lewat
+             * @example 2026-12-30
+             */
+            neededDate: string;
+            notes?: string;
+            items: components["schemas"]["PurchaseRequestLineInputDto"][];
+        };
+        UpdatePurchaseRequestDto: {
+            /** @example 2026-12-30 */
+            neededDate?: string;
+            notes?: string;
+            items?: components["schemas"]["PurchaseRequestLineInputDto"][];
+        };
+        PurchaseRequestReasonDto: {
+            /** @example Stok oli masih cukup sampai bulan depan */
+            reason: string;
+        };
         PurchaseSupplierDto: {
             /** Format: uuid */
             id: string;
@@ -3465,26 +3679,6 @@ export interface components {
             invoicedAmount: string;
             /** @description Nilai diterima yang belum ditagih */
             uninvoicedAmount: string;
-        };
-        /**
-         * @description PART: stok bertambah; TIRE: isi nomor seri tiap ban saat diterima; SERVICE: pilih ban yang kembali
-         * @enum {string}
-         */
-        InventoryItemKind: "PART" | "TIRE" | "SERVICE";
-        PurchaseItemSummaryDto: {
-            /** Format: uuid */
-            id: string;
-            /** @example OIL-ENGINE-15W40 */
-            itemCode: string;
-            name: string;
-            partNumber: string | null;
-            unit: components["schemas"]["InventoryUnit"];
-            /** @description PART: stok bertambah; TIRE: isi nomor seri tiap ban saat diterima; SERVICE: pilih ban yang kembali */
-            kind: components["schemas"]["InventoryItemKind"];
-            /** @example Drum */
-            packName: string | null;
-            /** @example 209 */
-            packSize: number | null;
         };
         /**
          * @description PER_BATCH: listPrice & diskon berlaku untuk seluruh baris
@@ -3525,6 +3719,17 @@ export interface components {
             /** @description Diisi bila vendor menolak ban ini (kembali sebagai AFKIR) */
             rejectReason: string | null;
         };
+        PurchaseLineRequestDto: {
+            /**
+             * Format: uuid
+             * @description ID baris permintaan
+             */
+            id: string;
+            /** Format: uuid */
+            purchaseRequestId: string;
+            /** @example PR-202612-0001 */
+            requestNumber: string;
+        };
         PurchaseOrderLineDto: {
             /** Format: uuid */
             id: string;
@@ -3559,6 +3764,19 @@ export interface components {
             priceListPrice: components["schemas"]["PriceSuggestionDto"] | null;
             /** @description SERVICE (vulkanisir): ban yang dikirim ke vendor */
             tires: components["schemas"]["PurchaseLineTireDto"][];
+            /** @description Permintaan gudang yang dipenuhi baris ini */
+            requests: components["schemas"]["PurchaseLineRequestDto"][];
+        };
+        PurchaseOrderLastReceiptDto: {
+            /** @example GR-202612-0001 */
+            receiptNumber: string;
+            /** @example SJ/DGMI/12/0045 */
+            deliveryOrderNumber: string;
+            /**
+             * Format: date
+             * @example 2026-12-23
+             */
+            receivedDate: string;
         };
         ReceivedTireDto: {
             /** Format: uuid */
@@ -3658,6 +3876,8 @@ export interface components {
             /** Format: date-time */
             sentAt: string | null;
             items: components["schemas"]["PurchaseOrderLineDto"][];
+            /** @description Penerimaan barang terakhir (No. DO); null kalau belum ada barang datang */
+            lastReceipt: components["schemas"]["PurchaseOrderLastReceiptDto"] | null;
             /** @description Hanya di detail PO */
             receipts: components["schemas"]["GoodsReceiptResponseDto"][];
             /** @description Hanya Admin & Finance, hanya di detail PO */
@@ -3673,6 +3893,8 @@ export interface components {
             quantity: number;
             /** @description Wajib untuk jasa (SERVICE, mis. vulkanisir): ban yang dikirim ke vendor, harus berlokasi RETREAD. quantity = jumlah ban */
             tireIds?: string[];
+            /** @description Baris permintaan gudang (PurchaseRequestLine.id) yang dipenuhi baris ini; barangnya harus sama. Jasa vulkanisir tanpa tireIds memakai ban dari permintaan */
+            requestItemIds?: string[];
             notes?: string;
         };
         CreatePurchaseOrderDto: {
@@ -6719,6 +6941,172 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ServiceRecordResponseDto"];
+                };
+            };
+        };
+    };
+    PurchaseRequestsController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                /** @description Boleh lebih dari satu: ?status=SUBMITTED&status=PARTIALLY_ORDERED */
+                status?: components["schemas"]["PurchaseRequestStatus"][];
+                /** @description No. PR, nama barang, atau keperluan */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseRequestResponseDto"][];
+                };
+            };
+        };
+    };
+    PurchaseRequestsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePurchaseRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseRequestResponseDto"];
+                };
+            };
+        };
+    };
+    PurchaseRequestsController_findOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseRequestResponseDto"];
+                };
+            };
+        };
+    };
+    PurchaseRequestsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePurchaseRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseRequestResponseDto"];
+                };
+            };
+        };
+    };
+    PurchaseRequestsController_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseRequestResponseDto"];
+                };
+            };
+        };
+    };
+    PurchaseRequestsController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseRequestReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseRequestResponseDto"];
+                };
+            };
+        };
+    };
+    PurchaseRequestsController_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseRequestReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseRequestResponseDto"];
                 };
             };
         };

@@ -3,26 +3,18 @@ import { useState, type FormEvent } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button, Modal } from "@/components/common";
 import { DateInput, FormInput, NumberInput, Select, TextArea } from "@/components/forms";
-import { useWarehouseDecision } from "@/hooks/auth";
 import { useSaveDraftOrderMutation } from "@/hooks/mutations";
 import { useSuppliersQuery } from "@/hooks/queries";
 import type { InventoryItemDto, PurchaseOrderDto } from "@/types/apiDtos";
 import type { Notify } from "@/types/SparepartView";
 import { getTodayDateOnly } from "@/utils/dateLabels";
-import { allowsDecimals, formatQty, itemOptionHint } from "@/utils/sparepart";
+import { allowsDecimals, formatQty, itemOptionHint, type DraftLine } from "@/utils/sparepart";
 import { orderSupplierChoice } from "@/utils/suppliers";
 import RetreadTirePicker from "./RetreadTirePicker";
 
-export interface DraftLine {
-  itemId: string;
-  quantity: number;
-  /** Jasa vulkanisir: ban yang dikirim ke vendor (jumlah = banyaknya ban) */
-  tireIds?: string[];
-}
-
 interface DraftOrderModalProps {
   items: InventoryItemDto[];
-  /** Isi awal: dari Perlu dibeli, atau PO draft/ditolak yang diubah */
+  /** Isi awal: dari permintaan gudang, atau PO draft/ditolak yang diubah */
   initialLines: DraftLine[];
   initialSupplierId?: string;
   order?: PurchaseOrderDto | null;
@@ -37,17 +29,19 @@ const isService = (item: InventoryItemDto | undefined): boolean => item?.kind ==
 
 /** Baris siap dikirim: jasa memakai jumlah ban, ban & sparepart memakai jumlah yang diketik */
 function toPayloadLine(line: DraftLine, item: InventoryItemDto | undefined): DraftLine {
+  const requestItemIds = line.requestItemIds?.length ? line.requestItemIds : undefined;
   if (isService(item)) {
     const tireIds = line.tireIds ?? [];
-    return { itemId: line.itemId, quantity: tireIds.length, tireIds };
+    return { itemId: line.itemId, quantity: tireIds.length, tireIds, requestItemIds };
   }
-  return { itemId: line.itemId, quantity: line.quantity };
+  return { itemId: line.itemId, quantity: line.quantity, requestItemIds };
 }
+
 
 const isLineFilled = (line: DraftLine): boolean =>
   Boolean(line.itemId) && line.quantity > 0 && (line.tireIds === undefined || line.tireIds.length === line.quantity);
 
-/** Draft PO oleh gudang: supplier, tanggal kirim diminta, barang & jumlah — tanpa harga */
+/** Draft PO oleh Purchasing: supplier, tanggal kirim diminta, barang & jumlah — harga diisi Kepala Finance */
 export default function DraftOrderModal({
   items,
   initialLines,
@@ -56,7 +50,6 @@ export default function DraftOrderModal({
   notify,
   onClose,
 }: DraftOrderModalProps) {
-  const { canDecide, headNames } = useWarehouseDecision();
   const suppliers = useSuppliersQuery();
   const save = useSaveDraftOrderMutation();
   const today = getTodayDateOnly();
@@ -108,12 +101,8 @@ export default function DraftOrderModal({
         onSuccess: (saved) => {
           notify(
             "success",
-            andSubmit ? `${saved.poNumber} diajukan ke Finance` : `Draft ${saved.poNumber} tersimpan`,
-            andSubmit
-              ? "Finance akan mengisi harga dan menyetujui PO."
-              : canDecide
-                ? undefined
-                : `Menunggu ${headNames} mengajukan ke Finance.`,
+            andSubmit ? `${saved.poNumber} diajukan ke Kepala Finance` : `Draft ${saved.poNumber} tersimpan`,
+            andSubmit ? "Kepala Finance mengisi harga dan menyetujui PO." : undefined,
           );
           onClose();
         },
@@ -127,9 +116,9 @@ export default function DraftOrderModal({
       isOpen
       onClose={onClose}
       title={order ? `Ubah ${order.poNumber}` : "Draft PO"}
-      description="Tanpa harga: Finance mengisi harga dan menyetujui setiap PO."
+      description="Tanpa harga: Kepala Finance mengisi harga saat menyetujui PO."
       size="xl">
-      <form onSubmit={submit(canDecide)} className="space-y-4">
+      <form onSubmit={submit(true)} className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <Select
             label="Supplier"
@@ -166,6 +155,8 @@ export default function DraftOrderModal({
                     .filter((i) => i.id === line.itemId || !usedIds.has(i.id))
                     .map((i) => ({ value: i.id, label: i.name, subLabel: itemOptionHint(i, formatQty(i.stockQuantity, i.unit)) }))}
                   value={line.itemId}
+                  disabled={Boolean(line.requestItemIds?.length)}
+                  helperText={line.requestLabel ? `Dari ${line.requestLabel}` : undefined}
                   onChange={(e) => updateLine(index, { itemId: e.target.value, tireIds: isService(itemOf(e.target.value)) ? [] : undefined })}
                 />
                 <NumberInput
@@ -200,22 +191,17 @@ export default function DraftOrderModal({
           </Button>
         </div>
 
-        <TextArea label="Catatan untuk Finance (opsional)" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <TextArea label="Catatan untuk Kepala Finance (opsional)" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
 
         <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
-          {!canDecide && (
-            <span className="mr-auto text-sm text-slate-600">Setelah disimpan, {headNames} yang mengajukan ke Finance.</span>
-          )}
           <Button variant="outline" type="button" onClick={onClose}>
             Batal
           </Button>
-          {canDecide && (
-            <Button variant="outline" type="button" disabled={!isValid || save.isPending} onClick={() => submit(false)()}>
-              Simpan draft
-            </Button>
-          )}
+          <Button variant="outline" type="button" disabled={!isValid || save.isPending} onClick={() => submit(false)()}>
+            Simpan draft
+          </Button>
           <Button variant="primary" type="submit" className="shrink-0 whitespace-nowrap" isLoading={save.isPending} disabled={!isValid}>
-            {canDecide ? "Ajukan ke Finance" : "Simpan draft"}
+            Ajukan ke Kepala Finance
           </Button>
         </div>
       </form>

@@ -24,6 +24,7 @@ import type {
   TireActionResultDto,
   CreateItemPriceDto,
   CreatePurchaseOrderDto,
+  CreatePurchaseRequestDto,
   CreateServiceRecordDto,
   CreateSupplierDto,
   CreateSupplierInvoiceDto,
@@ -38,6 +39,7 @@ import type {
   SupplierDto,
   SupplierInvoiceDto,
   UpdateSupplierDto,
+  PurchaseRequestDto,
 } from "@/types/apiDtos";
 
 /** Satu aksi mengubah stok, PO, tagihan, servis & dashboard sekaligus */
@@ -145,6 +147,35 @@ export function useSaveDraftOrderMutation() {
       ? purchasingService.orderAction(saved.id, "submit")
       : saved;
   });
+}
+
+/** Gudang: simpan permintaan (baru / ubah draft-ditolak), opsional langsung kirim ke Purchasing */
+export function useSaveRequestMutation() {
+  return useSparepartMutation<
+    PurchaseRequestDto,
+    { id: string | null; payload: CreatePurchaseRequestDto; submit: boolean }
+  >(async ({ id, payload, submit }) => {
+    const saved = id
+      ? await purchasingService.updateRequest(id, payload)
+      : await purchasingService.createRequest(payload);
+    return submit ? purchasingService.submitRequest(saved.id) : saved;
+  });
+}
+
+export function useSubmitRequestMutation() {
+  return useSparepartMutation<PurchaseRequestDto, string>((id) =>
+    purchasingService.submitRequest(id),
+  );
+}
+
+/** Gudang membatalkan, Purchasing menolak: alasan wajib, tercatat di log */
+export function useRequestReasonMutation() {
+  return useSparepartMutation<
+    PurchaseRequestDto,
+    { id: string; action: "cancel" | "reject"; reason: string }
+  >(({ id, action, reason }) =>
+    purchasingService.requestReasonAction(id, action, reason),
+  );
 }
 
 export function useOrderActionMutation() {

@@ -10,21 +10,35 @@ import type {
   ApprovePurchaseOrderDto,
   CreateGoodsReceiptDto,
   CreatePurchaseOrderDto,
+  CreatePurchaseRequestDto,
   CreateSupplierInvoiceDto,
   CreateSupplierPaymentDto,
   GoodsReceiptDto,
   PayablesSummaryDto,
   PurchaseOrderDto,
   PurchaseRecapDto,
+  PurchaseRequestDto,
   PurchaseSuggestionDto,
   SupplierInvoiceDto,
   UpdatePurchaseOrderDto,
+  UpdatePurchaseRequestDto,
 } from "@/types/apiDtos";
 import { fetchAllPages } from "./fetchAllPages";
 
 type OrderAction = "submit" | "send";
 type OrderReasonAction = "cancel" | "reject" | "close";
 type InvoiceReasonAction = "release" | "cancel";
+type RequestReasonAction = "cancel" | "reject";
+
+async function postRequest(
+  path: string,
+  body: object = {},
+): Promise<PurchaseRequestDto> {
+  const response = await apiClient.post<
+    ApiSuccessResponse<PurchaseRequestDto>
+  >(path, body);
+  return unwrapApiData(response);
+}
 
 async function postOrder(
   path: string,
@@ -48,6 +62,49 @@ async function postInvoice(
 }
 
 export const purchasingService = {
+  // ---------------------------------------------------- permintaan gudang
+  listRequests(): Promise<PurchaseRequestDto[]> {
+    return fetchAllPages(async (page, limit) => {
+      const response = await apiClient.get<
+        ApiSuccessResponse<PurchaseRequestDto[], PaginationMeta>
+      >("/purchase-requests", { params: { page, limit } });
+      return unwrapPaginatedResponse(response);
+    });
+  },
+
+  async request(id: string): Promise<PurchaseRequestDto> {
+    const response = await apiClient.get<
+      ApiSuccessResponse<PurchaseRequestDto>
+    >(`/purchase-requests/${id}`);
+    return unwrapApiData(response);
+  },
+
+  createRequest(payload: CreatePurchaseRequestDto): Promise<PurchaseRequestDto> {
+    return postRequest("/purchase-requests", payload);
+  },
+
+  async updateRequest(
+    id: string,
+    payload: UpdatePurchaseRequestDto,
+  ): Promise<PurchaseRequestDto> {
+    const response = await apiClient.patch<
+      ApiSuccessResponse<PurchaseRequestDto>
+    >(`/purchase-requests/${id}`, payload);
+    return unwrapApiData(response);
+  },
+
+  submitRequest(id: string): Promise<PurchaseRequestDto> {
+    return postRequest(`/purchase-requests/${id}/submit`);
+  },
+
+  requestReasonAction(
+    id: string,
+    action: RequestReasonAction,
+    reason: string,
+  ): Promise<PurchaseRequestDto> {
+    return postRequest(`/purchase-requests/${id}/${action}`, { reason });
+  },
+
   // ---------------------------------------------------------------- PO
   listOrders(): Promise<PurchaseOrderDto[]> {
     return fetchAllPages(async (page, limit) => {

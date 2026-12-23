@@ -12,3 +12,9 @@ export const itemInGroup = (item: Pick<InventoryItemDto, "kind">, group: OrderGr
 /** PO lama yang masih campur muncul di kedua kelompok */
 export const orderInGroup = (order: PurchaseOrderDto, group: OrderGroupFilter): boolean =>
   group === "ALL" || order.items.some((line) => itemInGroup(line.item, group));
+
+/** Jenis barang yang boleh ditambah dari halaman gudang: Gudang Ban hanya jenis ban, sisanya lewat Stok Sparepart */
+export const KINDS_OF_GROUP: Record<ItemGroup, InventoryItemDto["kind"][]> = {
+  TIRE: ["TIRE"],
+  PART: ["PART"],
+};

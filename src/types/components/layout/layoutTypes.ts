@@ -64,6 +64,7 @@ export type TireMaintenanceView =
   | "audit-history"
   | "spareparts"
   | "suppliers"
+  | "tire-brands"
   | "purchasing"
   | "service-schedule"
   | "users";

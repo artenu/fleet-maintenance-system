@@ -8,6 +8,7 @@ import type { PaymentMethodDto, SupplierInvoiceDto } from "@/types/apiDtos";
 import type { Notify } from "@/types/SparepartView";
 import { getTodayDateOnly } from "@/utils/dateLabels";
 import { PAYMENT_METHOD_LABELS, formatRupiah } from "@/utils/sparepart";
+import InvoiceItemsSummary from "./InvoiceItemsSummary";
 import SupplierBankInfo from "./SupplierBankInfo";
 
 interface PaymentModalProps {
@@ -31,7 +32,9 @@ const PROOF_HINT: Record<PaymentMethodDto, string> = {
 export default function PaymentModal({ invoice, notify, onClose }: PaymentModalProps) {
   const pay = usePayInvoiceMutation();
   const today = getTodayDateOnly();
-  const remaining = Number(invoice.remainingAmount);
+  // dikunci saat modal dibuka: setelah simpan data tagihan di-refresh (sisa jadi 0)
+  // sebelum modal tertutup, jangan sampai muncul "Melebihi sisa tagihan"
+  const [remaining] = useState(() => Number(invoice.remainingAmount));
   const [method, setMethod] = useState<PaymentMethodDto>("TRANSFER");
   const [paymentDate, setPaymentDate] = useState(today);
   const [amount, setAmount] = useState(remaining);
@@ -74,8 +77,10 @@ export default function PaymentModal({ invoice, notify, onClose }: PaymentModalP
   };
 
   return (
-    <Modal isOpen onClose={onClose} title={`Catat pembayaran · ${invoice.invoiceNumber}`} description={`${invoice.supplier.name} · sisa ${formatRupiah(remaining)}`}>
+    <Modal isOpen onClose={onClose} title={`Catat pembayaran · ${invoice.invoiceNumber}`} description={`${invoice.supplier.name} · sisa ${formatRupiah(remaining)}`}
+      size="2xl">
       <form onSubmit={handleSubmit} className="space-y-4">
+        <InvoiceItemsSummary invoice={invoice} />
         <div className="grid grid-cols-2 gap-3">
           <Select
             label="Metode"

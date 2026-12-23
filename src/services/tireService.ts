@@ -19,7 +19,9 @@ import type {
   ReplaceTireDto,
   RequestTireSaleDto,
   TireActionResultDto,
+  CreateTireBrandDto,
   TireBrandDto,
+  UpdateTireBrandDto,
   TireDto,
   TireEventDto,
   TireInspectionDto,
@@ -121,6 +123,26 @@ export const tireService = {
   async brands(): Promise<TireBrandDto[]> {
     const response =
       await apiClient.get<ApiSuccessResponse<TireBrandDto[]>>("/tire-brands");
+    return unwrapApiData(response);
+  },
+
+  /** Admin: tambah merk ban (tier & pengali toleransi KM) */
+  async createBrand(payload: CreateTireBrandDto): Promise<TireBrandDto> {
+    const response = await apiClient.post<ApiSuccessResponse<TireBrandDto>>(
+      "/tire-brands",
+      payload,
+    );
+    return unwrapApiData(response);
+  },
+
+  async updateBrand(
+    id: string,
+    payload: UpdateTireBrandDto,
+  ): Promise<TireBrandDto> {
+    const response = await apiClient.patch<ApiSuccessResponse<TireBrandDto>>(
+      `/tire-brands/${id}`,
+      payload,
+    );
     return unwrapApiData(response);
   },
 

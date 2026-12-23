@@ -36,3 +36,6 @@ AGENTS.md
 CLAUDE.md
 GEMINI.md
 .vercel
+
+# tsconfig
+tsconfig.app.tsbuildinfo

@@ -6,6 +6,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { attachmentService } from "@/services/attachmentService";
 import { tireService } from "@/services/tireService";
 import type {
+  CreateTireBrandDto,
   CreateTireInspectionDto,
   DisposeTireDto,
   MechanicOverrideDto,
@@ -14,6 +15,7 @@ import type {
   ReplaceTireDto,
   RequestTireSaleDto,
   TireActionResultDto,
+  TireBrandDto,
   TireDto,
   UnmountTireDto,
 } from "@/types/apiDtos";
@@ -26,6 +28,23 @@ export interface DisposeTireVariables {
 export interface RequestTireSaleVariables {
   tireId: string;
   payload: RequestTireSaleDto;
+}
+
+export interface SaveTireBrandVariables {
+  /** null = merk baru */
+  id: string | null;
+  payload: CreateTireBrandDto;
+}
+
+/** Admin: tambah / ubah merk ban. Batas KM ban & analitik CPK ikut berubah */
+export function useSaveTireBrandMutation() {
+  const queryClient = useQueryClient();
+  return useMutation<TireBrandDto, ApiError, SaveTireBrandVariables>({
+    mutationFn: ({ id, payload }) =>
+      id ? tireService.updateBrand(id, payload) : tireService.createBrand(payload),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.tires.all }),
+  });
 }
 
 /** Ajukan ban AFKIR untuk dijual; Finance mencatat penjualannya */

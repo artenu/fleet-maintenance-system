@@ -36,6 +36,15 @@ export class ApiError extends Error {
   }
 }
 
+/** "Validasi gagal" saja tidak membantu: tambahkan alasan dari BE, mis. "Validasi gagal: Ban X: sisa PO 2" */
+export function withFieldErrors(message: string, errors?: FieldError[]): string {
+  const reasons = [...new Set((errors ?? []).map((error) => error.message).filter(Boolean))];
+  if (reasons.length === 0) {
+    return message;
+  }
+  return `${message}: ${reasons.join("; ")}`;
+}
+
 export const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:3001/api/v1";
 
@@ -178,7 +187,7 @@ apiClient.interceptors.response.use(
       status === 0
         ? "Tidak dapat terhubung ke server API. Pastikan backend berjalan."
         : error.message || "Terjadi kesalahan jaringan";
-    const message = data?.message ?? fallbackMessage;
+    const message = withFieldErrors(data?.message ?? fallbackMessage, data?.errors);
     return Promise.reject(
       new ApiError(
         status,
