@@ -4,6 +4,7 @@ import type {
   ChassisType,
   TruckFleetTireItem,
 } from "@/types/TireManagement/tires";
+import type { VehicleInspectionDto } from "@/types/apiDtos";
 import type { Notify } from "@/types/SparepartView";
 import type { PhysicalCheckItem } from "./physicalCheckTypes";
 
@@ -107,6 +108,10 @@ export interface UseVehicleInspectionProps {
     bapNumber: string,
     inspectionDate: string,
   ) => void;
+  /** Diisi = form mode revisi BAP yang sudah dikirim / disetujui */
+  revision?: VehicleInspectionDto;
+  /** Revisi tersimpan atau dibatalkan */
+  onRevisionDone?: () => void;
 }
 
 /** Seluruh isian form BAP untuk satu unit */

@@ -31,19 +31,31 @@ export const COMPONENT_CONDITION_OPTIONS: SegmentedOption<ComponentConditionStat
 ];
 
 /**
- * Daftar 12 item Tools, Perlengkapan, dan Masa Berlaku Dokumen Legalitas (Seksi 1)
+ * Daftar 14 item Tools, Perlengkapan, dan Dokumen Legalitas (Seksi 1); KIR untuk head dan sasis
  */
 export const INITIAL_TOOL_DOC_ITEMS: ToolDocItem[] = [
   { id: "doc-stnk", name: "STNK Asli", hasExpiryDate: false, status: null },
   {
     id: "doc-kir-card",
-    name: "Kartu Uji Berkala (KIR)",
+    name: "Kartu Uji Berkala (KIR) Head",
     hasExpiryDate: false,
     status: null,
   },
   {
     id: "doc-kir-paper",
-    name: "Kertas Hasil Uji KIR",
+    name: "Kertas Hasil Uji KIR Head",
+    hasExpiryDate: false,
+    status: null,
+  },
+  {
+    id: "doc-chassis-kir-card",
+    name: "Kartu Uji Berkala (KIR) Sasis",
+    hasExpiryDate: false,
+    status: null,
+  },
+  {
+    id: "doc-chassis-kir-paper",
+    name: "Kertas Hasil Uji KIR Sasis",
     hasExpiryDate: false,
     status: null,
   },

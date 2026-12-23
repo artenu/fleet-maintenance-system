@@ -38,27 +38,29 @@ export default function VehicleInspectionHeaderBanner({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="grid grid-cols-2 gap-3 items-end">
         <div className="w-full sm:w-56">
           <DateInput
             label="Tanggal Inspeksi Truk"
             value={inspectionDate}
             onChange={(e) => onChangeInspectionDate(e.target.value)}
             max={getTodayDateOnly()}
-            className="py-1.5 text-xs"
             required
+            className="h-9"
           />
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          icon={Printer}
-          onClick={onPrint}
-          className="text-xs font-bold">
-          Cetak Form A4
-        </Button>
+        <div className="">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            icon={Printer}
+            onClick={onPrint}
+            className="font-bold rounded-xl w-full h-9">
+            Cetak Form A4
+          </Button>
+        </div>
       </div>
     </div>
   );

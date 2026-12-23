@@ -14,6 +14,8 @@ export interface ConfirmationActionBarProps {
   onSaveDraft?: () => void;
   onSubmit: () => void;
   onReset: () => void;
+  /** Default "Kirim BAP"; mode revisi: "Simpan revisi" */
+  submitLabel?: string;
 }
 
 /**
@@ -27,6 +29,7 @@ export default function ConfirmationActionBar({
   onSaveDraft,
   onSubmit,
   onReset,
+  submitLabel = "Kirim BAP",
 }: ConfirmationActionBarProps) {
   const { canSubmitBap } = usePermissions();
   return (
@@ -91,7 +94,7 @@ export default function ConfirmationActionBar({
                 disabled={gaps.length > 0 || isSubmitted}
                 className="text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white px-5 py-2">
                 <FileCheck size={16} className="mr-1.5" />
-                {isSubmitted ? "BAP terkirim" : "Kirim BAP"}
+                {isSubmitted ? "BAP terkirim" : submitLabel}
               </Button>
             </>
           )}

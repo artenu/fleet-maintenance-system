@@ -1,5 +1,5 @@
 // src/utils/vehicleInspection/bapDocument.ts
-// Dokumen cetak BAP (A4): 12 tools, 50 komponen, 2 aki, temuan, dan tanda tangan
+// Dokumen cetak BAP (A4): 14 tools, 50 komponen, 2 aki, temuan, dan tanda tangan
 import type {
   BapDocument,
   BapDocumentRow,

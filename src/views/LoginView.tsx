@@ -1,5 +1,5 @@
 // src/views/LoginView.tsx
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import {
   AlertCircle,
   ClipboardCheck,
@@ -14,8 +14,9 @@ import {
 } from "lucide-react";
 import { Badge, Button, FormInput } from "@/components/common";
 import { useLoginMutation } from "@/hooks/mutations";
-import { useAuth } from "@/hooks/auth";
+import { useAuth, useLoginCooldown } from "@/hooks/auth";
 import { mapApiFieldErrors } from "@/lib/api-client";
+import { formatCountdown } from "@/utils/auth/formatCountdown";
 
 interface LoginViewProps {
   onLoginSuccess?: (userName: string, roleLabel: string) => void;
@@ -46,7 +47,7 @@ const APP_HIGHLIGHTS = [
     icon: ClipboardCheck,
     title: "Audit Bulanan 2-in-1 & BAP Digital",
     description:
-      "Penjadwalan audit 30 hari terpadu antara inspeksi ban dan Form Walkaround Surveyor 62 item lengkap dengan bukti foto.",
+      "Penjadwalan audit 30 hari terpadu antara inspeksi ban dan Form Walkaround Surveyor 64 item lengkap dengan bukti foto.",
   },
 ];
 
@@ -57,6 +58,7 @@ export default function LoginView({ onLoginSuccess }: LoginViewProps) {
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const { isLocked, remaining, startCooldown } = useLoginCooldown();
 
   const loginMutation = useLoginMutation({
     onSuccess: (response) => {
@@ -66,13 +68,21 @@ export default function LoginView({ onLoginSuccess }: LoginViewProps) {
       }
     },
     onError: (err) => {
+      if (err.status === 429) {
+        startCooldown(err.retryAfterSeconds);
+        setFormError(null);
+        return;
+      }
       setFormError(err.message);
       setFieldErrors(mapApiFieldErrors(err));
     },
   });
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isLocked) {
+      return;
+    }
     setFormError(null);
     setFieldErrors({});
     loginMutation.mutate({
@@ -80,6 +90,10 @@ export default function LoginView({ onLoginSuccess }: LoginViewProps) {
       password,
     });
   };
+
+  const displayedError = isLocked
+    ? `Terlalu banyak percobaan login. Coba lagi dalam ${formatCountdown(remaining)}`
+    : formError;
 
   return (
     <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 animate-in fade-in duration-200">
@@ -177,7 +191,7 @@ export default function LoginView({ onLoginSuccess }: LoginViewProps) {
             </p>
           </div>
 
-          {formError && (
+          {displayedError && (
             <div
               role="alert"
               className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
@@ -185,7 +199,9 @@ export default function LoginView({ onLoginSuccess }: LoginViewProps) {
                 size={16}
                 className="shrink-0 text-rose-600 mt-0.5"
               />
-              <span className="font-semibold leading-relaxed">{formError}</span>
+              <span className="font-semibold leading-relaxed">
+                {displayedError}
+              </span>
             </div>
           )}
 
@@ -245,9 +261,11 @@ export default function LoginView({ onLoginSuccess }: LoginViewProps) {
               size="lg"
               icon={LogIn}
               isLoading={loginMutation.isPending}
-              disabled={!email.trim() || !password}
+              disabled={isLocked || !email.trim() || !password}
               className="w-full">
-              Masuk ke Sistem
+              {isLocked
+                ? `Coba lagi dalam ${formatCountdown(remaining)}`
+                : "Masuk ke Sistem"}
             </Button>
           </form>
 

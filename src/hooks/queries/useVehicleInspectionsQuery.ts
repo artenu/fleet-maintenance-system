@@ -8,6 +8,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { vehicleInspectionService } from "@/services/vehicleInspectionService";
 import type { PaginatedResult } from "@/types/api";
 import type {
+  BapActivityDto,
   VehicleInspectionDto,
   VehicleInspectionStatusDto,
 } from "@/types/apiDtos";
@@ -38,5 +39,15 @@ export function useBapDraftQuery(
     queryFn: async () =>
       (await vehicleInspectionService.list(params)).items[0] ?? null,
     enabled: enabled && Boolean(vehicleId),
+  });
+}
+
+/** Riwayat aktivitas satu BAP (lama ➔ baru): siapa, role, kapan, alasan, perubahan */
+export function useBapActivityQuery(
+  id: string,
+): UseQueryResult<BapActivityDto[], ApiError> {
+  return useQuery<BapActivityDto[], ApiError>({
+    queryKey: queryKeys.vehicleInspections.activity(id),
+    queryFn: () => vehicleInspectionService.activity(id),
   });
 }

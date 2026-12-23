@@ -23,8 +23,10 @@ import {
   getUnsavedParts,
   toBapForm,
   toBapPayload,
+  toRevisionForm,
 } from "@/utils/vehicleInspection";
 import { useBapPersistence } from "./useBapPersistence";
+import { useBapRevision } from "./useBapRevision";
 
 const PHOTO_TYPES = new Set(["image/jpeg", "image/png"]);
 
@@ -44,6 +46,8 @@ export function useVehicleInspection({
   isApi,
   notify,
   onSubmitted,
+  revision,
+  onRevisionDone,
 }: UseVehicleInspectionProps) {
   const currentUser = useCurrentUser();
   const [activeTab, setActiveTab] = useState<InspectionTab>("HEADER");
@@ -61,8 +65,15 @@ export function useVehicleInspection({
     return buildBapHeader(truck, chassis, currentUser);
   };
 
+  const revisionApi = useBapRevision(revision ?? null, notify);
   const [form, setForm] = useState<BapFormState>(() =>
-    createBapForm(createHeader(initialUnitCode)),
+    revision
+      ? toRevisionForm(
+          revision,
+          createHeader(revision.vehicle.code),
+          revisionApi.originalPhotoUrl,
+        )
+      : createBapForm(createHeader(initialUnitCode)),
   );
   const { header } = form;
   const truck = truckList.find((item) => item.unitCode === header.unitCode);
@@ -78,6 +89,22 @@ export function useVehicleInspection({
     setForm(createBapForm(createHeader(unitCode)));
     setSubmittedNumber(null);
     bap.closeDraft();
+    setActiveTab("HEADER");
+  };
+
+  /** Mode revisi: kembali ke isi BAP semula, bukan form kosong */
+  const handleResetForm = () => {
+    if (!revision) {
+      startForm(header.unitCode);
+      return;
+    }
+    setForm(
+      toRevisionForm(
+        revision,
+        createHeader(revision.vehicle.code),
+        revisionApi.originalPhotoUrl,
+      ),
+    );
     setActiveTab("HEADER");
   };
 
@@ -178,6 +205,28 @@ export function useVehicleInspection({
     onSubmitted?.(header.unitCode, bapNumber, header.inspectionDate);
   };
 
+  /** Mode revisi: simpan dengan alasan; true = tersimpan */
+  const handleSaveRevision = async (reason: string): Promise<boolean> => {
+    const problem = getBapFormError(form, new Date());
+    if (problem) {
+      notify("warning", "Revisi belum bisa disimpan", problem);
+      return false;
+    }
+    const revised = await revisionApi.saveRevision(form, reason);
+    if (!revised) {
+      return false;
+    }
+    notify(
+      "success",
+      `${revised.inspectionNumber} direvisi`,
+      revision?.status === "APPROVED"
+        ? "Perlu disetujui ulang oleh Kepala Mekanik."
+        : "Perubahan tercatat di riwayat aktivitas.",
+    );
+    onRevisionDone?.();
+    return true;
+  };
+
   const handleSubmitInspection = async () => {
     const [gap] = getBapGaps(form);
     if (gap) {
@@ -238,12 +287,15 @@ export function useVehicleInspection({
     setOverallNotes: (overallNotes: string) => patchForm({ overallNotes }),
     metrics: getBapMetrics(form),
     submittedNumber,
-    isSaving: bap.isSaving,
-    draftNumber: bap.draft?.number ?? null,
-    resumableDraft: submittedNumber ? null : bap.resumableDraft,
+    isSaving: bap.isSaving || revisionApi.isSaving,
+    draftNumber: revision?.inspectionNumber ?? bap.draft?.number ?? null,
+    resumableDraft: submittedNumber || revision ? null : bap.resumableDraft,
+    revision: revision ?? null,
+    handleSaveRevision,
+    cancelRevision: () => onRevisionDone?.(),
     resumeDraft,
     handleSaveDraft,
     handleSubmitInspection,
-    handleResetForm: () => startForm(header.unitCode),
+    handleResetForm,
   };
 }
