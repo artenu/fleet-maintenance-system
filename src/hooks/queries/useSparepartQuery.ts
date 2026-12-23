@@ -17,6 +17,7 @@ import type {
   ItemPriceDto,
   PayablesSummaryDto,
   PurchaseOrderDto,
+  PurchaseRequestDto,
   PurchaseRecapDto,
   PurchaseSuggestionDto,
   ServicePlanDto,
@@ -103,6 +104,26 @@ export function usePurchaseOrdersQuery({
     queryFn: purchasingService.listOrders,
     refetchInterval: LIVE_REFETCH_MS,
     enabled,
+  });
+}
+
+export function usePurchaseRequestsQuery({
+  enabled = true,
+}: ApiQueryOptions = {}) {
+  return useQuery<PurchaseRequestDto[], ApiError>({
+    queryKey: queryKeys.purchasing.requests(),
+    queryFn: purchasingService.listRequests,
+    refetchInterval: LIVE_REFETCH_MS,
+    enabled,
+  });
+}
+
+/** Detail permintaan pembelian gudang */
+export function usePurchaseRequestQuery(id: string | null) {
+  return useQuery<PurchaseRequestDto, ApiError>({
+    queryKey: queryKeys.purchasing.request(id ?? ""),
+    queryFn: () => purchasingService.request(id ?? ""),
+    enabled: Boolean(id),
   });
 }
 

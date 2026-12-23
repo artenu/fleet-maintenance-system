@@ -59,6 +59,8 @@ const PERMISSION_ROLES = {
   /** Isi servis terakhir (sebelum aplikasi dipakai) & ubah interval */
   canRecordServiceHistory: MECHANIC_HEAD,
   canManageUsers: ADMIN,
+  /** Tier & pengali toleransi merk memengaruhi batas KM ban: hanya Admin */
+  canManageTireBrands: ADMIN,
   canViewActivityLog: [...ADMIN, ...MANAGEMENT],
 } satisfies Record<string, UserRole[]>;
 

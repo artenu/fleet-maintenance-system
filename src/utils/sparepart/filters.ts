@@ -42,7 +42,7 @@ export function filterStockItems(
     );
 }
 
-const ORDER_GROUPS: Record<Exclude<OrderFilter, "ALL" | "LATE">, string[]> = {
+const ORDER_GROUPS: Record<Exclude<OrderFilter, "ALL" | "LATE" | "TO_INVOICE">, string[]> = {
   REVIEW: ["DRAFT", "SUBMITTED", "REJECTED"],
   /** Antrian Finance: draft gudang belum diajukan, jadi tidak ikut */
   TO_APPROVE: ["SUBMITTED"],
@@ -50,12 +50,20 @@ const ORDER_GROUPS: Record<Exclude<OrderFilter, "ALL" | "LATE">, string[]> = {
   DONE: ["RECEIVED", "CLOSED", "CANCELLED"],
 };
 
+/** Barang sudah diterima gudang tapi tagihannya belum (semua) dicatat Finance */
+export function isAwaitingInvoice(order: PurchaseOrderDto): boolean {
+  return Number(order.totals?.uninvoicedAmount ?? 0) > 0;
+}
+
 export function orderMatches(order: PurchaseOrderDto, filter: OrderFilter): boolean {
   if (filter === "ALL") {
     return true;
   }
   if (filter === "LATE") {
     return order.isLate;
+  }
+  if (filter === "TO_INVOICE") {
+    return isAwaitingInvoice(order);
   }
   return ORDER_GROUPS[filter].includes(order.status);
 }

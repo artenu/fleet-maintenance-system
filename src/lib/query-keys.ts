@@ -109,6 +109,8 @@ export const queryKeys = {
     all: ["purchasing"] as const,
     orders: () => [...queryKeys.purchasing.all, "orders"] as const,
     order: (id: string) => [...queryKeys.purchasing.all, "order", id] as const,
+    requests: () => [...queryKeys.purchasing.all, "requests"] as const,
+    request: (id: string) => [...queryKeys.purchasing.all, "request", id] as const,
     suggestions: () => [...queryKeys.purchasing.all, "suggestions"] as const,
     invoices: () => [...queryKeys.purchasing.all, "invoices"] as const,
     payables: () => [...queryKeys.purchasing.all, "payables"] as const,

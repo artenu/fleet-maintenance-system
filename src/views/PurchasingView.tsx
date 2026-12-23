@@ -16,29 +16,41 @@ import {
   FinanceOrderModal,
   InvoiceDetailModal,
   InvoiceTable,
-  ItemFormModal,
   PayablesCards,
   PriceListTable,
   RecapPanel,
+  RequestInboxPanel,
   TireSalesPanel,
 } from "@/components/purchasing";
-import { ItemDetailModal, PageIntro, PurchaseOrderTable } from "@/components/sparepart";
+import { ItemDetailModal, ItemFormModal, PageIntro, PurchaseOrderTable } from "@/components/sparepart";
 import { usePermissions } from "@/hooks/auth";
 import {
   useInventoryItemsQuery,
   usePayablesSummaryQuery,
   usePurchaseOrdersQuery,
+  usePurchaseRequestsQuery,
   useSupplierInvoicesQuery,
 } from "@/hooks/queries";
 import { COMPANY_NAME } from "@/constants/company";
 import type { InvoiceFilter, Notify, OrderFilter, OrderGroupFilter, PurchasingTab } from "@/types/SparepartView";
-import { filterInvoices, filterOrders, filterStockItems, invoiceMatches, itemInGroup, orderInGroup, orderMatches } from "@/utils/sparepart";
+import {
+  filterInvoices,
+  filterOrders,
+  filterStockItems,
+  invoiceMatches,
+  isRequestInPurchasing,
+  itemInGroup,
+  orderInGroup,
+  isAwaitingInvoice,
+  orderMatches,
+} from "@/utils/sparepart";
 
 const ORDER_CHIPS: Array<{ id: OrderFilter; label: string }> = [
   { id: "ALL", label: "Semua" },
   { id: "TO_APPROVE", label: "Perlu disetujui" },
   { id: "WAITING", label: "Menunggu barang" },
   { id: "LATE", label: "Terlambat dikirim" },
+  { id: "TO_INVOICE", label: "Barang datang, belum ditagih" },
   { id: "DONE", label: "Selesai" },
 ];
 
@@ -56,15 +68,16 @@ const INVOICE_CHIPS: Array<{ id: InvoiceFilter; label: string; dot?: string }> =
   { id: "PAID", label: "Lunas" },
 ];
 
-/** Pembelian (Finance): setujui PO, tagihan & pembayaran, daftar harga, rekap */
+/** Pembelian (Finance): permintaan gudang ➔ PO, setujui PO, tagihan & pembayaran, daftar harga, rekap */
 export default function PurchasingView({ notify }: { notify: Notify }) {
   const { canManagePurchasing } = usePermissions();
   const orders = usePurchaseOrdersQuery();
+  const requests = usePurchaseRequestsQuery();
   const invoices = useSupplierInvoicesQuery();
   const payables = usePayablesSummaryQuery();
   const items = useInventoryItemsQuery();
 
-  const [tab, setTab] = useState<PurchasingTab>("orders");
+  const [tab, setTab] = useState<PurchasingTab>("requests");
   const [search, setSearch] = useState("");
   const [orderFilter, setOrderFilter] = useState<OrderFilter>("TO_APPROVE");
   const [invoiceFilter, setInvoiceFilter] = useState<InvoiceFilter>("ALL");
@@ -83,12 +96,22 @@ export default function PurchasingView({ notify }: { notify: Notify }) {
     return group === "ALL" ? allInvoices : allInvoices.filter((invoice) => orderIds.has(invoice.purchaseOrder.id));
   }, [allInvoices, groupOrders, group]);
   const groupItems = useMemo(() => allItems.filter((item) => itemInGroup(item, group)), [allItems, group]);
+  const openRequestCount = (requests.data ?? []).filter((request) => isRequestInPurchasing(request.status)).length;
   const reviewCount = allOrders.filter((order) => order.status === "SUBMITTED").length;
+  const toInvoiceCount = allOrders.filter(isAwaitingInvoice).length;
   const openInvoiceCount = allInvoices.filter((invoice) => invoice.status !== "PAID" && invoice.status !== "CANCELLED").length;
 
   const tabs: TabItem<PurchasingTab>[] = [
-    { id: "orders", label: `Purchase order (${reviewCount} perlu disetujui)` },
-    { id: "invoices", label: `Tagihan (${openInvoiceCount} belum lunas)` },
+    { id: "requests", label: "Permintaan gudang", counts: [{ value: openRequestCount, title: "perlu diproses", variant: "info" }] },
+    {
+      id: "orders",
+      label: "Purchase order",
+      counts: [
+        { value: reviewCount, title: "perlu disetujui", variant: "warning" },
+        { value: toInvoiceCount, title: "siap ditagih", variant: "info" },
+      ],
+    },
+    { id: "invoices", label: "Tagihan", counts: [{ value: openInvoiceCount, title: "belum lunas", variant: "danger" }] },
     { id: "prices", label: "Daftar harga" },
     { id: "sales", label: "Penjualan ban" },
     { id: "recap", label: "Rekap" },
@@ -118,7 +141,8 @@ export default function PurchasingView({ notify }: { notify: Notify }) {
   return (
     <Container className="flex flex-col gap-5 pb-12 animate-in fade-in duration-200">
       <PageIntro title="Pembelian">
-        PO dibuat gudang tanpa harga, lalu <strong className="text-slate-900">Kepala Finance</strong> mengisi harga & menyetujui. Tagihan
+        Gudang mengirim permintaan, Purchasing membuat PO ke supplier, lalu <strong className="text-slate-900">Kepala Finance</strong> mengisi
+        harga & menyetujui. Tagihan
         dicocokkan dengan PO dan barang yang diterima gudang; bayar sesuai jatuh tempo di tagihan supplier.
       </PageIntro>
 
@@ -126,7 +150,9 @@ export default function PurchasingView({ notify }: { notify: Notify }) {
 
       <Tabs items={tabs} activeId={tab} onChange={setTab} />
 
-      {tab !== "recap" && tab !== "sales" && (
+      {tab === "requests" && <RequestInboxPanel notify={notify} />}
+
+      {tab !== "recap" && tab !== "sales" && tab !== "requests" && (
         <>
           <div className="flex items-center justify-between gap-3">
             <div className="flex flex-1 items-center gap-3">

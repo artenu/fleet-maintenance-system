@@ -9,7 +9,7 @@ import {
   type FilterChipItem,
   type TabItem,
 } from "@/components/common";
-import { PurchaseNeedPanel, PurchaseOrdersPanel } from "@/components/sparepart";
+import { PurchaseNeedPanel, PurchaseOrdersPanel, PurchaseRequestsPanel } from "@/components/sparepart";
 import {
   TireActionDialogs,
   TireInventoryTable,
@@ -60,11 +60,9 @@ export default function TireInventoryView({
   const [tab, setTab] = useState<StockTab>("stock");
   const tabs: TabItem<StockTab>[] = [
     { id: "stock", label: "Stok ban" },
-    { id: "need", label: `Perlu dibeli (${purchase.needRows.length})` },
-    {
-      id: "orders",
-      label: `PO ban (${purchase.waitingCount} menunggu barang)`,
-    },
+    { id: "need", label: "Perlu dibeli", counts: [{ value: purchase.needRows.length, title: "barang", variant: "warning" }] },
+    { id: "requests", label: "Permintaan", counts: [{ value: purchase.requestActionCount, title: "perlu tindakan", variant: "danger" }] },
+    { id: "orders", label: "PO ban", counts: [{ value: purchase.waitingCount, title: "menunggu barang", variant: "info" }] },
   ];
 
   const readyTires = warehouseTires.filter(isStandbyTire);
@@ -138,6 +136,7 @@ export default function TireInventoryView({
         </>
       )}
       {tab === "need" && <PurchaseNeedPanel group="TIRE" notify={notify} />}
+      {tab === "requests" && <PurchaseRequestsPanel group="TIRE" notify={notify} />}
       {tab === "orders" && <PurchaseOrdersPanel group="TIRE" notify={notify} />}
 
       <TireActionDialogs

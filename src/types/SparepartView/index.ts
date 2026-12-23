@@ -9,13 +9,16 @@ export type Notify = (
 
 export type StockFilter = "ALL" | "LOW" | string;
 
-export type StockTab = "stock" | "need" | "orders";
+export type StockTab = "stock" | "need" | "requests" | "orders";
 
-export type PurchasingTab = "orders" | "invoices" | "prices" | "sales" | "recap";
+export type PurchasingTab = "requests" | "orders" | "invoices" | "prices" | "sales" | "recap";
 
 export type ServiceFilter = "ALL" | "OVERDUE" | "DUE_SOON" | "NO_RECORD" | "OK";
 
-export type OrderFilter = "ALL" | "REVIEW" | "TO_APPROVE" | "WAITING" | "LATE" | "DONE";
+export type OrderFilter = "ALL" | "REVIEW" | "TO_APPROVE" | "WAITING" | "LATE" | "TO_INVOICE" | "DONE";
+
+/** Filter permintaan pembelian: OPEN = menunggu / sebagian di-PO */
+export type RequestFilter = "ALL" | "DRAFT" | "OPEN" | "REJECTED" | "ORDERED" | "CANCELLED";
 
 export type InvoiceFilter = "ALL" | "OVERDUE" | "DUE_THIS_WEEK" | "ON_HOLD" | "PAID";
 

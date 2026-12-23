@@ -1,8 +1,18 @@
-// src/components/common/NumberInput.tsx
-import React from "react";
-import { formatThousand, parseThousand } from "@/utils/formatters";
+// src/components/forms/NumberInput.tsx
+import React, { useLayoutEffect, useRef, useState } from "react";
+import { formatThousand } from "@/utils/formatters";
+import {
+  caretAfterSignificant,
+  countSignificant,
+  formatNumberText,
+  parseNumberText,
+} from "@/utils/numberInput";
 import type { NumberInputProps } from "@/types/components/forms/formsTypes";
 
+/**
+ * Input angka berformat ribuan (1.234.567). Kursor tetap di tempatnya saat diketik,
+ * dan dengan allowDecimals koma dipakai sebagai desimal (1.234,5).
+ */
 export default function NumberInput({
   label,
   subLabel,
@@ -19,25 +29,42 @@ export default function NumberInput({
   readOnly,
   required,
   placeholder = "0",
+  onBlur,
   ...props
 }: NumberInputProps) {
-  // ✨ Derived State murni dari prop (Bebas useEffect, tanpa cascading render!)
-  const displayValue = formatThousand(value);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const pendingCaret = useRef<number | null>(null);
+  // teks yang sedang diketik; null = tampilkan dari value
+  const [draft, setDraft] = useState<string | null>(null);
+
+  // value diubah dari luar (mis. tombol reset): teks ketikan lama tidak berlaku lagi
+  const isDraftCurrent = draft !== null && parseNumberText(draft) === (value ?? 0);
+  const displayValue = isDraftCurrent ? draft : formatThousand(value);
+
+  useLayoutEffect(() => {
+    if (pendingCaret.current !== null && inputRef.current) {
+      inputRef.current.setSelectionRange(pendingCaret.current, pendingCaret.current);
+      pendingCaret.current = null;
+    }
+  });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawInput = e.target.value;
-
     if (rawInput === "") {
+      setDraft("");
       onChange(0);
       return;
     }
+    const caret = e.target.selectionStart ?? rawInput.length;
+    const text = formatNumberText(rawInput, allowDecimals);
+    pendingCaret.current = caretAfterSignificant(text, countSignificant(rawInput, caret));
+    setDraft(text);
+    onChange(parseNumberText(text));
+  };
 
-    const cleanNumbersOnly = allowDecimals
-      ? rawInput.replace(/[^0-9,.]/g, "")
-      : rawInput.replace(/\D/g, "");
-
-    const numericValue = parseThousand(cleanNumbersOnly);
-    onChange(numericValue);
+  const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    setDraft(null);
+    onBlur?.(e);
   };
 
   return (
@@ -66,10 +93,12 @@ export default function NumberInput({
         )}
 
         <input
+          ref={inputRef}
           type="text"
-          inputMode="numeric"
+          inputMode={allowDecimals ? "decimal" : "numeric"}
           value={displayValue}
           onChange={handleChange}
+          onBlur={handleBlur}
           disabled={disabled}
           readOnly={readOnly}
           placeholder={placeholder}
