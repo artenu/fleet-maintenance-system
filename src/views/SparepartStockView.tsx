@@ -18,6 +18,7 @@ import {
   PageIntro,
   PurchaseNeedPanel,
   PurchaseOrdersPanel,
+  PurchaseRequestsPanel,
   StockTable,
 } from "@/components/sparepart";
 import { usePermissions, useWarehouseDecision } from "@/hooks/auth";
@@ -39,7 +40,7 @@ export default function SparepartStockView({ notify }: { notify: Notify }) {
   const showPrices = permissions.canViewPurchasing;
   const items = useInventoryItemsQuery();
   const categories = useInventoryCategoriesQuery();
-  const { needRows, waitingCount } = usePurchaseGroup("PART", { enabled: permissions.canViewPurchaseOrders });
+  const { needRows, waitingCount, requestActionCount } = usePurchaseGroup("PART", { enabled: permissions.canViewPurchaseOrders });
 
   const [tab, setTab] = useState<StockTab>("stock");
   const [search, setSearch] = useState("");
@@ -53,11 +54,12 @@ export default function SparepartStockView({ notify }: { notify: Notify }) {
   const lowCount = allItems.filter((item) => item.stockStatus !== "OK").length;
   const outCount = allItems.filter((item) => item.stockStatus === "OUT_OF_STOCK").length;
   const tabs: TabItem<StockTab>[] = [
-    { id: "stock", label: `Stok (${allItems.length})` },
+    { id: "stock", label: "Stok", counts: [{ value: allItems.length, title: "barang" }] },
     ...(permissions.canViewPurchaseOrders
       ? [
-          { id: "need" as const, label: `Perlu dibeli (${needRows.length})` },
-          { id: "orders" as const, label: `Purchase order (${waitingCount} menunggu barang)` },
+          { id: "need" as const, label: "Perlu dibeli", counts: [{ value: needRows.length, title: "barang", variant: "warning" as const }] },
+          { id: "requests" as const, label: "Permintaan", counts: [{ value: requestActionCount, title: "perlu tindakan", variant: "danger" as const }] },
+          { id: "orders" as const, label: "Purchase order", counts: [{ value: waitingCount, title: "menunggu barang", variant: "info" as const }] },
         ]
       : []),
   ];
@@ -121,6 +123,7 @@ export default function SparepartStockView({ notify }: { notify: Notify }) {
       )}
 
       {tab === "need" && <PurchaseNeedPanel group="PART" notify={notify} />}
+      {tab === "requests" && <PurchaseRequestsPanel group="PART" notify={notify} />}
       {tab === "orders" && <PurchaseOrdersPanel group="PART" notify={notify} />}
 
       {selectedItemId && (

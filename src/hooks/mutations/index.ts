@@ -14,7 +14,9 @@ export {
   useReplaceTireMutation,
   useUnmountTireMutation,
   useRequestTireSaleMutation,
+  useSaveTireBrandMutation,
   type DisposeTireVariables,
+  type SaveTireBrandVariables,
 } from "./useTiresMutation";
 export * from "./useSparepartMutation";
 export * from "./useUsersMutation";

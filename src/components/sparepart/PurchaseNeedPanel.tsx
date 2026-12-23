@@ -1,11 +1,12 @@
 // src/components/sparepart/PurchaseNeedPanel.tsx
 import { useMemo, useState } from "react";
-import { ShoppingCart } from "lucide-react";
+import { ClipboardList } from "lucide-react";
 import { Button, DataStatus } from "@/components/common";
 import { usePermissions } from "@/hooks/auth";
 import { usePurchaseGroup } from "@/hooks/sparepart";
 import type { ItemGroup, Notify } from "@/types/SparepartView";
-import DraftOrderModal, { type DraftLine } from "./DraftOrderModal";
+import type { RequestLine } from "@/utils/sparepart";
+import PurchaseRequestModal from "./PurchaseRequestModal";
 import SuggestionTable from "./SuggestionTable";
 
 interface PurchaseNeedPanelProps {
@@ -14,8 +15,8 @@ interface PurchaseNeedPanelProps {
 }
 
 const FORMULA: Record<ItemGroup, string> = {
-  PART: "Usulan = (stok minimum − stok) + kebutuhan servis 30 hari − yang sudah dipesan, dibulatkan ke kemasan. Pilih barang lalu buat draft PO.",
-  TIRE: "Usulan = (stok minimum − ban siap pakai di gudang) + ban terpasang yang perlu segera diganti − yang sudah dipesan. Pilih ban lalu buat draft PO.",
+  PART: "Usulan = (stok minimum − stok) + kebutuhan servis 30 hari − yang sudah dipesan, dibulatkan ke kemasan. Pilih barang lalu kirim permintaan ke Purchasing.",
+  TIRE: "Usulan = (stok minimum − ban siap pakai di gudang) + ban terpasang yang perlu segera diganti − yang sudah dipesan. Pilih ban lalu kirim permintaan ke Purchasing.",
 };
 
 function toggled(current: Set<string>, id: string): Set<string> {
@@ -26,7 +27,7 @@ function toggled(current: Set<string>, id: string): Set<string> {
   return next;
 }
 
-/** Tab Perlu dibeli: usulan satu kelompok barang, pilih lalu jadikan draft PO */
+/** Tab Perlu dibeli: usulan satu kelompok barang, pilih lalu jadikan permintaan ke Purchasing */
 export default function PurchaseNeedPanel({ group, notify }: PurchaseNeedPanelProps) {
   const { canManageSparepartStock } = usePermissions();
   const { items, needRows, suggestionsQuery } = usePurchaseGroup(group);
@@ -34,7 +35,7 @@ export default function PurchaseNeedPanel({ group, notify }: PurchaseNeedPanelPr
   const [isDrafting, setIsDrafting] = useState(false);
 
   const pickedRows = useMemo(() => needRows.filter((row) => picked.has(row.item.id)), [needRows, picked]);
-  const draftLines: DraftLine[] = pickedRows.map((row) => ({ itemId: row.item.id, quantity: row.suggestedQuantity }));
+  const requestLines: RequestLine[] = pickedRows.map((row) => ({ itemId: row.item.id, quantity: row.suggestedQuantity }));
 
   const closeDraft = () => {
     setIsDrafting(false);
@@ -55,11 +56,11 @@ export default function PurchaseNeedPanel({ group, notify }: PurchaseNeedPanelPr
             {canManageSparepartStock && (
               <Button
                 variant="primary"
-                icon={ShoppingCart}
+                icon={ClipboardList}
                 className="shrink-0"
                 disabled={pickedRows.length === 0}
                 onClick={() => setIsDrafting(true)}>
-                Buat draft PO ({pickedRows.length})
+                Buat permintaan ({pickedRows.length})
               </Button>
             )}
           </div>
@@ -71,10 +72,10 @@ export default function PurchaseNeedPanel({ group, notify }: PurchaseNeedPanelPr
         </>
       )}
       {isDrafting && (
-        <DraftOrderModal
+        <PurchaseRequestModal
+          group={group}
           items={items}
-          initialLines={draftLines}
-          initialSupplierId={pickedRows.find((row) => row.lastSupplier)?.lastSupplier?.id}
+          initialLines={requestLines}
           notify={notify}
           onClose={closeDraft}
         />

@@ -12,7 +12,7 @@ import {
 } from "@/components/common";
 import type { PurchaseOrderDto } from "@/types/apiDtos";
 import { formatDayMonth, formatDayMonthYear } from "@/utils/dateLabels";
-import { PO_STATUS, describeDelivery, formatRupiah } from "@/utils/sparepart";
+import { PO_STATUS, describeDelivery, formatRupiah, isAwaitingInvoice } from "@/utils/sparepart";
 import StatusBadge from "./StatusBadge";
 
 interface PurchaseOrderTableProps {
@@ -45,9 +45,27 @@ function DeliveryCell({ order }: { order: PurchaseOrderDto }) {
   );
 }
 
+/** No. DO penerimaan terakhir; Finance juga melihat nilai yang belum ditagih */
+function LastReceiptCell({ order, showPrices }: { order: PurchaseOrderDto; showPrices: boolean }) {
+  if (!order.lastReceipt) {
+    return <span className="text-xs text-slate-400">Belum ada</span>;
+  }
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span className="text-sm font-bold text-slate-900">{order.lastReceipt.deliveryOrderNumber}</span>
+      <span className="text-xs text-slate-500">{formatDayMonthYear(order.lastReceipt.receivedDate)}</span>
+      {showPrices && isAwaitingInvoice(order) && (
+        <span className="text-xs font-bold text-amber-700">
+          Belum ditagih {formatRupiah(order.totals?.uninvoicedAmount ?? "0")}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /** Daftar PO dengan tanggal kirim diminta; harga hanya untuk Finance */
 export default function PurchaseOrderTable({ orders, showPrices, onSelect, onReceive }: PurchaseOrderTableProps) {
-  const columns = 5 + (showPrices ? 1 : 0) + (onReceive ? 1 : 0);
+  const columns = 6 + (showPrices ? 1 : 0) + (onReceive ? 1 : 0);
   return (
     <Table>
       <TableHeader>
@@ -55,6 +73,7 @@ export default function PurchaseOrderTable({ orders, showPrices, onSelect, onRec
           <TableHead className="px-5!">PO</TableHead>
           <TableHead>Supplier & barang</TableHead>
           <TableHead>Kirim diminta</TableHead>
+          <TableHead>DO terakhir</TableHead>
           {showPrices && <TableHead>Total</TableHead>}
           <TableHead>Status</TableHead>
           {onReceive && <TableHead />}
@@ -82,6 +101,9 @@ export default function PurchaseOrderTable({ orders, showPrices, onSelect, onRec
             </TableCell>
             <TableCell>
               <DeliveryCell order={order} />
+            </TableCell>
+            <TableCell>
+              <LastReceiptCell order={order} showPrices={showPrices} />
             </TableCell>
             {showPrices && (
               <TableCell className="text-sm font-bold text-slate-900">

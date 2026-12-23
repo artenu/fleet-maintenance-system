@@ -60,6 +60,11 @@ function LinesTable({ order, showPrices }: { order: PurchaseOrderDto; showPrices
                     Ban: {line.tires.map((tire) => `${tire.serialNumber}${describeReturn(tire)}`).join(", ")}
                   </span>
                 )}
+                {line.requests.length > 0 && (
+                  <span className="block text-xs text-slate-500">
+                    Dari {[...new Set(line.requests.map((request) => request.requestNumber))].join(", ")}
+                  </span>
+                )}
               </td>
               <td className="px-4 py-2">{formatQty(line.quantity, line.item.unit)}</td>
               <td className="px-4 py-2">

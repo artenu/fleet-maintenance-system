@@ -55,6 +55,8 @@ export interface ActivityDetailView {
 }
 
 const DETAIL_FACTS: Record<string, { label: string; format: (value: string | number) => string }> = {
+  poNumber: { label: "PO", format: String },
+  lineCount: { label: "Jumlah barang", format: String },
   grandTotal: { label: "Total", format: (value) => formatRupiah(Number(value)) },
   amount: { label: "Nominal", format: (value) => formatRupiah(Number(value)) },
   position: { label: "Posisi", format: String },
@@ -69,11 +71,26 @@ const DETAIL_FACTS: Record<string, { label: string; format: (value: string | num
   plannedDate: { label: "Rencana", format: (value) => formatDayMonthYear(String(value)) },
 };
 
+const LIST_FACTS: Record<string, string> = {
+  items: "Barang",
+  requestNumbers: "Dari permintaan",
+};
+
+/** Metadata berupa daftar teks (barang, nomor permintaan) ➔ satu baris dipisah koma */
+function toListFacts(metadata: Record<string, unknown>): ActivityFact[] {
+  return Object.entries(LIST_FACTS).flatMap(([key, label]) => {
+    const value = metadata[key];
+    const texts = Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : [];
+    return texts.length > 0 ? [{ label, value: texts.join(", ") }] : [];
+  });
+}
+
 function toFacts(metadata: Record<string, unknown>): ActivityFact[] {
   const facts = Object.entries(DETAIL_FACTS).flatMap(([key, { label, format }]) => {
     const value = metadata[key];
     return typeof value === "string" || typeof value === "number" ? [{ label, value: format(value) }] : [];
   });
+  facts.push(...toListFacts(metadata));
   return isUserRole(metadata.role) ? [...facts, { label: "Role", value: ROLE_LABELS[metadata.role] }] : facts;
 }
 

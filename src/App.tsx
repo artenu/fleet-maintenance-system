@@ -39,6 +39,7 @@ const LoginView = lazy(() => import("./views/LoginView"));
 const SparepartStockView = lazy(() => import("./views/SparepartStockView"));
 const PurchasingView = lazy(() => import("./views/PurchasingView"));
 const SuppliersView = lazy(() => import("./views/SuppliersView"));
+const TireBrandsView = lazy(() => import("./views/TireBrandsView"));
 const UserManagementView = lazy(() => import("./views/UserManagementView"));
 const WorkOrdersView = lazy(() => import("./views/WorkOrdersView"));
 const ServiceScheduleView = lazy(() => import("./views/ServiceScheduleView"));
@@ -410,6 +411,7 @@ function AuthenticatedWorkspace({
               <ServiceScheduleView notify={addToast} />
             )}
             {activeView === "suppliers" && <SuppliersView notify={addToast} />}
+            {activeView === "tire-brands" && <TireBrandsView notify={addToast} />}
             {activeView === "users" && <UserManagementView notify={addToast} />}
           </Suspense>
         </main>

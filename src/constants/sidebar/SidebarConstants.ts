@@ -11,6 +11,7 @@ import {
   Package,
   ShoppingCart,
   Store,
+  Tags,
   Clock,
   Users,
 } from "lucide-react";
@@ -138,6 +139,11 @@ export const getMasterDataSubMenus = (): TireSubMenuItemConfig[] => [
     label: "Suppliers",
     icon: Store,
   },
+  {
+    id: "tire-brands",
+    label: "Merk Ban",
+    icon: Tags,
+  },
 ];
 
 /**
@@ -170,6 +176,7 @@ export const VIEW_TITLES: Record<TireMaintenanceView, string> = {
   "work-orders": "Manajemen Armada • SPK / Work Order Bengkel",
   spareparts: "Inventory Management • Stok Sparepart & Purchase Order",
   suppliers: "Master Data • Suppliers",
+  "tire-brands": "Master Data • Merk Ban",
   purchasing: "Purchasing • Pembelian, Tagihan & Rekap",
   users: "Pengaturan • Manajemen Pengguna & Log Aktivitas",
   "service-schedule": "Inventory Management • Servis Berkala (PM) per Truk",

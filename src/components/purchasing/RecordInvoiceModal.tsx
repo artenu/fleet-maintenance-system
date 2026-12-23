@@ -22,7 +22,9 @@ const addDays = (date: string, days: number): string =>
 export default function RecordInvoiceModal({ order, notify, onClose }: RecordInvoiceModalProps) {
   const create = useCreateInvoiceMutation();
   const today = getTodayDateOnly();
-  const expected = Number(order.totals?.uninvoicedAmount ?? 0);
+  // dikunci saat modal dibuka: setelah simpan PO di-refresh (belum ditagih jadi 0)
+  // sebelum modal tertutup, jangan sampai muncul "Selisih" palsu
+  const [expected] = useState(() => Number(order.totals?.uninvoicedAmount ?? 0));
   const term = order.paymentTermDays ?? order.supplier.paymentTermDays ?? 0;
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [taxInvoiceNumber, setTaxInvoiceNumber] = useState("");
