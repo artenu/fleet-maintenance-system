@@ -1,6 +1,11 @@
 // src/components/vehicleInspection/BapFormPanel.tsx
+import { useState } from "react";
+import { ReasonModal } from "@/components/sparepart";
 import { useBapPrint, useVehicleInspection } from "@/hooks/inspection";
-import type { VehicleInspectionViewProps } from "@/types/VehicleInspection";
+import type {
+  UseVehicleInspectionProps,
+  VehicleInspectionViewProps,
+} from "@/types/VehicleInspection";
 import { formToBapDocument } from "@/utils/vehicleInspection";
 import BatteryCheckSection from "./BatteryCheckSection";
 import DriverPhotoConfirmation from "./DriverPhotoConfirmation";
@@ -8,6 +13,7 @@ import InspectionHeaderCard from "./InspectionHeaderCard";
 import PhysicalComponentsSection from "./PhysicalComponentsSection";
 import ToolsDocumentSection from "./ToolsDocumentSection";
 import {
+  BapRevisionBanner,
   BapSubmittedBanner,
   DraftResumeBanner,
   InspectionStepNavigation,
@@ -16,18 +22,22 @@ import {
   VehicleInspectionHeaderBanner,
 } from "./overview";
 
-/** Formulir BAP 5 langkah untuk satu unit */
+type BapFormPanelProps = VehicleInspectionViewProps &
+  Pick<UseVehicleInspectionProps, "revision" | "onRevisionDone">;
+
+/** Formulir BAP 5 langkah untuk satu unit; dengan `revision` = edit BAP yang sudah dikirim */
 export default function BapFormPanel({
   onNavigateToTireInspection,
   onNavigateToScheduling,
   ...props
-}: VehicleInspectionViewProps) {
+}: BapFormPanelProps) {
   const bap = useVehicleInspection(props);
+  const [isReasonOpen, setIsReasonOpen] = useState(false);
   const { headMechanicName, signerName, printBap } = useBapPrint(
     props.isApi,
     props.notify,
   );
-  const { form, activeTab, submittedNumber } = bap;
+  const { form, activeTab, submittedNumber, revision } = bap;
 
   const handlePrint = () =>
     printBap(
@@ -40,13 +50,28 @@ export default function BapFormPanel({
       }),
     );
 
+  const handleSaveRevision = async (reason: string) => {
+    const isSaved = await bap.handleSaveRevision(reason);
+    if (isSaved) {
+      setIsReasonOpen(false);
+    }
+  };
+
   return (
     <div className="space-y-5">
-      <MonthlyAuditProgressBanner
-        truck={bap.truck}
-        onNavigateToTireInspection={onNavigateToTireInspection}
-        onNavigateToScheduling={onNavigateToScheduling}
-      />
+      {revision ? (
+        <BapRevisionBanner
+          revision={revision}
+          isSaving={bap.isSaving}
+          onCancel={bap.cancelRevision}
+        />
+      ) : (
+        <MonthlyAuditProgressBanner
+          truck={bap.truck}
+          onNavigateToTireInspection={onNavigateToTireInspection}
+          onNavigateToScheduling={onNavigateToScheduling}
+        />
+      )}
       {bap.resumableDraft && (
         <DraftResumeBanner
           draft={bap.resumableDraft}
@@ -81,6 +106,7 @@ export default function BapFormPanel({
           onSelectTruck={bap.selectTruck}
           truckOptions={bap.truckOptions}
           onChangeHeader={bap.updateHeader}
+          isUnitLocked={Boolean(revision)}
         />
       )}
       {activeTab === "TOOLS" && (
@@ -122,10 +148,17 @@ export default function BapFormPanel({
           isSubmitted={Boolean(submittedNumber)}
           isSaving={bap.isSaving}
           onSaveDraft={
-            props.isApi ? () => void bap.handleSaveDraft() : undefined
+            props.isApi && !revision
+              ? () => void bap.handleSaveDraft()
+              : undefined
           }
-          onSubmit={() => void bap.handleSubmitInspection()}
+          onSubmit={
+            revision
+              ? () => setIsReasonOpen(true)
+              : () => void bap.handleSubmitInspection()
+          }
           onReset={bap.handleResetForm}
+          submitLabel={revision ? "Simpan revisi" : undefined}
         />
       )}
 
@@ -133,6 +166,24 @@ export default function BapFormPanel({
         activeTab={activeTab}
         onSelectTab={bap.setActiveTab}
       />
+
+      {revision && (
+        <ReasonModal
+          isOpen={isReasonOpen}
+          title={`Simpan revisi ${revision.inspectionNumber}?`}
+          description={
+            revision.status === "APPROVED"
+              ? "BAP ini sudah disetujui. Setelah revisi, Kepala Mekanik perlu menyetujui ulang."
+              : "Alasan akan tercatat di riwayat aktivitas BAP."
+          }
+          placeholder="Contoh: Salah input kondisi lampu rem"
+          confirmLabel="Simpan revisi"
+          confirmVariant="primary"
+          isPending={bap.isSaving}
+          onClose={() => setIsReasonOpen(false)}
+          onConfirm={(reason) => void handleSaveRevision(reason)}
+        />
+      )}
     </div>
   );
 }

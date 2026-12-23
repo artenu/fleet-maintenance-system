@@ -1,13 +1,11 @@
 // src/components/vehicleInspection/history/BapDetailModal.tsx
-import { Printer } from "lucide-react";
+import { useState } from "react";
+import { PencilLine, Printer } from "lucide-react";
 import { Button, Modal } from "@/components/common";
-import { LabeledValue, StatusBadge } from "@/components/sparepart";
+import { LabeledValue, ReasonModal, StatusBadge } from "@/components/sparepart";
 import { usePermissions } from "@/hooks/auth";
 import { useBapPrint } from "@/hooks/inspection";
-import {
-  useApproveBapMutation,
-  useRemoveBapDraftMutation,
-} from "@/hooks/mutations";
+import { useApproveBapMutation, useVoidBapMutation } from "@/hooks/mutations";
 import { resolveApiUrl } from "@/lib/api-client";
 import type { VehicleInspectionDto } from "@/types/apiDtos";
 import type { Notify } from "@/types/SparepartView";
@@ -17,24 +15,30 @@ import {
   formatDateTime,
   getFitnessStyle,
   inspectionToBapDocument,
+  isRevisableBap,
 } from "@/utils/vehicleInspection";
+import BapActivityTimeline from "./BapActivityTimeline";
 import BapDefectList from "./BapDefectList";
 
 interface BapDetailModalProps {
   inspection: VehicleInspectionDto;
   notify: Notify;
   onClose: () => void;
+  /** Buka form dalam mode revisi */
+  onEdit?: (inspection: VehicleInspectionDto) => void;
 }
 
-/** Detail satu BAP: hasil, temuan, foto supir, dan persetujuan Kepala Mekanik */
+/** Detail satu BAP: hasil, temuan, foto supir, riwayat, persetujuan, edit & hapus */
 export default function BapDetailModal({
   inspection,
   notify,
   onClose,
+  onEdit,
 }: BapDetailModalProps) {
   const { canApproveBap, canSubmitBap } = usePermissions();
   const approve = useApproveBapMutation();
-  const removeDraft = useRemoveBapDraftMutation();
+  const voidBap = useVoidBapMutation();
+  const [isVoidOpen, setIsVoidOpen] = useState(false);
   const photo = inspection.attachments.find(
     (file) => file.category === "BAP_DRIVER_PHOTO",
   );
@@ -46,6 +50,7 @@ export default function BapDetailModal({
     printBap(inspectionToBapDocument(inspection, photoUrl, signerName));
 
   const isDraft = inspection.status === "DRAFT";
+  const canEdit = canSubmitBap && onEdit && isRevisableBap(inspection);
 
   const handleApprove = () => {
     approve.mutate(inspection.id, {
@@ -58,15 +63,18 @@ export default function BapDetailModal({
     });
   };
 
-  const handleRemove = () => {
-    removeDraft.mutate(inspection.id, {
-      onSuccess: () => {
-        notify("success", `Draft ${number} dihapus`);
-        onClose();
+  const handleVoid = (reason: string) => {
+    voidBap.mutate(
+      { id: inspection.id, reason },
+      {
+        onSuccess: () => {
+          notify("success", `${number} dihapus`);
+          onClose();
+        },
+        onError: (error) =>
+          notify("warning", "BAP gagal dihapus", error.message),
       },
-      onError: (error) =>
-        notify("warning", "Draft gagal dihapus", error.message),
-    });
+    );
   };
 
   return (
@@ -78,12 +86,17 @@ export default function BapDetailModal({
       size="2xl"
       footer={
         <>
-          {isDraft && canSubmitBap && (
+          {canSubmitBap && (
+            <Button variant="danger" onClick={() => setIsVoidOpen(true)}>
+              {isDraft ? "Hapus draft" : "Hapus BAP"}
+            </Button>
+          )}
+          {canEdit && (
             <Button
-              variant="danger"
-              isLoading={removeDraft.isPending}
-              onClick={handleRemove}>
-              Hapus draft
+              variant="outline"
+              icon={PencilLine}
+              onClick={() => onEdit(inspection)}>
+              Edit BAP
             </Button>
           )}
           <Button variant="outline" icon={Printer} onClick={handlePrint}>
@@ -142,7 +155,27 @@ export default function BapDetailModal({
             className="max-h-72 w-full rounded-xl border border-slate-200 bg-slate-50 object-contain"
           />
         )}
+        <section className="space-y-2">
+          <h4 className="text-sm font-extrabold text-slate-900">
+            Riwayat Aktivitas
+          </h4>
+          <BapActivityTimeline inspectionId={inspection.id} />
+        </section>
       </div>
+      <ReasonModal
+        isOpen={isVoidOpen}
+        title={`Hapus ${number}?`}
+        description={
+          isDraft
+            ? undefined
+            : "BAP yang sudah dikirim akan dihapus. Jika ini satu-satunya BAP unit di bulan ini, bagian BAP audit bulanannya terbuka lagi."
+        }
+        placeholder="Contoh: BAP dobel, unit salah input"
+        confirmLabel={isDraft ? "Hapus draft" : "Hapus BAP"}
+        isPending={voidBap.isPending}
+        onClose={() => setIsVoidOpen(false)}
+        onConfirm={handleVoid}
+      />
     </Modal>
   );
 }

@@ -4,6 +4,7 @@ import type { AuditLogDto } from "@/types/apiDtos";
 import { ROLE_LABELS, type UserRole } from "@/types/auth/auth";
 import { formatDayMonthYear } from "@/utils/dateLabels";
 import { formatRupiah } from "@/utils/sparepart";
+import { toBapChangeRows, toBapFileLines, toBapNotes, type ChangeRow } from "@/utils/vehicleInspection";
 import { describeAction } from "./activityLabels";
 
 function isUserRole(value: unknown): value is UserRole {
@@ -39,46 +40,101 @@ function isFieldChange(value: unknown): value is FieldChange {
   return typeof value === "object" && value !== null && "from" in value && "to" in value;
 }
 
-/** "Role: Mekanik → Kepala Mekanik" */
-function describeUserChanges(changes: unknown): string {
-  if (!changes || typeof changes !== "object") {
-    return "";
-  }
-  return Object.entries(changes)
-    .filter(([key]) => key in USER_FIELDS)
-    .map(([key, value]) => {
-      const text = isFieldChange(value)
-        ? `${userValueText(value.from)} → ${userValueText(value.to)}`
-        : userValueText(value);
-      return `${USER_FIELDS[key]}: ${text}`;
-    })
-    .join(", ");
+export interface ActivityFact {
+  label: string;
+  value: string;
 }
 
-const DETAIL_FIELDS: Record<string, (value: string | number) => string> = {
-  reason: (value) => `Alasan: ${value}`,
-  grandTotal: (value) => `Total ${formatRupiah(Number(value))}`,
-  amount: (value) => formatRupiah(Number(value)),
-  position: (value) => `Posisi ${value}`,
-  destination: (value) => `Tujuan ${value}`,
-  disposition: (value) => (value === "SOLD" ? "Dijual" : "Dimusnahkan"),
-  physicalPercent: (value) => `Kondisi ${value}%`,
-  quantity: (value) => `Jumlah ${value}`,
-  readingKm: (value) => `${Number(value).toLocaleString("id-ID")} KM`,
-  plannedDate: (value) => `Rencana ${formatDayMonthYear(String(value))}`,
+/** Isi modal detail satu log; semua nilai sudah berupa teks yang mudah dibaca */
+export interface ActivityDetailView {
+  reason: string | null;
+  facts: ActivityFact[];
+  changes: ChangeRow[];
+  files: string[];
+  notes: string[];
+}
+
+const DETAIL_FACTS: Record<string, { label: string; format: (value: string | number) => string }> = {
+  grandTotal: { label: "Total", format: (value) => formatRupiah(Number(value)) },
+  amount: { label: "Nominal", format: (value) => formatRupiah(Number(value)) },
+  position: { label: "Posisi", format: String },
+  destination: { label: "Tujuan", format: String },
+  disposition: {
+    label: "Keputusan",
+    format: (value) => (value === "SOLD" ? "Dijual" : "Dimusnahkan"),
+  },
+  physicalPercent: { label: "Kondisi fisik", format: (value) => `${value}%` },
+  quantity: { label: "Jumlah", format: String },
+  readingKm: { label: "Odometer", format: (value) => `${Number(value).toLocaleString("id-ID")} KM` },
+  plannedDate: { label: "Rencana", format: (value) => formatDayMonthYear(String(value)) },
 };
 
-/** Rincian singkat dari metadata (alasan, total, posisi, …) */
-export function describeDetail(log: AuditLogDto): string {
-  const metadata: Record<string, unknown> = log.metadata;
-  const parts = Object.entries(DETAIL_FIELDS).flatMap(([key, format]) => {
+function toFacts(metadata: Record<string, unknown>): ActivityFact[] {
+  const facts = Object.entries(DETAIL_FACTS).flatMap(([key, { label, format }]) => {
     const value = metadata[key];
-    return typeof value === "string" || typeof value === "number"
-      ? [format(value)]
-      : [];
+    return typeof value === "string" || typeof value === "number" ? [{ label, value: format(value) }] : [];
   });
-  const newUserRole = isUserRole(metadata.role) ? ROLE_LABELS[metadata.role] : "";
-  return [...parts, newUserRole, describeUserChanges(metadata.changes)]
+  return isUserRole(metadata.role) ? [...facts, { label: "Role", value: ROLE_LABELS[metadata.role] }] : facts;
+}
+
+/** Perubahan data user: { role: { from, to } } ➔ baris Sebelum / Sesudah */
+function toUserChangeRows(changes: unknown): ChangeRow[] {
+  if (!changes || typeof changes !== "object" || Array.isArray(changes)) {
+    return [];
+  }
+  return Object.entries(changes)
+    .filter(([key, value]) => key in USER_FIELDS && isFieldChange(value))
+    .map(([key, value]) => {
+      const change = value as FieldChange;
+      return { label: USER_FIELDS[key], before: userValueText(change.from), after: userValueText(change.to) };
+    });
+}
+
+/** Data user yang diisi tanpa nilai lama (mis. saat user dibuat) */
+function toUserValueFacts(changes: unknown): ActivityFact[] {
+  if (!changes || typeof changes !== "object" || Array.isArray(changes)) {
+    return [];
+  }
+  return Object.entries(changes)
+    .filter(([key, value]) => key in USER_FIELDS && !isFieldChange(value))
+    .map(([key, value]) => ({ label: USER_FIELDS[key], value: userValueText(value) }));
+}
+
+export function toActivityDetailView(log: AuditLogDto): ActivityDetailView {
+  const metadata: Record<string, unknown> = log.metadata;
+  const isBap = log.action.startsWith("bap.");
+  return {
+    reason: typeof metadata.reason === "string" && metadata.reason ? metadata.reason : null,
+    facts: [...toFacts(metadata), ...toUserValueFacts(metadata.changes)],
+    changes: isBap ? toBapChangeRows(metadata.changes) : toUserChangeRows(metadata.changes),
+    files: isBap ? toBapFileLines(metadata) : [],
+    notes: isBap ? toBapNotes(metadata) : [],
+  };
+}
+
+/** Ringkasan satu baris untuk tabel; rincian lengkap ada di modal */
+export function describeDetailSummary(log: AuditLogDto): string {
+  const view = toActivityDetailView(log);
+  return [
+    view.reason ? `Alasan: ${view.reason}` : "",
+    ...view.facts.slice(0, 2).map((fact) => `${fact.label}: ${fact.value}`),
+    view.changes.length > 0 ? `${view.changes.length} perubahan` : "",
+    view.files.length > 0 ? `${view.files.length} lampiran` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** Rincian lengkap dalam satu baris teks (unduhan CSV) */
+export function describeDetail(log: AuditLogDto): string {
+  const view = toActivityDetailView(log);
+  return [
+    view.reason ? `Alasan: ${view.reason}` : "",
+    ...view.facts.map((fact) => `${fact.label}: ${fact.value}`),
+    ...view.changes.map((row) => `${row.label}: ${row.before} → ${row.after}`),
+    view.files.length > 0 ? `Lampiran: ${view.files.join(", ")}` : "",
+    ...view.notes,
+  ]
     .filter(Boolean)
     .join(" · ");
 }

@@ -11,7 +11,9 @@ import type {
   PaginationMeta,
 } from "@/types/api";
 import type {
+  BapActivityDto,
   CreateVehicleInspectionDto,
+  ReviseVehicleInspectionDto,
   UpdateVehicleInspectionDto,
   VehicleInspectionDto,
   VehicleInspectionStatusDto,
@@ -76,8 +78,40 @@ export const vehicleInspectionService = {
     return null;
   },
 
-  async removeAttachment(id: string, attachmentId: string): Promise<null> {
-    await apiClient.delete(`${BASE}/${id}/attachments/${attachmentId}`);
+  /** reason wajib jika BAP sudah disubmit */
+  async removeAttachment(
+    id: string,
+    attachmentId: string,
+    reason?: string,
+  ): Promise<null> {
+    await apiClient.delete(`${BASE}/${id}/attachments/${attachmentId}`, {
+      data: reason ? { reason } : undefined,
+    });
     return null;
+  },
+
+  /** Edit BAP yang sudah SUBMITTED/APPROVED (APPROVED kembali ke SUBMITTED) */
+  async revise(
+    id: string,
+    payload: ReviseVehicleInspectionDto,
+  ): Promise<VehicleInspectionDto> {
+    const response = await apiClient.post<
+      ApiSuccessResponse<VehicleInspectionDto>
+    >(`${BASE}/${id}/revise`, payload);
+    return unwrapApiData(response);
+  },
+
+  /** Hapus seluruh BAP, status apa pun */
+  async voidBap(id: string, reason: string): Promise<null> {
+    await apiClient.post(`${BASE}/${id}/void`, { reason });
+    return null;
+  },
+
+  /** Riwayat aktivitas, lama ➔ baru */
+  async activity(id: string): Promise<BapActivityDto[]> {
+    const response = await apiClient.get<ApiSuccessResponse<BapActivityDto[]>>(
+      `${BASE}/${id}/activity`,
+    );
+    return unwrapApiData(response);
   },
 };

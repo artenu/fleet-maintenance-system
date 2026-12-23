@@ -7,7 +7,10 @@ import {
   type FilterChipItem,
 } from "@/components/common";
 import { BAP_PAGE_SIZE, useVehicleInspectionsQuery } from "@/hooks/queries";
-import type { VehicleInspectionStatusDto } from "@/types/apiDtos";
+import type {
+  VehicleInspectionDto,
+  VehicleInspectionStatusDto,
+} from "@/types/apiDtos";
 import type { Notify } from "@/types/SparepartView";
 import BapDetailModal from "./BapDetailModal";
 import BapHistoryTable from "./BapHistoryTable";
@@ -21,8 +24,17 @@ const FILTERS: FilterChipItem<BapFilter>[] = [
   { id: "DRAFT", label: "Draft" },
 ];
 
-/** Tab Riwayat BAP: lihat hasil dan setujui */
-export default function BapHistoryPanel({ notify }: { notify: Notify }) {
+interface BapHistoryPanelProps {
+  notify: Notify;
+  /** Buka form dalam mode revisi */
+  onEdit?: (inspection: VehicleInspectionDto) => void;
+}
+
+/** Tab Riwayat BAP: lihat hasil, setujui, edit, dan hapus */
+export default function BapHistoryPanel({
+  notify,
+  onEdit,
+}: BapHistoryPanelProps) {
   const [filter, setFilter] = useState<BapFilter>("ALL");
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -73,6 +85,14 @@ export default function BapHistoryPanel({ notify }: { notify: Notify }) {
           inspection={selected}
           notify={notify}
           onClose={() => setSelectedId(null)}
+          onEdit={
+            onEdit
+              ? (inspection) => {
+                  setSelectedId(null);
+                  onEdit(inspection);
+                }
+              : undefined
+          }
         />
       )}
     </div>

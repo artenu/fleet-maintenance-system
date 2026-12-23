@@ -12,6 +12,8 @@ interface InspectionHeaderCardProps {
   truckOptions: Array<{ value: string; label: string; subLabel?: string }>;
   onSelectTruck: (unitCode: string) => void;
   onChangeHeader: (patch: Partial<VehicleInspectionHeader>) => void;
+  /** Mode revisi: unit BAP tidak bisa diganti */
+  isUnitLocked?: boolean;
 }
 
 export default function InspectionHeaderCard({
@@ -19,6 +21,7 @@ export default function InspectionHeaderCard({
   truckOptions,
   onSelectTruck,
   onChangeHeader,
+  isUnitLocked = false,
 }: InspectionHeaderCardProps) {
   const hasChassis = Boolean(header.chassisCode);
   const inspector = formatInspector(header.inspectorName, header.inspectorNik);
@@ -59,7 +62,12 @@ export default function InspectionHeaderCard({
             value={header.unitCode}
             onChange={(e) => onSelectTruck(e.target.value)}
             options={truckOptions}
-            helperText="Auto-detect data unit, sasis aktif, dan supir batangan dari database"
+            disabled={isUnitLocked}
+            helperText={
+              isUnitLocked
+                ? "Unit BAP yang direvisi tidak bisa diganti"
+                : "Auto-detect data unit, sasis aktif, dan supir batangan dari database"
+            }
             required
           />
         </div>

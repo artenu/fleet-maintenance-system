@@ -999,7 +999,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Daftar 62 item Form Pengecekan Unit PT ALN (12 tools/dokumen + 50 komponen fisik) */
+        /** Daftar 64 item Form Pengecekan Unit PT ALN (14 tools/dokumen, KIR head & sasis + 50 komponen fisik) */
         get: operations["VehicleInspectionsController_checklist"];
         put?: never;
         post?: never;
@@ -1054,7 +1054,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Submit BAP: wajib 62 item + aki + foto pengemudi (SOP); menghitung Fit for Dispatch dan menyelesaikan bagian BAP audit bulanan */
+        /** Submit BAP: wajib 64 item + aki + foto pengemudi (SOP); menghitung Fit for Dispatch dan menyelesaikan bagian BAP audit bulanan */
         post: operations["VehicleInspectionsController_submit"];
         delete?: never;
         options?: never;
@@ -1078,6 +1078,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vehicle-inspections/{id}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Riwayat BAP (lama → baru): siapa (nama & role), kapan, alasan, dan nilai yang berubah */
+        get: operations["VehicleInspectionsController_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vehicle-inspections/{id}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Edit BAP yang sudah SUBMITTED/APPROVED (wajib alasan)
+         * @description BAP tetap wajib lengkap (64 item, nomor seri aki). BAP APPROVED kembali ke SUBMITTED dan perlu disetujui ulang. Waktu inspeksi tidak boleh pindah bulan. Nilai lama → baru tercatat di riwayat.
+         */
+        post: operations["VehicleInspectionsController_revise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vehicle-inspections/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hapus seluruh BAP (status apa pun, wajib alasan)
+         * @description Soft delete. Jika ini satu-satunya BAP final di audit bulanan, bagian BAP audit tersebut dibuka lagi.
+         */
+        post: operations["VehicleInspectionsController_voidBap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vehicle-inspections/{id}/attachments/{attachmentId}": {
         parameters: {
             query?: never;
@@ -1088,7 +1145,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Hapus foto/dokumen dari BAP yang masih DRAFT */
+        /**
+         * Hapus foto/dokumen dari BAP
+         * @description DRAFT: tanpa alasan. SUBMITTED/APPROVED: wajib `reason`, foto pengemudi terakhir tidak bisa dihapus, BAP APPROVED kembali ke SUBMITTED.
+         */
         delete: operations["VehicleInspectionsController_removeAttachment"];
         options?: never;
         head?: never;
@@ -2880,7 +2940,7 @@ export interface components {
             status: "DRAFT" | "SUBMITTED" | "APPROVED";
             /** @description Item checklist yang sudah diisi */
             filledItemCount: number;
-            /** @example 62 */
+            /** @example 64 */
             totalItemCount: number;
         };
         MonthlyAuditResponseDto: {
@@ -3042,7 +3102,7 @@ export interface components {
             hasDriverPhoto: boolean;
             attachments: components["schemas"]["AttachmentResponseDto"][];
             items: components["schemas"]["InspectionItemResponseDto"][];
-            /** @example 62 */
+            /** @example 64 */
             totalChecklistItems: number;
             /** Format: date-time */
             submittedAt: string | null;
@@ -3089,7 +3149,7 @@ export interface components {
             /** @example Slamet Riyadi */
             mechanicName?: string;
             battery?: components["schemas"]["BatteryChecksDto"];
-            /** @description Boleh sebagian saat DRAFT; wajib lengkap 62 item saat submit */
+            /** @description Boleh sebagian saat DRAFT; wajib lengkap 64 item saat submit */
             items?: components["schemas"]["InspectionItemDto"][];
             overallNotes?: string;
             /** @description Lampiran baru (hasil POST /attachments): BAP_DRIVER_PHOTO (SOP, wajib ≥1 sebelum submit) / BAP_DOCUMENT. Ditambahkan ke lampiran yang sudah ada */
@@ -3115,7 +3175,7 @@ export interface components {
             /** @example Slamet Riyadi */
             mechanicName?: string;
             battery?: components["schemas"]["BatteryChecksDto"];
-            /** @description Boleh sebagian saat DRAFT; wajib lengkap 62 item saat submit */
+            /** @description Boleh sebagian saat DRAFT; wajib lengkap 64 item saat submit */
             items?: components["schemas"]["InspectionItemDto"][];
             overallNotes?: string;
             /** @description Lampiran baru (hasil POST /attachments): BAP_DRIVER_PHOTO (SOP, wajib ≥1 sebelum submit) / BAP_DOCUMENT. Ditambahkan ke lampiran yang sudah ada */
@@ -3126,6 +3186,84 @@ export interface components {
              * @example 2026-12-17T05:30:00.000Z
              */
             expectedUpdatedAt?: string;
+        };
+        BapChangeDto: {
+            /** @example items.light-brake.condition */
+            field: string;
+            /** @example Lampu Rem · Kondisi */
+            label: string;
+            /** @example B */
+            before: (string | number | boolean) | null;
+            /** @example RB */
+            after: (string | number | boolean) | null;
+        };
+        BapActivityDto: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description bap.create · bap.update · bap.submit · bap.approve · bap.revise · bap.attachment_remove · bap.void · bap.delete_draft
+             * @example bap.revise
+             */
+            action: string;
+            /** @example Eko Wahyudi */
+            actorName: string | null;
+            /** @example MECHANIC */
+            actorRole: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            reason: string | null;
+            statusBefore: components["schemas"]["VehicleInspectionStatus"] | null;
+            statusAfter: components["schemas"]["VehicleInspectionStatus"] | null;
+            changes: components["schemas"]["BapChangeDto"][];
+            /** @description Nama file lampiran yang ditambahkan */
+            attachmentsAdded: string[];
+            /** @description Nama file lampiran yang dihapus */
+            attachmentsRemoved: string[];
+        };
+        ReviseVehicleInspectionDto: {
+            /**
+             * Format: uuid
+             * @description Default: sasis yang sedang digandeng truk
+             */
+            chassisId?: string;
+            /**
+             * Format: date-time
+             * @description Default: sekarang
+             */
+            inspectedAt?: string;
+            /** @example 146250 */
+            odometerKm?: number;
+            /** @example Pool Cakung - Jakarta Timur */
+            locationName?: string;
+            /** @example Rudi Hartono */
+            driverName?: string;
+            /** @example Slamet Riyadi */
+            mechanicName?: string;
+            battery?: components["schemas"]["BatteryChecksDto"];
+            /** @description Boleh sebagian saat DRAFT; wajib lengkap 64 item saat submit */
+            items?: components["schemas"]["InspectionItemDto"][];
+            overallNotes?: string;
+            /** @description Lampiran baru (hasil POST /attachments): BAP_DRIVER_PHOTO (SOP, wajib ≥1 sebelum submit) / BAP_DOCUMENT. Ditambahkan ke lampiran yang sudah ada */
+            attachmentIds?: string[];
+            /**
+             * Format: date-time
+             * @description `updatedAt` data saat form dibuka. Jika data sudah diubah orang lain sejak itu → 409.
+             * @example 2026-12-17T05:30:00.000Z
+             */
+            expectedUpdatedAt?: string;
+            /** @example Salah input kondisi lampu rem */
+            reason: string;
+        };
+        BapReasonDto: {
+            /** @example Salah input kondisi lampu rem */
+            reason: string;
+        };
+        RemoveBapAttachmentDto: {
+            /**
+             * @description Wajib jika BAP sudah SUBMITTED/APPROVED
+             * @example Foto buram, diganti foto baru
+             */
+            reason?: string;
         };
         /** @enum {string} */
         ServiceTarget: "TRACTOR_HEAD" | "CHASSIS";
@@ -6356,6 +6494,75 @@ export interface operations {
             };
         };
     };
+    VehicleInspectionsController_activity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BapActivityDto"][];
+                };
+            };
+        };
+    };
+    VehicleInspectionsController_revise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviseVehicleInspectionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleInspectionResponseDto"];
+                };
+            };
+        };
+    };
+    VehicleInspectionsController_voidBap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BapReasonDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     VehicleInspectionsController_removeAttachment: {
         parameters: {
             query?: never;
@@ -6366,7 +6573,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveBapAttachmentDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
