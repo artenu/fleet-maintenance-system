@@ -12,6 +12,7 @@ export type AtmsSyncRunDto = Schemas["AtmsSyncRunDto"];
 export type OdometerSourceDto = Schemas["OdometerSource"];
 
 export type TireDto = Schemas["TireResponseDto"];
+export type UpdateTireDto = Schemas["UpdateTireDto"];
 export type TireEventDto = Schemas["TireEventResponseDto"];
 export type TireStatusCountsDto = Schemas["TireStatusCountsDto"];
 export type RequestTireSaleDto = Schemas["RequestTireSaleDto"];
@@ -29,6 +30,7 @@ export type MechanicOverrideDto = Schemas["MechanicOverrideDto"];
 export type CreateTireInspectionDto = Schemas["CreateTireInspectionDto"];
 export type TireInspectionDto = Schemas["TireInspectionResponseDto"];
 export type UnitRefDto = Schemas["UnitRefDto"];
+export type RetreadStatus = Schemas["RetreadStatus"];
 
 export type MonthlyAuditDto = Schemas["MonthlyAuditResponseDto"];
 export type ComplianceItemDto = Schemas["ComplianceItemDto"];
