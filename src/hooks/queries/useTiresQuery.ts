@@ -65,3 +65,13 @@ export function useLatestTireInspectionQuery(tireId: string | null) {
     enabled: tireId !== null,
   });
 }
+
+/** Satu ban, selalu data terbaru (form edit butuh updatedAt) */
+export function useTireQuery(tireId: string | null) {
+  return useQuery<TireDto, ApiError>({
+    queryKey: queryKeys.tires.detail(tireId ?? ""),
+    queryFn: () => tireService.get(tireId ?? ""),
+    enabled: tireId !== null,
+    staleTime: 0,
+  });
+}

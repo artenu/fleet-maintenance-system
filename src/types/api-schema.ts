@@ -2548,6 +2548,8 @@ export interface components {
             saleRequestNote: string | null;
             /** @description PO vulkanisir yang masih berjalan untuk ban ini */
             retreadOrder: components["schemas"]["RetreadOrderRefDto"] | null;
+            /** @description Ban masuk lewat penerimaan barang (PO): harga, supplier, dan tanggal beli mengikuti PO dan tidak bisa diedit */
+            fromPurchaseOrder: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -2669,11 +2671,26 @@ export interface components {
             /** @example PT Boxer (Karet Medan) */
             supplierName?: string;
             /**
+             * @description Default: hari ini (acuan expired 5 tahun)
+             * @example 2026-11-25
+             */
+            warehouseEntryDate?: string;
+            /**
              * Format: date-time
              * @description `updatedAt` data saat form dibuka. Jika data sudah diubah orang lain sejak itu → 409.
              * @example 2026-12-17T05:30:00.000Z
              */
             expectedUpdatedAt?: string;
+            /**
+             * @description Koreksi status vulkanisir; wajib disertai reason
+             * @enum {string}
+             */
+            retreadStatus?: "R0" | "R1" | "R2" | "R3";
+            /**
+             * @description Wajib bila status vulkanisir atau tanggal masuk gudang diubah. Tercatat di log aktivitas.
+             * @example Salah input saat pendataan awal: ban sudah 1x vulkanisir
+             */
+            reason?: string;
         };
         MountTireDto: {
             /**

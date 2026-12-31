@@ -27,6 +27,7 @@ import type {
   TireInspectionDto,
   TireStatusCountsDto,
   UnmountTireDto,
+  UpdateTireDto,
 } from "@/types/apiDtos";
 import type { TireLifecycleLocationStatus } from "@/types/TireLifecycleView";
 import { fetchAllPages } from "./fetchAllPages";
@@ -103,6 +104,23 @@ export const tireService = {
 
   override: (tireId: string, payload: MechanicOverrideDto) =>
     postTireAction(tireId, "override", payload),
+
+  /** Data terbaru satu ban (untuk form edit) */
+  async get(tireId: string): Promise<TireDto> {
+    const response = await apiClient.get<ApiSuccessResponse<TireDto>>(
+      `/tires/${tireId}`,
+    );
+    return unwrapApiData(response);
+  },
+
+  /** Koreksi data ban; status vulkanisir & tgl masuk gudang wajib alasan */
+  async update(tireId: string, payload: UpdateTireDto): Promise<TireDto> {
+    const response = await apiClient.patch<ApiSuccessResponse<TireDto>>(
+      `/tires/${tireId}`,
+      payload,
+    );
+    return unwrapApiData(response);
+  },
 
   async inspect(
     tireId: string,

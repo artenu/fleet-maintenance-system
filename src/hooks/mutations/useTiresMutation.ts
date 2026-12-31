@@ -18,6 +18,7 @@ import type {
   TireBrandDto,
   TireDto,
   UnmountTireDto,
+  UpdateTireDto,
 } from "@/types/apiDtos";
 
 export interface DisposeTireVariables {
@@ -36,12 +37,28 @@ export interface SaveTireBrandVariables {
   payload: CreateTireBrandDto;
 }
 
+export interface UpdateTireVariables {
+  tireId: string;
+  payload: UpdateTireDto;
+}
+
+interface TireVariables<TPayload> {
+  tireId: string;
+  payload: TPayload;
+}
+
+type WithPhotos<TPayload> = Omit<TPayload, "attachmentIds"> & {
+  photos: File[];
+};
+
 /** Admin: tambah / ubah merk ban. Batas KM ban & analitik CPK ikut berubah */
 export function useSaveTireBrandMutation() {
   const queryClient = useQueryClient();
   return useMutation<TireBrandDto, ApiError, SaveTireBrandVariables>({
     mutationFn: ({ id, payload }) =>
-      id ? tireService.updateBrand(id, payload) : tireService.createBrand(payload),
+      id
+        ? tireService.updateBrand(id, payload)
+        : tireService.createBrand(payload),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: queryKeys.tires.all }),
   });
@@ -71,15 +88,6 @@ export function useDisposeTireMutation() {
     },
   });
 }
-
-interface TireVariables<TPayload> {
-  tireId: string;
-  payload: TPayload;
-}
-
-type WithPhotos<TPayload> = Omit<TPayload, "attachmentIds"> & {
-  photos: File[];
-};
 
 /** Aksi bengkel mengubah ban, kondisi armada, dan (untuk inspeksi) audit bulanan */
 function useTireWorkshopMutation<TPayload, TResult>(
@@ -145,3 +153,12 @@ export const useInspectTireMutation = () =>
         ),
       }),
   );
+
+export function useUpdateTireMutation() {
+  const queryClient = useQueryClient();
+  return useMutation<TireDto, ApiError, UpdateTireVariables>({
+    mutationFn: ({ tireId, payload }) => tireService.update(tireId, payload),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.tires.all }),
+  });
+}

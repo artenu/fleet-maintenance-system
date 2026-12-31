@@ -12,11 +12,13 @@ export {
   useMoveTireMutation,
   useOverrideTireMutation,
   useReplaceTireMutation,
+  useUpdateTireMutation,
   useUnmountTireMutation,
   useRequestTireSaleMutation,
   useSaveTireBrandMutation,
   type DisposeTireVariables,
   type SaveTireBrandVariables,
+  type UpdateTireVariables,
 } from "./useTiresMutation";
 export * from "./useSparepartMutation";
 export * from "./useUsersMutation";

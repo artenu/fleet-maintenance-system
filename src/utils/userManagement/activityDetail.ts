@@ -4,6 +4,7 @@ import type { AuditLogDto } from "@/types/apiDtos";
 import { ROLE_LABELS, type UserRole } from "@/types/auth/auth";
 import { formatDayMonthYear } from "@/utils/dateLabels";
 import { formatRupiah } from "@/utils/sparepart";
+import { toTireChangeRows } from "@/utils/tireEdit";
 import { toBapChangeRows, toBapFileLines, toBapNotes, type ChangeRow } from "@/utils/vehicleInspection";
 import { describeAction } from "./activityLabels";
 
@@ -55,6 +56,7 @@ export interface ActivityDetailView {
 }
 
 const DETAIL_FACTS: Record<string, { label: string; format: (value: string | number) => string }> = {
+  serialNumber: { label: "Nomor seri", format: String },
   poNumber: { label: "PO", format: String },
   lineCount: { label: "Jumlah barang", format: String },
   grandTotal: { label: "Total", format: (value) => formatRupiah(Number(value)) },
@@ -117,13 +119,24 @@ function toUserValueFacts(changes: unknown): ActivityFact[] {
     .map(([key, value]) => ({ label: USER_FIELDS[key], value: userValueText(value) }));
 }
 
+/** Format perubahan berbeda per jenis log: BAP & ban berupa daftar, user berupa objek */
+function toChangeRows(log: AuditLogDto, changes: unknown): ChangeRow[] {
+  if (log.action.startsWith("bap.")) {
+    return toBapChangeRows(changes);
+  }
+  if (log.action === "tire.update") {
+    return toTireChangeRows(changes);
+  }
+  return toUserChangeRows(changes);
+}
+
 export function toActivityDetailView(log: AuditLogDto): ActivityDetailView {
   const metadata: Record<string, unknown> = log.metadata;
   const isBap = log.action.startsWith("bap.");
   return {
     reason: typeof metadata.reason === "string" && metadata.reason ? metadata.reason : null,
     facts: [...toFacts(metadata), ...toUserValueFacts(metadata.changes)],
-    changes: isBap ? toBapChangeRows(metadata.changes) : toUserChangeRows(metadata.changes),
+    changes: toChangeRows(log, metadata.changes),
     files: isBap ? toBapFileLines(metadata) : [],
     notes: isBap ? toBapNotes(metadata) : [],
   };
