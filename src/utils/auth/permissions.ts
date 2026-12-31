@@ -14,6 +14,9 @@ const WRITE_OFF: UserRole[] = [...MECHANIC_HEAD, "WAREHOUSE_HEAD"];
 const MANAGEMENT: UserRole[] = ["VIEWER"];
 
 const PERMISSION_ROLES = {
+  // Tires Management
+  canEditTires: [...FINANCE, ...WAREHOUSE],
+  canEditTirePrice: FINANCE,
   /** Lihat harga ban & sparepart */
   canViewFinancials: [...FINANCE, ...MANAGEMENT],
   canCoupleChassis: MECHANIC,
@@ -50,12 +53,7 @@ const PERMISSION_ROLES = {
   /** Setujui / tolak / tutup PO, lepas tagihan ditahan, batalkan pembayaran */
   canDecidePurchasing: FINANCE_HEAD,
   /** Lihat daftar PO */
-  canViewPurchaseOrders: [
-    ...FINANCE,
-    ...WAREHOUSE,
-    ...MECHANIC,
-    ...MANAGEMENT,
-  ],
+  canViewPurchaseOrders: [...FINANCE, ...WAREHOUSE, ...MECHANIC, ...MANAGEMENT],
   /** Isi servis terakhir (sebelum aplikasi dipakai) & ubah interval */
   canRecordServiceHistory: MECHANIC_HEAD,
   canManageUsers: ADMIN,

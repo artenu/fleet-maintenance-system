@@ -9,3 +9,4 @@ export {
   default as WheelPositionDiagram,
   type WheelMark,
 } from "./WheelPositionDiagram";
+export { default as TireEditModal } from "./TireEditModal";

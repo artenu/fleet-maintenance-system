@@ -9,6 +9,7 @@ export {
   useAllTiresQuery,
   useLatestTireInspectionQuery,
   useTireBrandsQuery,
+  useTireQuery,
   useTiresByStatusQuery,
 } from "./useTiresQuery";
 export * from "./useSparepartQuery";
